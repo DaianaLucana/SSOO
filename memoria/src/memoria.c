@@ -1,6 +1,10 @@
 #include <utils/hello.h>
 
 t_log* logger;
+
+void* atender_cliente(int* fd_conexion_ptr);
+
+
 int main(int argc, char* argv[]) {
 
     saludar("memoria");
@@ -22,39 +26,27 @@ int main(int argc, char* argv[]) {
 
 	int server_fd = iniciar_servidor(puertoEscucha);
 	log_info(logger, "Servidor memoria listo para recibir al cliente");
-	int cliente_fd = esperar_cliente(server_fd);
-
-t_list* lista;
-	while (1) {
-		int cod_op = recibir_operacion(cliente_fd);
-		switch (cod_op) {
-		case MENSAJE:
-			// recibir_mensaje(cliente_fd);
-			break;
-		// case PAQUETE:
-		// 	lista = recibir_paquete(cliente_fd);
-		// 	log_info(logger, "Me llegaron los siguientes valores:\n");
-		// 	list_iterate(lista, (void*) iterator);
-			// break;
-		case -1:
-			log_error(logger, "el cliente se desconecto. Terminando servidor");
-            log_destroy(logger);
-            config_destroy(config);
-			return EXIT_FAILURE;
-		default:
-			log_warning(logger,"Operacion desconocida. No quieras meter la pata");
-			break;
-		}
-	}
-
-	log_destroy(logger);
-	config_destroy(config);
-	return EXIT_SUCCESS;
 
 
-
-    return 0;
+while (1) {
+     pthread_t thread;
+     int *fd_conexion_ptr = malloc(sizeof(int));
+     *fd_conexion_ptr = esperar_cliente(server_fd);
+     pthread_create(&thread,
+                    NULL,
+                    (void*) atender_cliente,
+                    fd_conexion_ptr);
+     pthread_detach(thread);
 }
+
+
+
+log_destroy(logger);
+config_destroy(config);
+return EXIT_SUCCESS;
+
+}
+
 
 int esperar_cliente(int socket_servidor)
 {
@@ -107,4 +99,30 @@ int recibir_operacion(int socket_cliente)
 		close(socket_cliente);
 		return -1;
 	}
+}
+
+
+void* atender_cliente(int* fd_conexion_ptr){
+	t_list* lista;
+	while (1) {
+		int cod_op = recibir_operacion(fd_conexion_ptr);
+		switch (cod_op) {
+		case MENSAJE:
+			// recibir_mensaje(cliente_fd);
+			break;
+		// case PAQUETE:
+		// 	lista = recibir_paquete(cliente_fd);
+		// 	log_info(logger, "Me llegaron los siguientes valores:\n");
+		// 	list_iterate(lista, (void*) iterator);
+			// break;
+		case -1:
+			log_info(logger, "el cliente se desconecto.");
+			return EXIT_FAILURE;
+		default:
+			log_warning(logger,"Operacion desconocida. No quieras meter la pata");
+			break;
+		}
+	}
+
+	return EXIT_SUCCESS;
 }
