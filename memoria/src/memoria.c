@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
 	// log_info("tp0.log","Hola! SOy un log",1,LOG_LEVEL_INFO);
 	log_info(logger, "Hola soy el server de memoria");
     
-    config = iniciar_config("../memoria.config");
+    config = iniciar_config("./memoria.config");
 
     //conexion con kernel server de escucha
     char* puertoEscucha = config_get_string_value(config,"PUERTO_ESCUCHA");

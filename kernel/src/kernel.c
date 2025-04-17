@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
 
 	log_info(logger, "Hola soy un log de kernel que sirve para ver si esta inicializado");
     
-    config = iniciar_config("../kernel.config");
+    config = iniciar_config("./kernel.config");
 	
 
     char* ip_memoria = config_get_string_value(config	,"IP_MEMORIA");

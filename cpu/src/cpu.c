@@ -5,7 +5,7 @@ int main(int argc, char* argv[]) {
 	t_config* config;
 
 
-    logger = iniciar_logger("cpu.log","logCPU");
+    logger = iniciar_logger("./cpu.log","logCPU");
 
 
 	// log_info("tp0.log","Hola! SOy un log",1,LOG_LEVEL_INFO);
