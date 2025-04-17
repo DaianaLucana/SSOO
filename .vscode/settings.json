@@ -1,0 +1,18 @@
+{
+    "files.associations": {
+        "log.h": "c",
+        "config.h": "c",
+        "string.h": "c",
+        "main.h": "c",
+        "hello.h": "c",
+        "kernel_utils.h": "c",
+        "list.h": "c",
+        "stdio.h": "c",
+        "readline.h": "c",
+        "signal.h": "c",
+        "main_kernel.h": "c",
+        "stdlib.h": "c",
+        "utils_kernel.h": "c"
+    },
+    "C_Cpp.errorSquiggles": "disabled"
+}
