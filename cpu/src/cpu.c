@@ -11,10 +11,10 @@ int main(int argc, char* argv[]) {
 	// log_info("tp0.log","Hola! SOy un log",1,LOG_LEVEL_INFO);
 	log_info(logger, "Hola soy un log de cpu que sirve para ver si esta inicializado");
     
-    config = iniciar_config("/home/utnso/TrabajoPractico/tp-2025-1c-Grupo-Piratas-Del-Kernel/cpu/cpu.config");
+    config = iniciar_config("../cpu.config");
 
     //conexion con 
-	
+    
 
 
 

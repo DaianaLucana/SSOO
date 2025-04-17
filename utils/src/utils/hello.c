@@ -18,10 +18,22 @@ t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso)
 {
 	t_log* nuevo_logger = log_create(nombreArchivo,
 nombreProceso,
-1,
+0,
 LOG_LEVEL_INFO
 );
 
 
 	return nuevo_logger;
+}
+
+
+
+int esperar_cliente(int socket_servidor,t_log* logger)
+{
+
+	// Aceptamos un nuevo cliente
+	int socket_cliente = accept(socket_servidor, NULL, NULL);
+	log_info(logger, "Se conecto un cliente!");
+
+	return socket_cliente;
 }

@@ -15,8 +15,8 @@
 */
 typedef enum
 {
-	MENSAJE,
-	PAQUETE
+	MENSAJE, //0
+	PAQUETE// 1
 }op_code;
 
 typedef struct
@@ -36,6 +36,6 @@ typedef struct
 void saludar(char* quien);
 t_config* iniciar_config(char* ruta);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
-
+int esperar_cliente(int socket_servidor,t_log* logger);
 
 #endif

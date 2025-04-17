@@ -2,7 +2,7 @@
 
 t_log* logger;
 
-void* atender_cliente(int* fd_conexion_ptr);
+void* atender_cliente(void* arg);
 
 
 int main(int argc, char* argv[]) {
@@ -19,7 +19,7 @@ int main(int argc, char* argv[]) {
 	// log_info("tp0.log","Hola! SOy un log",1,LOG_LEVEL_INFO);
 	log_info(logger, "Hola soy el server de memoria");
     
-    config = iniciar_config("/home/utnso/TrabajoPractico/tp-2025-1c-Grupo-Piratas-Del-Kernel/memoria/memoria.config");
+    config = iniciar_config("../memoria.config");
 
     //conexion con kernel server de escucha
     char* puertoEscucha = config_get_string_value(config,"PUERTO_ESCUCHA");
@@ -31,15 +31,13 @@ int main(int argc, char* argv[]) {
 while (1) {
      pthread_t thread;
      int *fd_conexion_ptr = malloc(sizeof(int));
-     *fd_conexion_ptr = esperar_cliente(server_fd);
+     *fd_conexion_ptr = esperar_cliente(server_fd,logger);
      pthread_create(&thread,
                     NULL,
                     (void*) atender_cliente,
                     fd_conexion_ptr);
      pthread_detach(thread);
 }
-
-
 
 log_destroy(logger);
 config_destroy(config);
@@ -48,15 +46,7 @@ return EXIT_SUCCESS;
 }
 
 
-int esperar_cliente(int socket_servidor)
-{
 
-	// Aceptamos un nuevo cliente
-	int socket_cliente = accept(socket_servidor, NULL, NULL);
-	log_info(logger, "Se conecto un cliente!");
-
-	return socket_cliente;
-}
 
 int iniciar_servidor(char* puerto)
 {
@@ -102,13 +92,15 @@ int recibir_operacion(int socket_cliente)
 }
 
 
-void* atender_cliente(int* fd_conexion_ptr){
+void* atender_cliente(void* arg){
+	 int cliente_fd = *((int*) arg);
+    free(arg);
 	t_list* lista;
 	while (1) {
-		int cod_op = recibir_operacion(fd_conexion_ptr);
+		int cod_op = recibir_operacion(cliente_fd);
 		switch (cod_op) {
 		case MENSAJE:
-			// recibir_mensaje(cliente_fd);
+			//recibir_mensaje(cliente_fd);
 			break;
 		// case PAQUETE:
 		// 	lista = recibir_paquete(cliente_fd);
@@ -117,6 +109,7 @@ void* atender_cliente(int* fd_conexion_ptr){
 			// break;
 		case -1:
 			log_info(logger, "el cliente se desconecto.");
+
 			return EXIT_FAILURE;
 		default:
 			log_warning(logger,"Operacion desconocida. No quieras meter la pata");
