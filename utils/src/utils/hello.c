@@ -46,6 +46,7 @@ t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso) {
 		exit(EXIT_FAILURE);
 	}
 
+	//log_info(logger, "Logger iniciado correctamente");
 	return nuevo_logger;
 }
 
@@ -57,6 +58,8 @@ t_config* iniciar_config(char* ruta) {
 		perror("No se encontró el archivo en el path especificado");
 		exit(EXIT_FAILURE);
 	}
+	//log_info(logger, "Config iniciado correctamente");
+
 	return nuevo_config;
 }
 
