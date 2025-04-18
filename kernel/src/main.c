@@ -9,7 +9,7 @@ int main(int argc, char* argv[]) {
 
 	log_info(logger, "Hola soy un log de kernel que sirve para ver si esta inicializado");
     
-    config = iniciar_config("../kernel.config");
+    config = iniciar_config("./kernel.config");
 
 	/* ------- KERNEL COMO CLIENTE ------- */
 
