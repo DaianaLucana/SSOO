@@ -17,10 +17,9 @@ t_config* iniciar_config(char* ruta)
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso)
 {
 	t_log* nuevo_logger = log_create(nombreArchivo,
-nombreProceso,
-0,
-LOG_LEVEL_INFO
-);
+									 nombreProceso,
+									 0,
+									 LOG_LEVEL_INFO);
 
 
 	return nuevo_logger;
