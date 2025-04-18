@@ -47,7 +47,7 @@ int main(int argc, char* argv[]) {
 	log_destroy(logger);
 	config_destroy(config);
     free(id_cpu);
-    //crear funcion para no repetir codigo
+    //modificar para no repetir codigo
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
     close(fd_conexion_swap);
