@@ -13,11 +13,11 @@ int main(int argc, char* argv[]) {
 
 	/* ------- KERNEL COMO CLIENTE ------- */
 
-    char* ip = config_get_string_value(config,"IP_MEMORIA");
-    char* puerto = config_get_string_value(config,"PUERTO_MEMORIA");
+    char* ip_memoria = config_get_string_value(config,"IP_MEMORIA");
+    char* puerto_memoria = config_get_string_value(config,"PUERTO_MEMORIA");
 
     //conexion memoria
-    int fd_conexion_memoria = crear_conexion(ip,puerto);
+    int fd_conexion_memoria = crear_conexion(ip_memoria,puerto_memoria);
 	
 	/* ------- KERNEL COMO SERVIDOR ------- */
 
