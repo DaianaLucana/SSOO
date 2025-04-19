@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
     snprintf(nombre_proceso, sizeof(nombre_log), "LOG-cpu-%s", id_cpu); //mete en "nombre_process" el string
     logger = iniciar_logger(nombre_log, nombre_proceso);
 	//Logueando cpu
-    log_info(logger, "Hola soy un log de %s que sirve para ver si esta inicializado",id_cpu);
+    log_info(logger, "Hola soy un log de cpu %s que sirve para ver si esta inicializado",id_cpu);
     
     //Iniciar config
     config = iniciar_config("./cpu.config");
