@@ -34,12 +34,6 @@ int main(int argc, char* argv[]) {
     //Iniciar config
     config = iniciar_config("./cpu.config");
 
-    /* NO es necesario lo de abajo, está en "iniciar_config"
-    if(config ==NULL){
-		log_error(logger,"NO PUDO ABRIRSE EL ARCHIVO");
-	    }
-    */
-
     //OBTENEMOS LOS VALORES DEL CONFIG
     //del KERNEL: 
     ip_kernel = config_get_string_value(config, "IP_KERNEL");
