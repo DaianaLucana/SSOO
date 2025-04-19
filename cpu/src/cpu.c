@@ -48,15 +48,12 @@ int main(int argc, char* argv[]) {
 
     enviar_mensaje(id_cpu,fd_conexion_swap);
 
-
-
 	
     terminar_programa(fd_conexion_swap,logger,config);
     //modificar para no repetir codigo
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
-    
-    free(id_cpu);
+
   
 }
 
