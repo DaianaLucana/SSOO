@@ -18,15 +18,12 @@ int main(int argc, char* argv[]) {
 
 	log_info(logger, "Dispositivo conectado: %s", dispositivo_io_conectado);
 	
-	log_info(logger, "Escribir paquete de mensajes para enviar al servidor: ");
 	// Creamos una conexión hacia el servidor
 	conexion = crear_conexion(ip, puerto);
 
 	// Enviamos al servidor un mensaje con el dispositivo que se conecto
 	enviar_mensaje(dispositivo_io_conectado, conexion);
 
-	// Armamos y enviamos el paquete
-	paquete(conexion);
 
 	terminar_programa(conexion, logger, config);
 }

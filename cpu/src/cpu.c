@@ -5,13 +5,15 @@ int main(int argc, char* argv[]) {
     t_log* logger;
     char nombre_log[20];
     char nombre_proceso[20];
-    
     //variables para config
     t_config* config;
 
     //variables para conexiones
-    char* ip_kernel,ip_memoria; //ips
-    char* puerto_kernel_dis,puerto_kernel_int, puerto_memoria; //puertos
+    char* ip_kernel;
+    char* ip_memoria; //ips
+    char* puerto_kernel_dis;
+    char* puerto_kernel_int; 
+    char* puerto_memoria; //puertos
     char* id_cpu; //id que se recibe por consola
 
     saludar("cpu");
@@ -29,7 +31,7 @@ int main(int argc, char* argv[]) {
     snprintf(nombre_proceso, sizeof(nombre_log), "LOG-cpu-%s", id_cpu); //mete en "nombre_process" el string
     logger = iniciar_logger(nombre_log, nombre_proceso);
 	//Logueando cpu
-    log_info(logger, "Hola soy un log de %s que sirve para ver si esta inicializado",id_cpu);
+    log_info(logger, "Hola soy un log de cpu %s que sirve para ver si esta inicializado",id_cpu);
     
     //Iniciar config
     config = iniciar_config("./cpu.config");
@@ -62,15 +64,12 @@ int main(int argc, char* argv[]) {
     enviar_mensaje(id_cpu,fd_conexion_swap);
 
 
-
 	
     terminar_programa(fd_conexion_swap,logger,config);
     //modificar para no repetir codigo
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
-    
-    free(id_cpu);
-  
+      
 
     return 0;
 }
