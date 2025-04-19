@@ -6,7 +6,7 @@ void saludar(char* quien) {
 
 t_log* logger;
 
-int iniciar_servidor(char* puerto) {
+int iniciar_servidor(char* puerto , char* nombreServidor) {
 	int socket_servidor;
 
 	struct addrinfo hints;
@@ -32,7 +32,7 @@ int iniciar_servidor(char* puerto) {
 
 	freeaddrinfo(servinfo);
 	log_trace(logger, "Listo para escuchar a mi cliente");
-    log_info(logger, "Servidor listo para recibir clientes...");
+    log_info(logger, "Servidor %s listo para recibir clientes...",nombreServidor);
 
 	return socket_servidor;
 }
@@ -161,7 +161,7 @@ void terminar_programa(int conexion, t_log* logger, t_config* config) {
 	liberar_conexion(conexion);
 }
 
-int crear_conexion(char *ip, char* puerto)
+int crear_conexion(char *ip, char* puerto) //para cliente
 {
 	struct addrinfo hints;
 	struct addrinfo *server_info;

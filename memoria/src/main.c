@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
     //conexion con kernel server de escucha
     char* puertoEscucha = config_get_string_value(config,"PUERTO_ESCUCHA");
 
-	int server_fd = iniciar_servidor(puertoEscucha);
+	int server_fd = iniciar_servidor(puertoEscucha,"memoria");
 	log_info(logger, "Servidor memoria listo para recibir al cliente");
 
 	while (1) {

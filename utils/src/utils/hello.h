@@ -59,7 +59,7 @@ void terminar_programa(int, t_log*, t_config*);
 void* atender_cliente(void* fd_conexion_void);
 void iterator(char* value);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
-int iniciar_servidor(char* puerto);
+int iniciar_servidor(char* puerto,char* nombreServidor);
 void iterator(char* value);
 void* atender_cliente(void* fd_conexion_void);
 

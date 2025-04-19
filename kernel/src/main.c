@@ -34,6 +34,7 @@ int main(int argc, char *argv[])
     pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexionCPUDispatch, config);
     pthread_create(&hiloServidorCPUInterrumpt, NULL, (void *)atenderConexionCPUInterrumpt, config);
 
+
     pthread_join(hiloServidorIO, NULL);
     pthread_join(hiloServidorCPUDispatch, NULL);
     pthread_join(hiloServidorCPUInterrumpt, NULL);
@@ -47,10 +48,10 @@ int main(int argc, char *argv[])
 
 void atenderConexionIO(t_config *config)
 {
-
+    
     char *puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
 
-    int server_fd = iniciar_servidor(puerto_escucha_io);
+    int server_fd = iniciar_servidor(puerto_escucha_io,"io");
 
     esperar_multiples_conexiones(server_fd);
 }
@@ -60,7 +61,7 @@ void atenderConexionCPUDispatch(t_config *config)
 
     char *puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
 
-    int server_fd = iniciar_servidor(puerto_escucha_io);
+    int server_fd = iniciar_servidor(puerto_escucha_io,"dispatch");
 
     esperar_multiples_conexiones(server_fd);
 }
@@ -68,9 +69,9 @@ void atenderConexionCPUDispatch(t_config *config)
 void atenderConexionCPUInterrumpt(t_config *config)
 {
 
-    char *puerto_escucha_disptach = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    char *puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
 
-    int server_fd = iniciar_servidor(puerto_escucha_disptach);
+    int server_fd = iniciar_servidor(puerto_escucha_interrupt,"interrupt");
 
     esperar_multiples_conexiones(server_fd);
 }
