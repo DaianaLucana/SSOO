@@ -137,7 +137,7 @@ void* serializar_paquete(t_paquete* paquete, int bytes)
 
 	return magic;
 }
-
+//esta funcion solo envia texto
 void paquete(int conexion) {
 	char* leido;
 	t_paquete* paquete = crear_paquete();
@@ -216,9 +216,12 @@ void* atender_cliente(void* fd_conexion_void) {
     while (1) {
         int cod_op = recibir_operacion(fd_conexion);
 
+
+
         switch (cod_op) {
         case MENSAJE:
             recibir_mensaje(fd_conexion);
+			//enviarMensaje
             break;
         case PAQUETE:
             lista = recibir_paquete(fd_conexion);
