@@ -52,30 +52,11 @@ void* atender_cliente(void* fd_conexion_void);
 void iterator(char* value);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 
-/**
+/*
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
 * @return No devuelve nada
 */
-typedef enum
-{
-	MENSAJE, //0
-	PAQUETE// 1
-}op_code;
-
-typedef struct
-{
-	int size;
-	void* stream;
-} t_buffer;
-
-typedef struct
-{
-	op_code codigo_operacion;
-	t_buffer* buffer;
-} t_paquete;
-
-
 
 void saludar(char* quien);
 int iniciar_servidor(char* puerto);
