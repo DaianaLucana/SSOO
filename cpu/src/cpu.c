@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
     puerto_memoria = config_get_string_value(config,"PUERTO_MEMORIA");
     
     /****************modificar: crear_conexion segun cliente o servidor ***************
-     ****************CAMBIARIA EL FLAG AI_PASSIVE Y PONER LA IP EN NULL o no**********************/
+ ****************CAMBIARIA EL FLAG AI_PASSIVE Y PONER LA IP EN NULL o no**********************/
     //CREAMOS LAS CONEXIONES
     //con KERNEL: recibe procesos e intrucciones
     int fd_conexion_dispatch = crear_conexion(ip_kernel,puerto_kernel_dis); 
@@ -77,6 +77,8 @@ int main(int argc, char* argv[]) {
     
     free(id_cpu);
   
+
+    return 0;
 }
 
 
