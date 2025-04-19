@@ -6,9 +6,17 @@ void saludar(char* quien) {
     printf("Hola desde %s!!\n", quien);
 }
 
+<<<<<<< HEAD
 int iniciar_servidor(char* puerto) {
 	int socket_servidor;
 
+=======
+t_log* logger;
+
+int iniciar_servidor(char* puerto) {
+	int socket_servidor;
+
+>>>>>>> main
 	struct addrinfo hints;
 	struct addrinfo *servinfo;
 

@@ -15,15 +15,34 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+<<<<<<< HEAD
 
 typedef enum {
 	MENSAJE,
 	PAQUETE
 } op_code;
+=======
+
+/**
+* @brief Imprime un saludo por consola
+* @param quien Módulo desde donde se llama a la función
+* @return No devuelve nada
+*/
+
+typedef enum {
+	MENSAJE, //0
+	PAQUETE // 1
+}op_code;
+
+>>>>>>> main
 typedef struct {
 	int size;
 	void* stream;
 } t_buffer;
+<<<<<<< HEAD
+=======
+
+>>>>>>> main
 typedef struct {
 	op_code codigo_operacion;
 	t_buffer* buffer;
@@ -51,18 +70,29 @@ void terminar_programa(int, t_log*, t_config*);
 void* atender_cliente(void* fd_conexion_void);
 void iterator(char* value);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
+<<<<<<< HEAD
 
 /*
+=======
+int iniciar_servidor(char* puerto);
+void iterator(char* value);
+void* atender_cliente(void* fd_conexion_void);
+
+/**
+>>>>>>> main
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
 * @return No devuelve nada
 */
 
 void saludar(char* quien);
+<<<<<<< HEAD
 int iniciar_servidor(char* puerto);
 
 
 void iterator(char* value);
 void* atender_cliente(void* fd_conexion_void);
+=======
+>>>>>>> main
 
 #endif
