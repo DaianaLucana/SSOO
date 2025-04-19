@@ -5,13 +5,15 @@ int main(int argc, char* argv[]) {
     t_log* logger;
     char nombre_log[20];
     char nombre_proceso[20];
-    
     //variables para config
     t_config* config;
 
     //variables para conexiones
-    char* ip_kernel,ip_memoria; //ips
-    char* puerto_kernel_dis,puerto_kernel_int, puerto_memoria; //puertos
+    char* ip_kernel;
+    char* ip_memoria; //ips
+    char* puerto_kernel_dis;
+    char* puerto_kernel_int; 
+    char* puerto_memoria; //puertos
     char* id_cpu; //id que se recibe por consola
 
     saludar("cpu");
@@ -34,11 +36,6 @@ int main(int argc, char* argv[]) {
     //Iniciar config
     config = iniciar_config("./cpu.config");
 
-    /* NO es necesario lo de abajo, está en "iniciar_config"
-    if(config ==NULL){
-		log_error(logger,"NO PUDO ABRIRSE EL ARCHIVO");
-	    }
-    */
 
     //OBTENEMOS LOS VALORES DEL CONFIG
     //del KERNEL: 
@@ -68,15 +65,12 @@ int main(int argc, char* argv[]) {
     enviar_mensaje(id_cpu,fd_conexion_swap);
 
 
-
 	
     terminar_programa(fd_conexion_swap,logger,config);
     //modificar para no repetir codigo
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
-    
-    free(id_cpu);
-  
+      
 
     return 0;
 }
