@@ -101,6 +101,14 @@ void *recibir_buffer(int *size, int socket_cliente)
 	return buffer;
 }
 
+void recibir_mensaje_desde_cliente(int socket_cliente)
+{
+	int size;
+	char *buffer = recibir_buffer(&size, socket_cliente);
+	log_info(logger, "Se recibio mensaje del servidor %s", buffer);
+	free(buffer);
+}
+
 void recibir_mensaje(int socket_cliente, char *nombreServidor)
 {
 	int size;
@@ -243,8 +251,9 @@ void *atender_cliente(void *datosSinTipo)
 		switch (cod_op)
 		{
 		case MENSAJE:
-			recibir_mensaje(fd_conexion, servidor); //**********************************
-													// enviarMensaje
+			recibir_mensaje(fd_conexion, servidor);
+			char* mensaje = "Hola desde servidor";//**********************************
+			enviar_mensaje(mensaje,fd_conexion);										
 			break;
 		case PAQUETE:
 			lista = recibir_paquete(fd_conexion);

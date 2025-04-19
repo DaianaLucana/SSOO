@@ -59,7 +59,13 @@ int main(int argc, char* argv[]) {
     enviar_mensaje(id_cpu,fd_conexion_interrupt);
     //al servidor Swap
     enviar_mensaje(id_cpu,fd_conexion_swap);
-	
+	int codOperacion = recibir_operacion(fd_conexion_swap);
+    if(codOperacion == MENSAJE){
+    recibir_mensaje_desde_cliente(fd_conexion_swap);
+    }
+   
+
+
     terminar_programa(fd_conexion_swap,logger,config);
     //modificar para no repetir codigo
     close(fd_conexion_dispatch);

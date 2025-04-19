@@ -56,6 +56,7 @@ void eliminar_paquete(t_paquete* paquete);
 int esperar_cliente(int);
 t_list* recibir_paquete(int);
 void recibir_mensaje(int,char*);
+void recibir_mensaje_desde_cliente(int);
 int recibir_operacion(int);
 void esperar_multiples_conexiones(int server_fd,char* tipoDePuerto);
 t_config* iniciar_config(char* ruta);

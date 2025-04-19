@@ -23,7 +23,10 @@ int main(int argc, char* argv[]) {
 
 	// Enviamos al servidor un mensaje con el dispositivo que se conecto
 	enviar_mensaje(dispositivo_io_conectado, conexion);
-
+	int codOperacion = recibir_operacion(conexion);
+    if(codOperacion == MENSAJE){
+    recibir_mensaje_desde_cliente(conexion);
+    }
 
 	terminar_programa(conexion, logger, config);
 }

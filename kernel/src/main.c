@@ -25,6 +25,10 @@ int main(int argc, char *argv[])
     // conexion memoria
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
     enviar_mensaje("KERNEL",fd_conexion_memoria);
+    int codOperacion = recibir_operacion(fd_conexion_memoria);
+    if(codOperacion == MENSAJE){
+    recibir_mensaje_desde_cliente(fd_conexion_memoria);
+    }
 
     /* ------- KERNEL COMO SERVIDOR ------- */
 
@@ -79,3 +83,6 @@ void atenderConexionCPUInterrumpt(t_config *config)
 
     esperar_multiples_conexiones(server_fd,"INTERRUPT(CPU)");
 }
+
+
+
