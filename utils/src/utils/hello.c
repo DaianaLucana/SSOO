@@ -6,23 +6,13 @@ void saludar(char* quien) {
     printf("Hola desde %s!!\n", quien);
 }
 
-<<<<<<< HEAD
 int iniciar_servidor(char* puerto) {
 	int socket_servidor;
-
-=======
-t_log* logger;
-
-int iniciar_servidor(char* puerto) {
-	int socket_servidor;
-
->>>>>>> main
 	struct addrinfo hints;
 	struct addrinfo *servinfo;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
-	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
 
 	getaddrinfo(NULL, puerto, &hints, &servinfo);
