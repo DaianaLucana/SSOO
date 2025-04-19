@@ -2,7 +2,6 @@
 
 int main(int argc, char* argv[]) {
     //variables para log
-    t_log* logger;
     char nombre_log[20];
     char nombre_proceso[20];
     //variables para config
