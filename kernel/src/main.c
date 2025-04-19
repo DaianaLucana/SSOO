@@ -1,5 +1,9 @@
 #include <utils/hello.h>
 
+void atenderConexionIO(	t_config* config);
+void atenderConexionCPUDispatch(t_config* config);
+void atenderConexionCPUInterrumpt(t_config* config);
+
 int main(int argc, char* argv[]) {
     saludar("kernel");
   
@@ -21,15 +25,59 @@ int main(int argc, char* argv[]) {
 	
 	/* ------- KERNEL COMO SERVIDOR ------- */
 
-	char* puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
- 
-    int server_fd = iniciar_servidor(puerto_escucha_io);
 
-    esperar_multiples_conexiones(server_fd);
+        //hilo para atender Conexion de IO
+
+    pthread_t hiloServidorIO,hiloServidorCPUDispatch,hiloServidorCPUInterrumpt;
+
+
+    pthread_create(&hiloServidorIO,NULL,(void*)atenderConexionIO,config);
+    pthread_create(&hiloServidorCPUDispatch,NULL,(void*)atenderConexionCPUDispatch,config);
+    pthread_create(&hiloServidorCPUInterrumpt,NULL,(void*)atenderConexionCPUInterrumpt,config);
+
+
+    pthread_join(hiloServidorIO,NULL);
+    pthread_join(hiloServidorCPUDispatch,NULL);
+    pthread_join(hiloServidorCPUInterrumpt,NULL);
+
+
 
 	/* --------------------------------------*/ 
 
 	terminar_programa(fd_conexion_memoria, logger, config);
 
 	return EXIT_SUCCESS;
+}
+
+
+
+void atenderConexionIO(	t_config* config){
+
+	char* puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+ 
+    int server_fd = iniciar_servidor(puerto_escucha_io);
+
+    esperar_multiples_conexiones(server_fd);
+
+}
+
+
+void atenderConexionCPUDispatch(t_config* config){
+
+	char* puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+ 
+    int server_fd = iniciar_servidor(puerto_escucha_io);
+
+    esperar_multiples_conexiones(server_fd);
+
+}
+
+void atenderConexionCPUInterrumpt(t_config* config){
+
+	char* puerto_escucha_disptach = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+ 
+    int server_fd = iniciar_servidor(puerto_escucha_disptach);
+
+    esperar_multiples_conexiones(server_fd);
+
 }
