@@ -4,13 +4,16 @@ int main(int argc, char* argv[]) {
     t_log* logger;
 	t_config* config;
 
-    char* ip_kernel,ip_memoria;
-    char* puerto_kernel_dis,puerto_kernel_int, puerto_memoria;
+    char* ip_kernel;
+    char* ip_memoria;
+    char* puerto_kernel_dis;
+    char* puerto_kernel_int;
+    char* puerto_memoria;
     char* id_cpu = argv[1];
 
     saludar("cpu");
 
-    logger = iniciar_logger(cpu.log, id_cpu);
+    logger = iniciar_logger("cpu.log", id_cpu);
 	log_info(logger, "Hola soy un log de %s que sirve para ver si esta inicializado",id_cpu);
     
     
