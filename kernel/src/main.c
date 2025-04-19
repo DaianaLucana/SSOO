@@ -4,6 +4,7 @@ void atenderConexionIO(t_config *config);
 void atenderConexionCPUDispatch(t_config *config);
 void atenderConexionCPUInterrumpt(t_config *config);
 
+
 int main(int argc, char *argv[])
 {
     saludar("kernel");
@@ -23,12 +24,15 @@ int main(int argc, char *argv[])
 
     // conexion memoria
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
+    enviar_mensaje("KERNEL",fd_conexion_memoria);
 
     /* ------- KERNEL COMO SERVIDOR ------- */
 
     // hilo para atender Conexion de IO
 
-    pthread_t hiloServidorIO, hiloServidorCPUDispatch, hiloServidorCPUInterrumpt;
+    pthread_t hiloServidorIO;
+    pthread_t hiloServidorCPUDispatch;
+    pthread_t hiloServidorCPUInterrumpt;
 
     pthread_create(&hiloServidorIO, NULL, (void *)atenderConexionIO, config);
     pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexionCPUDispatch, config);
@@ -53,7 +57,7 @@ void atenderConexionIO(t_config *config)
 
     int server_fd = iniciar_servidor(puerto_escucha_io,"io");
 
-    esperar_multiples_conexiones(server_fd);
+    esperar_multiples_conexiones(server_fd,"ESCUCHA_IO");
 }
 
 void atenderConexionCPUDispatch(t_config *config)
@@ -63,7 +67,7 @@ void atenderConexionCPUDispatch(t_config *config)
 
     int server_fd = iniciar_servidor(puerto_escucha_io,"dispatch");
 
-    esperar_multiples_conexiones(server_fd);
+    esperar_multiples_conexiones(server_fd,"DISPATCH(CPU)");
 }
 
 void atenderConexionCPUInterrumpt(t_config *config)
@@ -73,5 +77,5 @@ void atenderConexionCPUInterrumpt(t_config *config)
 
     int server_fd = iniciar_servidor(puerto_escucha_interrupt,"interrupt");
 
-    esperar_multiples_conexiones(server_fd);
+    esperar_multiples_conexiones(server_fd,"INTERRUPT(CPU)");
 }

@@ -37,6 +37,12 @@ typedef struct {
 	t_buffer* buffer;
 } t_paquete;
 
+typedef struct {
+    int* fd_conexion_ptr;
+    char* servidor;
+} datos_cliente_t;
+
+
 extern t_log* logger;
 
 void* recibir_buffer(int*, int);
@@ -49,19 +55,18 @@ void liberar_conexion(int socket_cliente);
 void eliminar_paquete(t_paquete* paquete);
 int esperar_cliente(int);
 t_list* recibir_paquete(int);
-void recibir_mensaje(int);
+void recibir_mensaje(int,char*);
 int recibir_operacion(int);
-void esperar_multiples_conexiones(int server_fd);
+void esperar_multiples_conexiones(int server_fd,char* tipoDePuerto);
 t_config* iniciar_config(char* ruta);
 // void leer_consola(t_log*);
 void paquete(int);
 void terminar_programa(int, t_log*, t_config*);
-void* atender_cliente(void* fd_conexion_void);
+void* atender_cliente(void* datos_cliente);
 void iterator(char* value);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 void iterator(char* value);
-void* atender_cliente(void* fd_conexion_void);
 
 /**
 * @brief Imprime un saludo por consola
