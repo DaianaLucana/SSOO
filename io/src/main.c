@@ -8,7 +8,7 @@ int main(int argc, char* argv[]) {
 	char* puerto;
 	char* dispositivo_io_conectado = argv[1];
 	
-	t_log* logger = iniciar_logger("io.log", "IO_LOGGER");
+	logger = iniciar_logger("io.log", "IO_LOGGER");
 	t_config* config = iniciar_config("./io.config");
 	
 	log_info(logger, "El logger se inició correctamente");
@@ -18,15 +18,15 @@ int main(int argc, char* argv[]) {
 
 	log_info(logger, "Dispositivo conectado: %s", dispositivo_io_conectado);
 	
-	log_info(logger, "Escribir paquete de mensajes para enviar al servidor: ");
 	// Creamos una conexión hacia el servidor
 	conexion = crear_conexion(ip, puerto);
 
 	// Enviamos al servidor un mensaje con el dispositivo que se conecto
 	enviar_mensaje(dispositivo_io_conectado, conexion);
-
-	// Armamos y enviamos el paquete
-	paquete(conexion);
+	int codOperacion = recibir_operacion(conexion);
+    if(codOperacion == MENSAJE){
+    recibir_mensaje_desde_cliente(conexion);
+    }
 
 	terminar_programa(conexion, logger, config);
 }

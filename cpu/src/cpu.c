@@ -2,7 +2,6 @@
 
 int main(int argc, char* argv[]) {
     //variables para log
-    t_log* logger;
     char nombre_log[20];
     char nombre_proceso[20];
     //variables para config
@@ -31,11 +30,10 @@ int main(int argc, char* argv[]) {
     snprintf(nombre_proceso, sizeof(nombre_log), "LOG-cpu-%s", id_cpu); //mete en "nombre_process" el string
     logger = iniciar_logger(nombre_log, nombre_proceso);
 	//Logueando cpu
-    log_info(logger, "Hola soy un log de %s que sirve para ver si esta inicializado",id_cpu);
+    log_info(logger, "Hola soy un log de cpu %s que sirve para ver si esta inicializado",id_cpu);
     
     //Iniciar config
     config = iniciar_config("./cpu.config");
-
 
     //OBTENEMOS LOS VALORES DEL CONFIG
     //del KERNEL: 
@@ -46,8 +44,6 @@ int main(int argc, char* argv[]) {
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     puerto_memoria = config_get_string_value(config,"PUERTO_MEMORIA");
     
-    /****************modificar: crear_conexion segun cliente o servidor ***************
- ****************CAMBIARIA EL FLAG AI_PASSIVE Y PONER LA IP EN NULL o no**********************/
     //CREAMOS LAS CONEXIONES
     //con KERNEL: recibe procesos e intrucciones
     int fd_conexion_dispatch = crear_conexion(ip_kernel,puerto_kernel_dis); 
@@ -63,9 +59,13 @@ int main(int argc, char* argv[]) {
     enviar_mensaje(id_cpu,fd_conexion_interrupt);
     //al servidor Swap
     enviar_mensaje(id_cpu,fd_conexion_swap);
+	int codOperacion = recibir_operacion(fd_conexion_swap);
+    if(codOperacion == MENSAJE){
+    recibir_mensaje_desde_cliente(fd_conexion_swap);
+    }
+   
 
 
-	
     terminar_programa(fd_conexion_swap,logger,config);
     //modificar para no repetir codigo
     close(fd_conexion_dispatch);
