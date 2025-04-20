@@ -8,13 +8,8 @@ int main(int argc, char* argv[]) {
 	char* puerto;
 	char* dispositivo_io_conectado = argv[1];
 	
-<<<<<<< HEAD
-	t_log* logger = iniciar_logger("io.log", "LOGGER_IO");
-	t_config* config = iniciar_config("../io.config");
-=======
 	t_log* logger = iniciar_logger("io.log", "IO_LOGGER");
 	t_config* config = iniciar_config("./io.config");
->>>>>>> main
 	
 	log_info(logger, "El logger se inició correctamente");
 
