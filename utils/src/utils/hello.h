@@ -76,6 +76,7 @@ t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 void iterator(char* value);
 void atenderConexion(void* datosServidorSinTipo);
+void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
 
 /**
 * @brief Imprime un saludo por consola
