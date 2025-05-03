@@ -42,6 +42,13 @@ typedef struct {
     char* servidor;
 } datos_cliente_t;
 
+typedef struct {
+	pthread_t *hilo;
+	t_config *config;
+	char *puerto;
+	char *nombreServidor;
+	char *tipoDePuerto;
+} t_datos_thread_servidor;
 
 extern t_log* logger;
 
@@ -68,6 +75,7 @@ void iterator(char* value);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 void iterator(char* value);
+void atenderConexion(void* datosServidorSinTipo);
 
 /**
 * @brief Imprime un saludo por consola
