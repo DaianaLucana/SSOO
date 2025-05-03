@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
-
+#include <commons/collections/queue.h>
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
@@ -42,6 +42,21 @@ typedef struct {
     char* servidor;
 } datos_cliente_t;
 
+typedef struct {
+    char* estado;                  // Nombre del estado: "READY", "EXEC", etc.
+    int cantidadDeVecesQueEstuvo; // Veces que el proceso estuvo en ese estado
+    int milisegundos;             // Tiempo total en milisegundos en ese estado
+} metrica_estado_tiempo;
+
+typedef struct {
+    int pid;               // Identificador único
+    int pc;                // Program Counter
+    t_list* listaMetricas; // Lista de MetricaEstadoTiempo*
+} pcb;
+
+
+const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT" };
+const int CANT_ESTADOS = 5;
 
 extern t_log* logger;
 
@@ -68,7 +83,7 @@ void iterator(char* value);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 void iterator(char* value);
-
+void leer_consola();
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
