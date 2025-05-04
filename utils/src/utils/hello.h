@@ -54,9 +54,13 @@ typedef struct {
     t_list* listaMetricas; // Lista de MetricaEstadoTiempo*
 } pcb;
 
-
-const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT" };
-const int CANT_ESTADOS = 5;
+typedef struct {
+	pthread_t *hilo;
+	t_config *config;
+	char *puerto;
+	char *nombreServidor;
+	char *tipoDePuerto;
+} t_datos_thread_servidor;
 
 extern t_log* logger;
 
@@ -84,6 +88,9 @@ t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 void iterator(char* value);
 void leer_consola();
+void atenderConexion(void* datosServidorSinTipo);
+void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
+
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función

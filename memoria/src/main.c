@@ -25,10 +25,7 @@ int main(int argc, char* argv[]) {
 		datosCliente->fd_conexion_ptr=fd_conexion_ptr;
 		datosCliente->servidor="MEMORIA";
 		// free para fdconexionptr
-		pthread_create(&thread,
-						NULL,
-						(void*) atender_cliente,
-						(void*) datosCliente);
+		pthread_create(&thread,NULL,(void*) atender_cliente,(void*) datosCliente);
 		pthread_detach(thread);
 	}
 

@@ -1,8 +1,15 @@
 #include <utils/hello.h>
 
-void atenderConexionIO(t_config *config);
-void atenderConexionCPUDispatch(t_config *config);
-void atenderConexionCPUInterrumpt(t_config *config);
+
+void planificador_largo_plazo();
+void planificador_corto_plazo();
+pcb* crear_pcb(int);
+const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT" };
+const int CANT_ESTADOS = 5;
+t_queue * colaNew ;
+t_queue * colaReady;
+t_queue * colaExec ;
+int pid = 0;
 
 
 int main(int argc, char *argv[])
@@ -13,12 +20,12 @@ int main(int argc, char *argv[])
     char * proceso_pseudocodigo = argv[1];
     char * tamanio_proceso = argv[2];
 
-    t_queue * colaNew = queue_create();
-    t_queue * colaREady = queue_create();
-    t_queue * colaExec = queue_create();
+    colaNew = queue_create();
+    colaReady = queue_create();
+    colaExec = queue_create();
     pthread_t hiloServidorIO;
     pthread_t hiloServidorCPUDispatch;
-    pthread_t hiloServidorCPUInterrumpt;
+    pthread_t hiloServidorCPUInterrupt;
     pthread_t hiloPlanificadorLargoPlazo;
     pthread_t hiloPlanificadorCortoPlazo;
 
@@ -41,19 +48,16 @@ int main(int argc, char *argv[])
     leer_consola();
 
     //iniciar planificado largo plazo
-    
-    crear_pcb(1);
+    pid++;
 
+    queue_push(colaNew,(void*)crear_pcb(pid));
 
     if(algoritmo_corto_plazo == "FIFO"){
-        pthread_create(&hiloPlanificadorLargoPlazo, NULL, planificador_largo_plazo, config);
-        pthread_create(&hiloPlanificadorCortoPlazo, NULL, planificador_corto_plazo, config);
+        pthread_create(&hiloPlanificadorLargoPlazo, NULL, planificador_largo_plazo, NULL);
+        pthread_create(&hiloPlanificadorCortoPlazo, NULL, planificador_corto_plazo, NULL);
 
         pthread_detach(hiloPlanificadorLargoPlazo);
         pthread_detach(hiloPlanificadorCortoPlazo);
-
-
-
     }
     //agarramos el proceso pasado por consola , lo añadimos a new
     //Si new no tiene otro proceso , incializamos eese proceso
@@ -81,16 +85,29 @@ int main(int argc, char *argv[])
 
     // hilo para atender Conexion de IO
     
+    
+    //creo y reservo memoria para los tipos de datos de cada 
+    t_datos_thread_servidor* datosServidorIO = malloc(sizeof(t_datos_thread_servidor));
+    t_datos_thread_servidor* datosServidorCPUDispatch = malloc(sizeof(t_datos_thread_servidor));
+    t_datos_thread_servidor* datosServidorCPUInterrupt = malloc(sizeof(t_datos_thread_servidor));
 
+    //Le pongo datos a cada uno para pasarlos
+    llenarDatosParaThread(datosServidorIO,config,"PUERTO_ESCUCHA_IO","io","ESCUCHA_IO");
+    llenarDatosParaThread(datosServidorCPUDispatch,config,"PUERTO_ESCUCHA_DISPATCH","dispatch","DISPATCH(CPU)");
+    llenarDatosParaThread(datosServidorCPUInterrupt,config,"PUERTO_ESCUCHA_INTERRUPT","interrupt","INTERRUPT(CPU)");
 
-    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexionIO, config);
-    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexionCPUDispatch, config);
-    pthread_create(&hiloServidorCPUInterrumpt, NULL, (void *)atenderConexionCPUInterrumpt, config);
-
+    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexion, (void *)datosServidorIO);
+    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion, (void *)datosServidorCPUDispatch);
+    pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion, (void *)datosServidorCPUInterrupt);
 
     pthread_join(hiloServidorIO, NULL);
     pthread_join(hiloServidorCPUDispatch, NULL);
-    pthread_join(hiloServidorCPUInterrumpt, NULL);
+    pthread_join(hiloServidorCPUInterrupt, NULL);
+
+    //Libero memoria de las estructuras
+    free(datosServidorIO);
+    free(datosServidorCPUDispatch);
+    free(datosServidorCPUInterrupt);
 
     /* --------------------------------------*/
 
@@ -100,38 +117,25 @@ int main(int argc, char *argv[])
 }
 
 
-
-
-
-
-void atenderConexionIO(t_config *config)
+void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto)
 {
-    
-    char *puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
-
-    int server_fd = iniciar_servidor(puerto_escucha_io,"io");
-
-    esperar_multiples_conexiones(server_fd,"ESCUCHA_IO");
+    datos->config = config;
+    datos->puerto = puerto;
+    datos->nombreServidor = nombreServidor;
+    datos->tipoDePuerto = tipoDePuerto;
 }
 
-void atenderConexionCPUDispatch(t_config *config)
+void atenderConexion(void* datosServidorSinTipo)
 {
+    t_datos_thread_servidor* datosServidor = (t_datos_thread_servidor *)datosServidorSinTipo; // Cast a t_datos_thread_servidor
+    t_config *config = datosServidor->config;
+    char *puerto = datosServidor->puerto;
+    char *nombreServidor = datosServidor->nombreServidor;
+    char *tipoDePuerto = datosServidor->tipoDePuerto; // "ESCUCHA_IO", "DISPATCH(CPU)", "INTERRUPT(CPU)"
 
-    char *puerto_escucha_io = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
-
-    int server_fd = iniciar_servidor(puerto_escucha_io,"dispatch");
-
-    esperar_multiples_conexiones(server_fd,"DISPATCH(CPU)");
-}
-
-void atenderConexionCPUInterrumpt(t_config *config)
-{
-
-    char *puerto_escucha_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
-
-    int server_fd = iniciar_servidor(puerto_escucha_interrupt,"interrupt");
-
-    esperar_multiples_conexiones(server_fd,"INTERRUPT(CPU)");
+    char *puerto_escucha = config_get_string_value(config, puerto);
+    int server_fd = iniciar_servidor(puerto_escucha, nombreServidor);
+    esperar_multiples_conexiones(server_fd, tipoDePuerto);
 }
 
 
@@ -156,14 +160,15 @@ pcb* crear_pcb(int pid) {
 
 void planificador_largo_plazo(){
 
-    //s
-
-
+        pcb* pcb_proceso = queue_pop(colaNew);
+            //valido con memoria isi es ok esto
+        queue_push(colaReady,pcb_proceso);
 }
 
 
 void planificador_corto_plazo(){
 
+    // pcb* pcb_proceso = queue_pop(colaReady);
 
 
 }
