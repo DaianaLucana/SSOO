@@ -1,15 +1,5 @@
-#include <utils/hello.h>
+#include<interfaz.h>
 
-
-void planificador_largo_plazo();
-void planificador_corto_plazo();
-pcb* crear_pcb(int);
-const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT" };
-const int CANT_ESTADOS = 5;
-t_queue * colaNew ;
-t_queue * colaReady;
-t_queue * colaExec ;
-int pid = 0;
 
 
 int main(int argc, char *argv[])
@@ -19,7 +9,7 @@ int main(int argc, char *argv[])
     t_config *config;
     char * proceso_pseudocodigo = argv[1];
     char * tamanio_proceso = argv[2];
-
+   
     colaNew = queue_create();
     colaReady = queue_create();
     colaExec = queue_create();
@@ -29,6 +19,8 @@ int main(int argc, char *argv[])
     pthread_t hiloPlanificadorLargoPlazo;
     pthread_t hiloPlanificadorCortoPlazo;
 
+
+    iniciar_mutex();
     logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
 
     log_info(logger, "Hola soy un log de kernel que sirve para ver si esta inicializado");
@@ -49,16 +41,19 @@ int main(int argc, char *argv[])
 
     //iniciar planificado largo plazo
     pid++;
+    push_cola_new(crear_pcb(pid));
+    datos_para_planificador* datos_planificador = malloc(sizeof(datos_para_planificador)) ;
+    datos_planificador->nombreArchivo = proceso_pseudocodigo;
+    datos_planificador->tamanioBytes = tamanio_proceso;
+    datos_planificador->algoritmo_largo_plazo = algoritmo_corto_plazo; //los nombres son medios confusos pero en fin se usa fifo
 
-    queue_push(colaNew,(void*)crear_pcb(pid));
 
-    if(algoritmo_corto_plazo == "FIFO"){
-        pthread_create(&hiloPlanificadorLargoPlazo, NULL, planificador_largo_plazo, NULL);
-        pthread_create(&hiloPlanificadorCortoPlazo, NULL, planificador_corto_plazo, NULL);
+    pthread_create(&hiloPlanificadorLargoPlazo, NULL, (void*)planificador_largo_plazo, (void*)datos_planificador);
+    pthread_create(&hiloPlanificadorCortoPlazo, NULL, (void*)planificador_corto_plazo, NULL);
 
-        pthread_detach(hiloPlanificadorLargoPlazo);
-        pthread_detach(hiloPlanificadorCortoPlazo);
-    }
+    pthread_detach(hiloPlanificadorLargoPlazo);
+    pthread_detach(hiloPlanificadorCortoPlazo);
+    
     //agarramos el proceso pasado por consola , lo añadimos a new
     //Si new no tiene otro proceso , incializamos eese proceso
     //le preguntamois a memoria si tiene espacio , si esta OK , lo pasamos a ready .
@@ -113,66 +108,8 @@ int main(int argc, char *argv[])
 
     terminar_programa(fd_conexion_memoria, logger, config);
 
+    finalizar_mutex();
+
     return EXIT_SUCCESS;
 }
 
-
-void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto)
-{
-    datos->config = config;
-    datos->puerto = puerto;
-    datos->nombreServidor = nombreServidor;
-    datos->tipoDePuerto = tipoDePuerto;
-}
-
-void atenderConexion(void* datosServidorSinTipo)
-{
-    t_datos_thread_servidor* datosServidor = (t_datos_thread_servidor *)datosServidorSinTipo; // Cast a t_datos_thread_servidor
-    t_config *config = datosServidor->config;
-    char *puerto = datosServidor->puerto;
-    char *nombreServidor = datosServidor->nombreServidor;
-    char *tipoDePuerto = datosServidor->tipoDePuerto; // "ESCUCHA_IO", "DISPATCH(CPU)", "INTERRUPT(CPU)"
-
-    char *puerto_escucha = config_get_string_value(config, puerto);
-    int server_fd = iniciar_servidor(puerto_escucha, nombreServidor);
-    esperar_multiples_conexiones(server_fd, tipoDePuerto);
-}
-
-
-pcb* crear_pcb(int pid) {
-    pcb* nuevo_pcb = malloc(sizeof(pcb));
-    nuevo_pcb->pid = pid;
-    nuevo_pcb->pc = 0;
- 
-
-    for (int i = 0; i < CANT_ESTADOS; i++) {
-            metrica_estado_tiempo* metrica = malloc(sizeof(metrica_estado_tiempo));
-            metrica->estado = strdup(ESTADOS_PROCESO[i]);
-            metrica->cantidadDeVecesQueEstuvo = 0;
-            metrica->milisegundos = 0;
-            list_add(nuevo_pcb->listaMetricas, metrica);
-        }
-
-    return nuevo_pcb;
-}
-
-
-
-void planificador_largo_plazo(){
-
-        pcb* pcb_proceso = queue_pop(colaNew);
-            //valido con memoria isi es ok esto
-        queue_push(colaReady,pcb_proceso);
-}
-
-
-void planificador_corto_plazo(){
-
-    // pcb* pcb_proceso = queue_pop(colaReady);
-
-
-}
-
-//funciones syscalls aca abajo
-//INIT_PROC
-//IO
