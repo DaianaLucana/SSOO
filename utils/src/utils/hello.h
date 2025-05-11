@@ -15,6 +15,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "serializacion.h"
+#include "usar_io.h"
 
 /**
 * @brief Imprime un saludo por consola
@@ -24,7 +26,9 @@
 
 typedef enum {
 	MENSAJE, //0
-	PAQUETE // 1
+	PAQUETE, // 1
+	USAR_IO, //2
+	FINALIZACION_IO
 }op_code;
 
 typedef struct {
@@ -32,6 +36,19 @@ typedef struct {
 	void* stream;
 } t_buffer;
 
+////////
+typedef struct {
+	int size;  //tamaño del payload
+	int off_set; //desplazamiento del payload
+	void* stream; //payload
+} t_buffer;
+typedef struct
+{
+	int pid;
+	int tiempo;
+}t_usar_io;
+
+///////
 typedef struct {
 	op_code codigo_operacion;
 	t_buffer* buffer;
