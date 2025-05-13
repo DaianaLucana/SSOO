@@ -18,7 +18,10 @@ extern pthread_mutex_t MUTEX_COLA_EXIT;
 typedef struct {
 	char* algoritmo_largo_plazo;
 	char* nombreArchivo;
-    char* tamanioBytes;
+    int tamanioBytes;
+	int pid;
+	char * ip_memoria;
+	char* puerto_memoria;
 } datos_para_planificador;
 
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
@@ -39,8 +42,7 @@ void iniciar_mutex();
 void finalizar_mutex();
 
 
-char* validarConMemoria(char* nombreArchivo,char* tamanioBytes);
-
+char* validarConMemoria(char* ,int ,int ,char* ,char* );
 
 void push_cola_new(pcb* pcb_proceso);
 pcb* pop_cola_new();
@@ -49,6 +51,9 @@ void push_cola_ready(pcb* pcb_proceso);
 
 pcb* pop_cola_ready();
 
-void planificador_largo_plazo_fifo(char*,char*);
+void planificador_largo_plazo_fifo(char*,int,int,char*,char*);
+
+void paquete_proceso_memoria(int conexion);
+
 
 #endif

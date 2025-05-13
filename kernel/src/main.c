@@ -8,8 +8,9 @@ int main(int argc, char *argv[])
 
     t_config *config;
     char * proceso_pseudocodigo = argv[1];
-    char * tamanio_proceso = argv[2];
-   
+    char * tamanio_proceso_charAsterisco = argv[2];
+    int tamanio_archivo = atoi(tamanio_proceso_charAsterisco);
+
     colaNew = queue_create();
     colaReady = queue_create();
     colaExec = queue_create();
@@ -39,15 +40,17 @@ int main(int argc, char *argv[])
     
     leer_consola();
 
-    //iniciar planificado largo plazo
+    //iniciar planificado largo plazoS
     pid++;
     push_cola_new(crear_pcb(pid));
-    datos_para_planificador* datos_planificador = malloc(sizeof(datos_para_planificador)) ;
+    datos_para_planificador* datos_planificador = malloc(sizeof(datos_para_planificador)) ; //liberar
     datos_planificador->nombreArchivo = proceso_pseudocodigo;
-    datos_planificador->tamanioBytes = tamanio_proceso;
+    datos_planificador->tamanioBytes = tamanio_archivo;
     datos_planificador->algoritmo_largo_plazo = algoritmo_corto_plazo; //los nombres son medios confusos pero en fin se usa fifo
-
-
+    datos_planificador->pid = pid;
+    datos_planificador->ip_memoria = ip_memoria;
+    datos_planificador->puerto_memoria = puerto_memoria;
+    
     pthread_create(&hiloPlanificadorLargoPlazo, NULL, (void*)planificador_largo_plazo, (void*)datos_planificador);
     pthread_create(&hiloPlanificadorCortoPlazo, NULL, (void*)planificador_corto_plazo, NULL);
 
@@ -103,6 +106,7 @@ int main(int argc, char *argv[])
     free(datosServidorIO);
     free(datosServidorCPUDispatch);
     free(datosServidorCPUInterrupt);
+    free(datos_planificador);
 
     /* --------------------------------------*/
 
@@ -112,4 +116,6 @@ int main(int argc, char *argv[])
 
     return EXIT_SUCCESS;
 }
+
+
 

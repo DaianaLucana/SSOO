@@ -116,7 +116,7 @@ void enviar_paquete(t_paquete* paquete, int socket_cliente);
 
 //////////////////////// INICIO SECCION CREAR /////////////////////////////////
 int crear_conexion(char* ip, char* puerto);
-t_paquete* crear_paquete(void);
+t_paquete* crear_paquete(op_code codigoOperacion);
 //////////////////////// FIN SECCION CREAR ////////////////////////////////////
 
 void iterator(char* value);
@@ -128,9 +128,9 @@ void terminar_programa(int, t_log*, t_config*);
 void iterator(char* value);
 void leer_consola();
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
-int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso)
+int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso);
 
-
+void *serializar_paquete(t_paquete *, int );
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función

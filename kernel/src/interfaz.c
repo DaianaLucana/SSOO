@@ -26,9 +26,13 @@ void planificador_largo_plazo(void* datos_pl){
 
     char* algoritmo_corto_plazo = dato_para_planificador->algoritmo_largo_plazo;
     char* nombreArchivo = dato_para_planificador->nombreArchivo;
-    char* tamanioBytes = dato_para_planificador->tamanioBytes;
+    int tamanioBytes = dato_para_planificador->tamanioBytes;
+    int pidArchivo = dato_para_planificador->pid;
+    char* puerto_memoria = dato_para_planificador->puerto_memoria;
+    char* ip_memoria = dato_para_planificador->ip_memoria;
+
     if(strcmp(algoritmo_corto_plazo, "FIFO") == 0){
-        planificador_largo_plazo_fifo(nombreArchivo,tamanioBytes);
+        planificador_largo_plazo_fifo(nombreArchivo,tamanioBytes,pidArchivo,puerto_memoria,ip_memoria);
     }
     else{
         //otro algoritmo todavia no implementado
@@ -70,9 +74,15 @@ void finalizar_mutex() {
 }
 
 
-char* validarConMemoria(char* nombreArchivo,char* tamanioBytes){
+char* validarConMemoria(char* nombreArchivo,int tamanioBytes,int pid,char* puerto_memoria,char* ip_memoria){
 
-    // enviar_mensaje_memoria_inicializar(nombreArchivo,tamanioBytes);
+    // int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
+
+    // paquete_proceso_memoria(fd_conexion_memoria);
+
+
+
+    // enviar_mensaje_memoria_inicializ ar(nombreArchivo,tamanioBytes);
 
         // recibir_mensaje_confirmacion_memoria();
 
@@ -133,13 +143,13 @@ pcb* pop_cola_ready() {
 }
 
 
-void planificador_largo_plazo_fifo(char* nombre_archivo,char* tamanio){
+void planificador_largo_plazo_fifo(char* nombre_archivo,int tamanio,int pid,char* puerto_memoria,char* ip_memoria){
 
    
     pcb* pcb_proceso = pop_cola_new();
     if(pcb_proceso != 0)
     {
-        char* memoriaConEspacio = validarConMemoria(nombre_archivo,tamanio);
+        char* memoriaConEspacio = validarConMemoria(nombre_archivo,tamanio,pid,puerto_memoria,ip_memoria);
         if(strcmp(memoriaConEspacio, "OK") == 0){ // si devuelve 0 es que no hay espacio entonces no entra al if
             push_cola_ready(pcb_proceso);
         }
@@ -149,4 +159,19 @@ void planificador_largo_plazo_fifo(char* nombre_archivo,char* tamanio){
         }
     }
     
+}
+
+
+void paquete_proceso_memoria(int conexion)
+{
+	char *leido;
+	t_paquete *paquete = crear_paquete(PROCESO);
+
+    agregar_a_paquete(paquete, leido, strlen(leido) + 1);
+	
+	
+
+	free(leido);
+	enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
 }

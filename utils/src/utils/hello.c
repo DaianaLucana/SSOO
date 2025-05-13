@@ -155,7 +155,7 @@ t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente)
 	void *buffer = recibir_buffer(&size, socket_cliente); //recibo el tamaño en size y el buffer en buffer
 
 	//des_serializo el buffer que contiene el nuevo proceso
-	int desplazamiento = des_serializar_buffer_nuevo_proceso(buffer, size, info_proceso);
+	desplazamiento = des_serializar_buffer_nuevo_proceso(buffer, size, info_proceso);
 	
 	if(desplazamiento != size){
 		log_error(logger, "Error al recibir el proceso, tamanios no coinciden");
@@ -232,7 +232,7 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 void paquete(int conexion)
 {
 	char *leido;
-	t_paquete *paquete = crear_paquete();
+	t_paquete *paquete = crear_paquete(PAQUETE);
 
 	// Leemos y agregamos las lineas al paquete
 	leido = readline("> ");
@@ -377,10 +377,10 @@ void crear_buffer(t_paquete *paquete)
 	paquete->buffer->stream = NULL;
 }
 
-t_paquete *crear_paquete(void)
+t_paquete *crear_paquete(op_code codigoOperacion)
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
-	paquete->codigo_operacion = PAQUETE;
+	paquete->codigo_operacion = codigoOperacion;
 	crear_buffer(paquete);
 	return paquete;
 }
