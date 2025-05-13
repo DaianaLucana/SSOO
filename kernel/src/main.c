@@ -9,7 +9,7 @@ int main(int argc, char *argv[])
     t_config *config;
     char * proceso_pseudocodigo = argv[1];
     char * tamanio_proceso_charAsterisco = argv[2];
-    int tamanio_archivo = atoi(tamanio_proceso_charAsterisco);
+    uint32_t tamanio_archivo = atoi(tamanio_proceso_charAsterisco);
 
     colaNew = queue_create();
     colaReady = queue_create();
@@ -41,7 +41,7 @@ int main(int argc, char *argv[])
     leer_consola();
 
     //iniciar planificado largo plazoS
-    pid++;
+    pid = pid + 1;
     push_cola_new(crear_pcb(pid));
     datos_para_planificador* datos_planificador = malloc(sizeof(datos_para_planificador)) ; //liberar
     datos_planificador->nombreArchivo = proceso_pseudocodigo;
@@ -50,7 +50,7 @@ int main(int argc, char *argv[])
     datos_planificador->pid = pid;
     datos_planificador->ip_memoria = ip_memoria;
     datos_planificador->puerto_memoria = puerto_memoria;
-    
+
     pthread_create(&hiloPlanificadorLargoPlazo, NULL, (void*)planificador_largo_plazo, (void*)datos_planificador);
     pthread_create(&hiloPlanificadorCortoPlazo, NULL, (void*)planificador_corto_plazo, NULL);
 

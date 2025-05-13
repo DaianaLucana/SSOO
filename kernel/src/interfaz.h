@@ -9,7 +9,7 @@ extern const int CANT_ESTADOS;
 extern t_queue * colaNew;
 extern t_queue * colaReady;
 extern t_queue * colaExec;
-extern int pid;
+extern uint32_t pid;
 extern pthread_mutex_t MUTEX_COLA_READY;
 extern pthread_mutex_t MUTEX_COLA_NEW;
 extern pthread_mutex_t MUTEX_COLA_EXIT;
@@ -18,8 +18,8 @@ extern pthread_mutex_t MUTEX_COLA_EXIT;
 typedef struct {
 	char* algoritmo_largo_plazo;
 	char* nombreArchivo;
-    int tamanioBytes;
-	int pid;
+    uint32_t tamanioBytes;
+	uint32_t pid;
 	char * ip_memoria;
 	char* puerto_memoria;
 } datos_para_planificador;
@@ -28,7 +28,7 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
 void atenderConexion(void* datosServidorSinTipo);
 
 
-pcb* crear_pcb(int pid);
+pcb* crear_pcb(uint32_t pid);
 
 
 void planificador_largo_plazo(void* datos_para_planificador);
@@ -42,7 +42,7 @@ void iniciar_mutex();
 void finalizar_mutex();
 
 
-char* validarConMemoria(char* ,int ,int ,char* ,char* );
+char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
 
 void push_cola_new(pcb* pcb_proceso);
 pcb* pop_cola_new();
@@ -51,9 +51,10 @@ void push_cola_ready(pcb* pcb_proceso);
 
 pcb* pop_cola_ready();
 
-void planificador_largo_plazo_fifo(char*,int,int,char*,char*);
+void planificador_largo_plazo_fifo(char*,uint32_t,uint32_t,char*,char*);
 
-void paquete_proceso_memoria(int conexion);
+void paquete_proceso_memoria(int,uint32_t,char*,uint32_t);
 
+char* recibir_mensaje_desde_cliente_memoria_kernel(int);
 
 #endif

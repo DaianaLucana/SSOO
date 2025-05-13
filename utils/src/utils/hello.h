@@ -18,6 +18,7 @@
 #include <commons/collections/queue.h>
 #include <semaphore.h>
 #include <pthread.h>
+#include <stdint.h>
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
@@ -57,13 +58,13 @@ typedef struct {
 
 typedef struct {
     char* estado;                  // Nombre del estado: "READY", "EXEC", etc.
-    int cantidadDeVecesQueEstuvo; // Veces que el proceso estuvo en ese estado
-    int milisegundos;             // Tiempo total en milisegundos en ese estado
+    uint32_t cantidadDeVecesQueEstuvo; // Veces que el proceso estuvo en ese estado
+    uint32_t milisegundos;             // Tiempo total en milisegundos en ese estado
 } metrica_estado_tiempo;
 
 typedef struct {
-    int pid;               // Identificador único
-    int pc;                // Program Counter
+    uint32_t pid;               // Identificador único
+    uint32_t pc;                // Program Counter
     t_list* listaMetricas; // Lista de MetricaEstadoTiempo*
 } pcb;
 

@@ -113,6 +113,13 @@ void recibir_mensaje(int socket_cliente, char *nombreServidor)
 	free(buffer);
 }
 
+char* recibir_mensaje_desde_cliente_memoria_kernel(int socket_cliente, char *nombreServidor)
+{
+	int size;
+	char *buffer = recibir_buffer(&size, socket_cliente); //liberar
+	return buffer;
+}
+
 t_list *recibir_paquete(int socket_cliente)
 {
 	int size;
@@ -312,7 +319,7 @@ void *atender_cliente(void *datosSinTipo)
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 			log_info(logger, "Recibi un proceso de fd=%d", fd_conexion);
 			//guardar_instrucciones(info_proceso,pathInstrucciones); // Guardar el proceso en una lista de procesos
-			//enviar_mensaje("OK", fd_conexion); //Enviar mensaje de confirmación al cliente
+			enviar_mensaje("OK", fd_conexion); //Enviar mensaje de confirmación al cliente
 
 			// Lo de arriba es PROCESAR EL PROCESO RECIBIDO: Generar un diccionario con PID y una lista de instrucciones?
 			// Las instrucciones se pueden guardar en una lista de strings y se sacan con el path concatenado con el nombre del archivo.

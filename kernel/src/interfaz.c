@@ -6,7 +6,7 @@ const int CANT_ESTADOS = 5;
 t_queue * colaNew ;
 t_queue * colaReady;
 t_queue * colaExec ;
-int pid = 0;
+uint32_t pid = 0;
 pthread_mutex_t MUTEX_COLA_READY;
 pthread_mutex_t MUTEX_COLA_NEW;
 pthread_mutex_t MUTEX_COLA_EXIT;
@@ -26,8 +26,8 @@ void planificador_largo_plazo(void* datos_pl){
 
     char* algoritmo_corto_plazo = dato_para_planificador->algoritmo_largo_plazo;
     char* nombreArchivo = dato_para_planificador->nombreArchivo;
-    int tamanioBytes = dato_para_planificador->tamanioBytes;
-    int pidArchivo = dato_para_planificador->pid;
+    uint32_t tamanioBytes = dato_para_planificador->tamanioBytes;
+    uint32_t pidArchivo = dato_para_planificador->pid;
     char* puerto_memoria = dato_para_planificador->puerto_memoria;
     char* ip_memoria = dato_para_planificador->ip_memoria;
 
@@ -43,7 +43,7 @@ void planificador_largo_plazo(void* datos_pl){
 
 
 
-pcb* crear_pcb(int pid) {
+pcb* crear_pcb(uint32_t pid) {
     pcb* nuevo_pcb = malloc(sizeof(pcb));
     nuevo_pcb->pid = pid;
     nuevo_pcb->pc = 0;
@@ -74,19 +74,23 @@ void finalizar_mutex() {
 }
 
 
-char* validarConMemoria(char* nombreArchivo,int tamanioBytes,int pid,char* puerto_memoria,char* ip_memoria){
+char* validarConMemoria(char* nombreArchivo,uint32_t tamanioBytes,uint32_t pid,char* puerto_memoria,char* ip_memoria){
 
-    // int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
+    int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
 
-    // paquete_proceso_memoria(fd_conexion_memoria);
+    paquete_proceso_memoria(fd_conexion_memoria,pid,nombreArchivo,tamanioBytes);
+
+    // recibir_mensaje_confirmacion_memoria();
+    int codOperacion = recibir_operacion(fd_conexion_memoria);
+    char* valor_retorno_memoria;
+    if(codOperacion == MENSAJE){
+    valor_retorno_memoria = recibir_mensaje_desde_cliente_memoria_kernel(fd_conexion_memoria);
+    }
 
 
+    close(fd_conexion_memoria);
 
-    // enviar_mensaje_memoria_inicializ ar(nombreArchivo,tamanioBytes);
-
-        // recibir_mensaje_confirmacion_memoria();
-
-    return "OK"; //hardcodeado hasta tener lo de memoria
+    return valor_retorno_memoria; //hardcodeado hasta tener lo de memoria
 }
 
 
@@ -143,7 +147,7 @@ pcb* pop_cola_ready() {
 }
 
 
-void planificador_largo_plazo_fifo(char* nombre_archivo,int tamanio,int pid,char* puerto_memoria,char* ip_memoria){
+void planificador_largo_plazo_fifo(char* nombre_archivo,uint32_t tamanio,uint32_t pid,char* puerto_memoria,char* ip_memoria){
 
    
     pcb* pcb_proceso = pop_cola_new();
@@ -151,27 +155,44 @@ void planificador_largo_plazo_fifo(char* nombre_archivo,int tamanio,int pid,char
     {
         char* memoriaConEspacio = validarConMemoria(nombre_archivo,tamanio,pid,puerto_memoria,ip_memoria);
         if(strcmp(memoriaConEspacio, "OK") == 0){ // si devuelve 0 es que no hay espacio entonces no entra al if
+            // printf("Llego el OK\n");
             push_cola_ready(pcb_proceso);
         }
         else{
             //en este else tengo que esperar finalizacion de otro proceso para poder 
             //meterlo en memoria
         }
+        free(memoriaConEspacio);
     }
     
 }
 
 
-void paquete_proceso_memoria(int conexion)
+void paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes)
 {
-	char *leido;
-	t_paquete *paquete = crear_paquete(PROCESO);
+	t_paquete *paquete = malloc(sizeof(t_paquete));
 
-    agregar_a_paquete(paquete, leido, strlen(leido) + 1);
-	
-	
+    uint32_t largo_nombre = strlen(nombreArchivo) + 1;
 
-	free(leido);
+	paquete->codigo_operacion = PROCESO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*3 + largo_nombre;  
+//   op_code | size bufer | pid | strlen nombre_archivo | nombre_archivo | tamanio_bytes
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &largo_nombre, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, nombreArchivo, largo_nombre);
+    offset += largo_nombre;
+
+    memcpy(paquete->buffer->stream + offset, &tamanio_bytes, sizeof(uint32_t));
+
 	enviar_paquete(paquete, conexion);
 	eliminar_paquete(paquete);
 }
