@@ -26,13 +26,23 @@
 
 typedef enum {
 	MENSAJE, //0
-	PAQUETE // 1
+	PAQUETE, // 1
+	USAR_IO,
+	FINALIZACION_IO,
+	PROCESO
 }op_code;
 
 typedef struct {
-	int size;
-	void* stream;
+	int size;  //tamaño del payload
+	//int offset; //desplazamiento del payload
+	void* stream; //payload
 } t_buffer;
+
+typedef struct
+{
+	int pid;
+	int tiempo;
+}t_usar_io;
 
 typedef struct {
 	op_code codigo_operacion;
@@ -40,8 +50,9 @@ typedef struct {
 } t_paquete;
 
 typedef struct {
-    int* fd_conexion_ptr;
+    int* fd_conexion_ptr; // O considera usar 'int fd_conexion;' directamente
     char* servidor;
+    char* path; // Nuevo campo que en memoria se usa para el path de instrucciones
 } datos_cliente_t;
 
 typedef struct {
@@ -64,34 +75,61 @@ typedef struct {
 	char *tipoDePuerto;
 } t_datos_thread_servidor;
 
+typedef struct{ //esto debe ir en hello.h
+    int pid;
+	int tamanio_nombre_archivo;
+    char* nombre_archivo;
+    int tamanio_bytes_archivo;
+} t_info_nuevo_proceso;
+
 extern t_log* logger;
 
-void* recibir_buffer(int*, int);
-int crear_conexion(char* ip, char* puerto);
-void enviar_mensaje(char* mensaje, int socket_cliente);
-t_paquete* crear_paquete(void);
-void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
-void enviar_paquete(t_paquete* paquete, int socket_cliente);
-void liberar_conexion(int socket_cliente);
-void eliminar_paquete(t_paquete* paquete);
-int esperar_cliente(int);
-t_list* recibir_paquete(int);
+//////////////////////// INICIO SECCION RECIBIR ///////////
 void recibir_mensaje(int,char*);
 void recibir_mensaje_desde_cliente(int);
 int recibir_operacion(int);
+void* recibir_buffer(int*, int);
+t_list* recibir_paquete(int);
+t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);
+//////////////////////// FIN SECCION RECIBIR //////////////
+
+//////////////////////// INICIO SECCION ESPERAR ///////////////////////////////
+int esperar_cliente(int);
 void esperar_multiples_conexiones(int server_fd,char* tipoDePuerto);
-t_config* iniciar_config(char* ruta);
-// void leer_consola(t_log*);
-void paquete(int);
-void terminar_programa(int, t_log*, t_config*);
+//////////////////////// FIN SECCION ESPERAR //////////////////////////////////
+
+//////////////////////// INICIO SECCION ATENDER ///////////
 void* atender_cliente(void* datos_cliente);
-void iterator(char* value);
+void atenderConexion(void* datosServidorSinTipo);
+//////////////////////// FIN SECCION ATENDER //////////////
+
+//////////////////////// INICIO SECCION INICIAR ///////////////////////////////
+t_config* iniciar_config(char* ruta);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
+//////////////////////// FIN SECCION INICIAR //////////////////////////////////
+
+//////////////////////// INICIO SECCION ENVIAR ////////////
+void enviar_mensaje(char* mensaje, int socket_cliente);
+void enviar_paquete(t_paquete* paquete, int socket_cliente);
+//////////////////////// FIN SECCION INICIAR //////////////
+
+//////////////////////// INICIO SECCION CREAR /////////////////////////////////
+int crear_conexion(char* ip, char* puerto);
+t_paquete* crear_paquete(void);
+//////////////////////// FIN SECCION CREAR ////////////////////////////////////
+
+void iterator(char* value);
+void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
+void liberar_conexion(int socket_cliente);
+void eliminar_paquete(t_paquete* paquete);
+void paquete(int);
+void terminar_programa(int, t_log*, t_config*);
 void iterator(char* value);
 void leer_consola();
-void atenderConexion(void* datosServidorSinTipo);
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
+int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso)
+
 
 /**
 * @brief Imprime un saludo por consola
