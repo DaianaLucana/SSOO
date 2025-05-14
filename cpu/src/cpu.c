@@ -1,10 +1,15 @@
 #include <utils/hello.h>
+#include "localizacion.h"
+#include "decodificacion.h"
+#include "ejecucion.h"
 
 int main(int argc, char* argv[]) {
-    //variables para log
+
+    /* VARIABLES */
+
+    //variables para log y config
     char nombre_log[20];
     char nombre_proceso[20];
-    //variables para config
     t_config* config;
 
     //variables para conexiones
@@ -14,6 +19,10 @@ int main(int argc, char* argv[]) {
     char* puerto_kernel_int; 
     char* puerto_memoria; //puertos
     char* id_cpu; //id que se recibe por consola
+
+    // variables para la ejecucion de instrucciones
+    int pid;
+    int pc;
 
     saludar("cpu");
 
@@ -25,6 +34,9 @@ int main(int argc, char* argv[]) {
     }
     id_cpu = argv[1];
 
+
+    /* INICIAR LOGGER Y CONFIG */
+
     //Iniciar logger
     snprintf(nombre_log, sizeof(nombre_log), "cpu-%s.log", id_cpu); //mete en "nombre_log" el string "cpu-<id_cpu>.log"
     snprintf(nombre_proceso, sizeof(nombre_log), "LOG-cpu-%s", id_cpu); //mete en "nombre_process" el string
@@ -35,42 +47,103 @@ int main(int argc, char* argv[]) {
     //Iniciar config
     config = iniciar_config("./cpu.config");
 
-    //OBTENEMOS LOS VALORES DEL CONFIG
+
+    /* OBTENER LOS VALORES DEL CONFIG */
+
     //del KERNEL: 
     ip_kernel = config_get_string_value(config, "IP_KERNEL");
     puerto_kernel_dis = config_get_string_value(config,"PUERTO_KERNEL_DISPATCH");
     puerto_kernel_int = config_get_string_value(config,"PUERTO_KERNEL_INTERRUPT");
-    //de Memoria+SWAP:
+    //de MEMORIA:
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     puerto_memoria = config_get_string_value(config,"PUERTO_MEMORIA");
     
-    //CREAMOS LAS CONEXIONES
-    //con KERNEL: recibe procesos e intrucciones
-    int fd_conexion_dispatch = crear_conexion(ip_kernel,puerto_kernel_dis); 
-    //con KERNEL: recibe interrupciones del kernel
-    int fd_conexion_interrupt = crear_conexion(ip_kernel, puerto_kernel_int);
-    //con memoria+SWAP:
-    int fd_conexion_swap = crear_conexion(ip_memoria, puerto_memoria);
 
+    /* CREAR LAS CONEXIONES */
 
-    //ENVIAMOS MENSAJES 
+    int fd_conexion_dispatch = crear_conexion(ip_kernel,puerto_kernel_dis); // kernel: recibe procesos e instrucciones
+    int fd_conexion_interrupt = crear_conexion(ip_kernel, puerto_kernel_int); // kernel: recibe interrupciones del kernel
+    int fd_conexion_swap = crear_conexion(ip_memoria, puerto_memoria); // memoria: recibe direcciones e instrucciones
+
+    //Revisar conexiones con kernel
+
+    if (fd_conexion_dispatch == -1) { // Si no se pudo conectar al Kernel Dispatch
+        log_error(logger, "No se pudo conectar al Kernel dispatch en %s:%s", ip_kernel, puerto_kernel_dis);
+        return EXIT_FAILURE;
+    }
+    log_info(logger, "Conexión establecida con kernel dispatch en %s:%s", ip_kernel, puerto_kernel_dis);
+
+    if (fd_conexion_interrupt == -1) { // Si no se pudo conectar al Kernel Interrupt
+        log_error(logger, "No se pudo conectar al kernel interrupt en %s:%s", ip_kernel, puerto_kernel_int);
+        return EXIT_FAILURE;
+    }
+    log_info(logger, "Conexión establecida con kernel interrupt en %s:%s", ip_kernel, puerto_kernel_int);
+
+    if (fd_conexion_swap == -1) { // Si no se pudo conectar a la memoria
+        log_error(logger, "No se pudo conectar a la memoria en %s:%s", ip_memoria, puerto_memoria);
+        return EXIT_FAILURE;
+    }
+    
+    /* Handshake inicial -> Enviar primero id */
+
     //al servidor Kernel
     enviar_mensaje(id_cpu,fd_conexion_dispatch);
     enviar_mensaje(id_cpu,fd_conexion_interrupt);
-    //al servidor Swap
+
+    //al servidor Memoria
     enviar_mensaje(id_cpu,fd_conexion_swap);
 	int codOperacion = recibir_operacion(fd_conexion_swap);
     if(codOperacion == MENSAJE){
-    recibir_mensaje_desde_cliente(fd_conexion_swap);
+        recibir_mensaje_desde_cliente(fd_conexion_swap);
     }
-   
 
+    // Recibir pid y pc desde el kernel -> se deberia recibir por paquete?
 
-    terminar_programa(fd_conexion_swap,logger,config);
-    //modificar para no repetir codigo
+    pid = recibirInt(fd_conexion_dispatch);
+    pc = recibirInt(fd_conexion_dispatch);
+    
+
+    /* Ciclo de instruccion */
+
+    while(1) {
+
+        // [Fetch] -> Obtener la instrucción desde memoria
+        char* instruccion = fetch(fd_conexion_swap, pid, pc);
+        if(instruccion == NULL) {
+            log_error(logger, "No se encontraron mas instrucciones para procesar");
+            break; // Corta si no obtiene mas instrucciones
+        }
+
+        // [Decode] -> Decodificar la instrucción
+        char* operacion = decode(instruccion);
+
+        // [Execute] -> Ejecutar la instrucción
+        if(!execute(operacion)) {
+            log_error(logger, "Error al ejecutar la instruccion en PC %d para el PID %d", pc, pid);
+            break; // Corta si ocurrio un error en la ejecucion
+        }
+
+        // [Check interrupt] -> Verificar si hay interrupciones
+        if(checkInterrupt(fd_conexion_interrupt)) {
+            log_info(logger, "Interrupcion recibida para el PID %d", pid);
+            break; // Corta si checkInterrupt devuelve true
+            
+            // Falta implementar la logica cuando se recibe una interrupcion
+        }
+
+        pc++; // Por cada ciclo se incrementa el PC
+    }
+    
+    // Una vez ejecutadas todas las instrucciones, se envía un mensaje de finalización al kernel
+    // El mensaje puede ser un codigo de operacion 
+    enviar_mensaje("FINALIZACION", fd_conexion_dispatch);
+    log_info(logger, "Finalizacion del proceso %d", pid);
+
+    /* Terminar el programa y liberar recursos */
+
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
-      
+    terminar_programa(fd_conexion_swap,logger,config);
 
     return 0;
 }
