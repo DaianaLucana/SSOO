@@ -124,7 +124,12 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 
 // mejoracion de serializacion
 //esto va a estar en cada modulo segun sus operaciones
-// void enviar_operacion(int codigo_op,void* dato_a_enviar)
+//kernel a io
+// void enviar_operacion(int codigo_op,void* dato_a_enviar,int conexion)
+// serializar usar_io(mete los datos de las estructuras a un buffer)
+// empaquetar()
+//enviar paquete()
+//
 // donde se serializa segun el tipo de dato a enviar 
 // se empaqueta y se envia el paquete
 
@@ -151,7 +156,8 @@ void aniadir_int_a_buffer(t_buffer* buffer,int dato){
 //calcula el tamanio del payload segun el dato que es
 //es mejor que este en el tad de la operacion int tamanio_a_enviar(void* dato_a_enviar)
 
-//Llenar paquete
+//empaquetar lo que hace es meter en a_enviar  el header con el payload
+//el header es el codigo_op y el payload es todo el contenido del buffer 
 void* empaquetar(int codigo_op,t_buffer* buffer){
     t_paquete* paquete = malloc(sizeof(t_paquete));
 
@@ -174,7 +180,7 @@ void* empaquetar(int codigo_op,t_buffer* buffer){
 
 void enviar_paquete(void* paquete_a_enviar,int un_socket,int buffer_size){
 
-    send(un_socket, paquete_a_enviar, buffer_size + sizeof(int)*2 0);
+    send(un_socket, paquete_a_enviar, buffer_size + sizeof(int)*2 ,0);
 
     // No nos olvidamos de liberar la memoria que ya no usaremos
     free(paquete_a_enviar);

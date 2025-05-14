@@ -16,11 +16,12 @@ t_buffer* usar_io_serializar(t_usar_io* usar_io){
 }
 //podria haber una funcion de calcular tamanio segun el tipo de operacion este caso usar_io
 
-t_usar_io *usar_io_deserializar(t_buffer *buffer) {
+// esto lo utilizar io cuando recibe el pid y el tiempo de usleep que le manda kernel
+t_usar_io *usar_io_deserializar(t_buffer *buffer_usar_io) {
     t_usar_io *usar_io = malloc(sizeof(t_usar_io));
 
-    usar_io->pid = buffer_leer_int(buffer);
-    usar_io->tiempo = buffer_leer_int(buffer);
+    usar_io->pid = buffer_leer_int(buffer_usar_io);//cambiar nombre
+    usar_io->tiempo = buffer_leer_int(buffer_usar_io);
     
     return usar_io;
 }
