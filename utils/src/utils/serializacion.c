@@ -173,12 +173,13 @@ void empaquetar_y_enviar(int codigo_op,t_buffer* buffer,int un_socket){
     offset += sizeof(int);
     memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);
     
-	eliminar_paquete(paquete);
+	
 	//enviamos el paquete
 	send(un_socket, a_enviar, paquete->buffer->size +  sizeof(int)*2 ,0);
 
     // No nos olvidamos de liberar la memoria que ya no usaremos
     free(a_enviar);
+	eliminar_paquete(paquete);
 
 }
 
@@ -186,29 +187,43 @@ void empaquetar_y_enviar(int codigo_op,t_buffer* buffer,int un_socket){
 
 //**DESEREALIZAR**
 
+t_buffer* leer_buffer(int un_socket) {
+    t_buffer* buffer = malloc(sizeof(t_buffer));
+    buffer->offset = 0;
 
-t_buffer* leer_buffer(int un_socket){
-    t_paquete* paquete = malloc(sizeof(t_paquete));
-	t_buffer* buffer;
-    paquete->buffer = malloc(sizeof(t_buffer));
-   // Después ya podemos recibir el buffer. Primero su tamaño seguido del contenido
-    recv(un_socket, &(paquete->buffer->size), sizeof(int), 0);
-    paquete->buffer->stream = malloc(paquete->buffer->size);
-    recv(un_socket, paquete->buffer->stream, paquete->buffer->size, 0);
+    // Recibir tamaño del stream
+    recv(un_socket, &(buffer->size), sizeof(int), 0);
 
-	//guardamos el buffer para poder eliminar paquete
-	buffer = paquete->buffer;
-	eliminar_paquete(paquete);
-	//retornamos el buffer listo para deserealizar
+    // Reservar memoria para el contenido
+    buffer->stream = malloc(buffer->size);
+
+    // Recibir el contenido
+    recv(un_socket, buffer->stream, buffer->size, 0);
+
     return buffer;
 }
+// t_buffer* leer_buffer(int un_socket){
+//     t_paquete* paquete = malloc(sizeof(t_paquete));
+// 	t_buffer* buffer;
+// 	buffer->offset=0;
+//     paquete->buffer = malloc(sizeof(t_buffer));
+//    // Después ya podemos recibir el buffer. Primero su tamaño seguido del contenido
+//     recv(un_socket, &(paquete->buffer->size), sizeof(int), 0);
+//     paquete->buffer->stream = malloc(paquete->buffer->size);
+//     recv(un_socket, paquete->buffer->stream, paquete->buffer->size, 0);
+
+// 	//guardamos el buffer para poder eliminar paquete
+// 	buffer = paquete->buffer;
+// 	eliminar_paquete(paquete);
+// 	//retornamos el buffer listo para deserealizar
+//     return buffer;
+// }
 
 int buffer_leer_int(t_buffer*buffer){
     int dato_int;
-    //void* stream = buffer->stream;
     // Deserializamos los campos que tenemos en el buffer
     memcpy(&dato_int, buffer->stream, sizeof(int));
-    buffer->stream += sizeof(int);
+    buffer->offset += sizeof(int);
     return dato_int;
 }
 

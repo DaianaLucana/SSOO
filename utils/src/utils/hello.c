@@ -234,5 +234,5 @@ void enviar_usar_io(t_usar_io* dato_a_enviar,int conexion){
 	t_buffer* aux = NULL;
 	aux = usar_io_serializar(dato_a_enviar);
 	empaquetar_y_enviar(USAR_IO,aux,conexion);
-	liberar_buffer(aux);
+	
 }
