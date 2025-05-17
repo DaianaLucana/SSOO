@@ -16,7 +16,7 @@
 //#include <stdlib.h>
 #include <pthread.h>
 #include "serializacion.h"
-//#include "usar_io.h"
+#include "usar_io.h"
 
 
 // typedef struct {
@@ -51,6 +51,7 @@ t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 void iterator(char* value);
 void *atender_cliente(void *datosSinTipo);
+void enviar_usar_io(t_usar_io* dato_a_enviar,int conexion);
 
 /**
 * @brief Imprime un saludo por consola

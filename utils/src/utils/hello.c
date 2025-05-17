@@ -181,9 +181,7 @@ void *atender_cliente(void *datosSinTipo)
 
 	t_list *lista;
 
-	// t_usar_io* prueba;
-	// prueba ->pid= 2001;
-	// prueba->tiempo=100;
+	
 
 	while (1)
 	{
@@ -194,7 +192,12 @@ void *atender_cliente(void *datosSinTipo)
 		case MENSAJE:
 			recibir_mensaje(fd_conexion, servidor);
 			char* mensaje = "Hola desde servidor";//**********************************
-			enviar_mensaje(mensaje,fd_conexion);										
+			enviar_mensaje(mensaje,fd_conexion);
+			t_usar_io* prueba=malloc(sizeof(t_usar_io));
+			prueba ->pid= 2001;
+			prueba->tiempo=100;
+			enviar_usar_io(prueba,fd_conexion);		
+			free(prueba);								
 			break;
 		case PAQUETE:
 			lista = recibir_paquete(fd_conexion);
@@ -227,3 +230,9 @@ void liberar_conexion(int socket_cliente)
 }
 
 //funcion hecha para probar el envio de estructuras
+void enviar_usar_io(t_usar_io* dato_a_enviar,int conexion){
+	t_buffer* aux = NULL;
+	aux = usar_io_serializar(dato_a_enviar);
+	empaquetar_y_enviar(USAR_IO,aux,conexion);
+	liberar_buffer(aux);
+}

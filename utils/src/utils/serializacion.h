@@ -42,6 +42,7 @@ void *serializar_paquete(t_paquete *paquete, int bytes);
 t_buffer* crear_buffer_segun(int tamanio_a_enviar);
 void aniadir_int_a_buffer(t_buffer* buffer,int dato);
 void empaquetar_y_enviar(int codigo_op,t_buffer* buffer,int un_socket);
+
 t_buffer* leer_buffer(int un_socket);
 int buffer_leer_int(t_buffer*buffer);
 void liberar_buffer(t_buffer* buff);

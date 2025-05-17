@@ -228,3 +228,4 @@ void *recibir_buffer(int *size, int socket_cliente)
 
 	return buffer;
 }
+
