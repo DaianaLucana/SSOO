@@ -1,5 +1,6 @@
 #include <utils/hello.h>
 
+
 void saludar(char *quien)
 {
 	printf("Hola desde %s!!\n", quien);
@@ -88,16 +89,7 @@ int recibir_operacion(int socket_cliente)
 	}
 }
 
-void *recibir_buffer(int *size, int socket_cliente)
-{
-	void *buffer;
 
-	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-	buffer = malloc(*size);
-	recv(socket_cliente, buffer, *size, MSG_WAITALL);
-
-	return buffer;
-}
 
 //recibe un mensaje del servidor
 void recibir_mensaje_desde_cliente(int socket_cliente)
@@ -178,6 +170,7 @@ void esperar_multiples_conexiones(int server_fd, char *servidor)
 	}
 }
 
+
 void *atender_cliente(void *datosSinTipo)
 { //***************************
 	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
@@ -187,6 +180,10 @@ void *atender_cliente(void *datosSinTipo)
 	free(datos); // Liberamos memoria reservada
 
 	t_list *lista;
+
+	// t_usar_io* prueba;
+	// prueba ->pid= 2001;
+	// prueba->tiempo=100;
 
 	while (1)
 	{
@@ -217,15 +214,16 @@ void *atender_cliente(void *datosSinTipo)
 	return NULL;
 }
 
+
 void iterator(char *value)
 {
 	log_info(logger, "%s", value);
 }
 
 
-
-
 void liberar_conexion(int socket_cliente)
 {
 	close(socket_cliente);
 }
+
+//funcion hecha para probar el envio de estructuras

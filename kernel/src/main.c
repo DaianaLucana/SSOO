@@ -1,5 +1,6 @@
 #include <utils/hello.h>
 
+
 void atenderConexionIO(t_config *config);
 void atenderConexionCPUDispatch(t_config *config);
 void atenderConexionCPUInterrumpt(t_config *config);
@@ -12,6 +13,7 @@ int main(int argc, char *argv[])
     t_config *config;
 
     logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
+   
 
     log_info(logger, "Hola soy un log de kernel que sirve para ver si esta inicializado");
 
@@ -21,7 +23,7 @@ int main(int argc, char *argv[])
 
     char *ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     char *puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-
+   
     // conexion memoria
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
     enviar_mensaje("KERNEL",fd_conexion_memoria);
@@ -29,7 +31,7 @@ int main(int argc, char *argv[])
     if(codOperacion == MENSAJE){
     recibir_mensaje_desde_cliente(fd_conexion_memoria);
     }
-
+   
     /* ------- KERNEL COMO SERVIDOR ------- */
 
     // hilo para atender Conexion de IO
@@ -48,7 +50,7 @@ int main(int argc, char *argv[])
     pthread_join(hiloServidorCPUInterrumpt, NULL);
 
     /* --------------------------------------*/
-
+    
     terminar_programa(fd_conexion_memoria, logger, config);
 
     return EXIT_SUCCESS;
