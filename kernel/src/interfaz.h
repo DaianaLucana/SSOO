@@ -13,6 +13,8 @@ extern uint32_t pid;
 extern pthread_mutex_t MUTEX_COLA_READY;
 extern pthread_mutex_t MUTEX_COLA_NEW;
 extern pthread_mutex_t MUTEX_COLA_EXIT;
+extern pthread_mutex_t MUTEX_LISTA_CPUS;
+extern t_list* lista_dispositivos_io;
 
 
 typedef struct {
@@ -25,7 +27,7 @@ typedef struct {
 } datos_para_planificador;
 
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
-void atenderConexion(void* datosServidorSinTipo);
+
 
 
 pcb* crear_pcb(uint32_t pid);
@@ -56,5 +58,30 @@ void planificador_largo_plazo_fifo(char*,uint32_t,uint32_t,char*,char*);
 void paquete_proceso_memoria(int,uint32_t,char*,uint32_t);
 
 char* recibir_mensaje_desde_cliente_memoria_kernel(int);
+
+void *atender_cliente_kernel(void *datosSinTipo);
+
+
+void atenderConexion_io(void* datosServidorSinTipo);
+
+void atenderConexion_de_cpu(void* datosServidorSinTipo);
+
+void agregar_io(dispositivo_io* );
+
+void esperar_multiples_conexiones_io(int server_fd, char *servidor);
+
+void esperar_multiples_conexiones_de_cpu(int , char *);
+
+bool esta_cpu_en_lista(cpu_datos* );
+dispositivo_io* recibir_io(int);
+
+void *atender_cliente_cpu(void *datosSinTipo);
+
+void *atender_cliente_io(void *datosSinTipo);
+
+cpu_datos* recibir_cpu(int);
+
+void agregar_cpu(cpu_datos* cpu);
+
 
 #endif

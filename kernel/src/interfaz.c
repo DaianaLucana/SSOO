@@ -10,7 +10,10 @@ uint32_t pid = 0;
 pthread_mutex_t MUTEX_COLA_READY;
 pthread_mutex_t MUTEX_COLA_NEW;
 pthread_mutex_t MUTEX_COLA_EXIT;
-
+pthread_mutex_t MUTEX_LISTA_ENTRADAS_SALIDAS;
+pthread_mutex_t MUTEX_LISTA_CPUS;
+t_list* lista_dispositivos_io;
+t_list* lista_cpus;
 
 void planificador_corto_plazo(){
 
@@ -24,14 +27,14 @@ void planificador_largo_plazo(void* datos_pl){
 
     datos_para_planificador* dato_para_planificador = (datos_para_planificador *)datos_pl;
 
-    char* algoritmo_corto_plazo = dato_para_planificador->algoritmo_largo_plazo;
+    char* algoritmo = dato_para_planificador->algoritmo_largo_plazo;
     char* nombreArchivo = dato_para_planificador->nombreArchivo;
     uint32_t tamanioBytes = dato_para_planificador->tamanioBytes;
     uint32_t pidArchivo = dato_para_planificador->pid;
     char* puerto_memoria = dato_para_planificador->puerto_memoria;
     char* ip_memoria = dato_para_planificador->ip_memoria;
 
-    if(strcmp(algoritmo_corto_plazo, "FIFO") == 0){
+    if(strcmp(algoritmo, "FIFO") == 0){
         planificador_largo_plazo_fifo(nombreArchivo,tamanioBytes,pidArchivo,puerto_memoria,ip_memoria);
     }
     else{
@@ -66,11 +69,15 @@ pcb* crear_pcb(uint32_t pid) {
 void iniciar_mutex() {
     pthread_mutex_init(&MUTEX_COLA_READY, NULL);
     pthread_mutex_init(&MUTEX_COLA_NEW, NULL);
+    pthread_mutex_init(&MUTEX_LISTA_ENTRADAS_SALIDAS,NULL);
+    pthread_mutex_init(&MUTEX_LISTA_CPUS,NULL);
 }
 
 void finalizar_mutex() {
     pthread_mutex_destroy(&MUTEX_COLA_READY);
     pthread_mutex_destroy(&MUTEX_COLA_NEW);
+    pthread_mutex_destroy(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+    pthread_mutex_destroy(&MUTEX_LISTA_CPUS);
 }
 
 
@@ -78,7 +85,7 @@ char* validarConMemoria(char* nombreArchivo,uint32_t tamanioBytes,uint32_t pid,c
 
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
 
-    paquete_proceso_memoria(fd_conexion_memoria,pid,nombreArchivo,tamanioBytes);
+    paquete_proceso_memoria(fd_conexion_memoria,pid,nombreArchivo,tamanioBytes); 
 
     // recibir_mensaje_confirmacion_memoria();
     int codOperacion = recibir_operacion(fd_conexion_memoria);
@@ -90,7 +97,7 @@ char* validarConMemoria(char* nombreArchivo,uint32_t tamanioBytes,uint32_t pid,c
 
     close(fd_conexion_memoria);
 
-    return valor_retorno_memoria; //hardcodeado hasta tener lo de memoria
+    return valor_retorno_memoria;
 }
 
 
@@ -120,7 +127,7 @@ void atenderConexion(void* datosServidorSinTipo)
 
 
 void push_cola_new(pcb* pcb_proceso) {
-    pthread_mutex_lock(&MUTEX_COLA_NEW); //NO SE SI ES NECSARIO UN MUTEX ACA...
+    pthread_mutex_lock(&MUTEX_COLA_NEW); 
     queue_push(colaNew, pcb_proceso);
     pthread_mutex_unlock(&MUTEX_COLA_NEW);
 }
@@ -149,22 +156,26 @@ pcb* pop_cola_ready() {
 
 void planificador_largo_plazo_fifo(char* nombre_archivo,uint32_t tamanio,uint32_t pid,char* puerto_memoria,char* ip_memoria){
 
-   
-    pcb* pcb_proceso = pop_cola_new();
-    if(pcb_proceso != 0)
+   while(1)
+   {
+    if(!queue_is_empty(colaNew))
     {
-        char* memoriaConEspacio = validarConMemoria(nombre_archivo,tamanio,pid,puerto_memoria,ip_memoria);
-        if(strcmp(memoriaConEspacio, "OK") == 0){ // si devuelve 0 es que no hay espacio entonces no entra al if
-            // printf("Llego el OK\n");
-            push_cola_ready(pcb_proceso);
+        pcb* pcb_proceso = pop_cola_new();
+        if(pcb_proceso != 0) 
+        {
+            char* memoriaConEspacio = validarConMemoria(nombre_archivo,tamanio,pid,puerto_memoria,ip_memoria);
+            if(strcmp(memoriaConEspacio, "OK") == 0){ // si devuelve 0 es que no hay espacio entonces no entra al if
+                // printf("Llego el OK\n");
+                push_cola_ready(pcb_proceso);
+            }
+            else{
+                //en este else tengo que esperar finalizacion de otro proceso para poder 
+                //meterlo en memoria
+            }
+            free(memoriaConEspacio);
         }
-        else{
-            //en este else tengo que esperar finalizacion de otro proceso para poder 
-            //meterlo en memoria
-        }
-        free(memoriaConEspacio);
     }
-    
+   }
 }
 
 
@@ -177,6 +188,7 @@ void paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint
 	paquete->codigo_operacion = PROCESO;
 	paquete->buffer = malloc(sizeof(t_buffer));
 	paquete->buffer->size = sizeof(uint32_t)*3 + largo_nombre;  
+	
 //   op_code | size bufer | pid | strlen nombre_archivo | nombre_archivo | tamanio_bytes
 
     paquete->buffer->stream = malloc(paquete->buffer->size);
@@ -195,4 +207,270 @@ void paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint
 
 	enviar_paquete(paquete, conexion);
 	eliminar_paquete(paquete);
+}
+
+
+
+void atenderConexion_io(void* datosServidorSinTipo)
+{
+    t_datos_thread_servidor* datosServidor = (t_datos_thread_servidor *)datosServidorSinTipo; // Cast a t_datos_thread_servidor
+    t_config *config = datosServidor->config;
+    char *puerto = datosServidor->puerto;
+    char *nombreServidor = datosServidor->nombreServidor;
+    char *tipoDePuerto = datosServidor->tipoDePuerto; // "ESCUCHA_IO", "DISPATCH(CPU)", "INTERRUPT(CPU)"
+
+    char *puerto_escucha = config_get_string_value(config, puerto);
+    int server_fd = iniciar_servidor(puerto_escucha, nombreServidor);
+    esperar_multiples_conexiones_io(server_fd, tipoDePuerto);
+}
+
+
+void atenderConexion_de_cpu(void* datosServidorSinTipo)
+{
+    t_datos_thread_servidor* datosServidor = (t_datos_thread_servidor *)datosServidorSinTipo; // Cast a t_datos_thread_servidor
+    t_config *config = datosServidor->config;
+    char *puerto = datosServidor->puerto;
+    char *nombreServidor = datosServidor->nombreServidor;
+    char *tipoDePuerto = datosServidor->tipoDePuerto; // "ESCUCHA_IO", "DISPATCH(CPU)", "INTERRUPT(CPU)"
+
+    char *puerto_escucha = config_get_string_value(config, puerto);
+    int server_fd = iniciar_servidor(puerto_escucha, nombreServidor);
+    esperar_multiples_conexiones_cpu(server_fd, tipoDePuerto);
+}
+
+void esperar_multiples_conexiones_io(int server_fd, char *servidor)
+{
+	while (1)
+	{
+		pthread_t thread;
+		int *fd_conexion_ptr = malloc(sizeof(int));
+		if (!fd_conexion_ptr)
+		{
+			log_error(logger, "No se pudo reservar memoria para el nuevo cliente");
+			continue;
+		}
+
+		*fd_conexion_ptr = accept(server_fd, NULL, NULL);
+		if (*fd_conexion_ptr == -1)
+		{
+			log_error(logger, "Fallo al aceptar cliente");
+			free(fd_conexion_ptr);
+			continue;
+		}
+
+		log_info(logger, "Nuevo cliente \"%d\" conectado al servidor \"%s\"", *fd_conexion_ptr, servidor);
+
+		datos_cliente_t *datos = malloc(sizeof(datos_cliente_t));
+		datos->fd_conexion_ptr = fd_conexion_ptr;
+		datos->servidor = servidor; // cuidado si es string local
+		datos->path = NULL; // Inicializo en NULL, se puede cambiar luego
+
+		pthread_create(&thread, NULL, atender_cliente_io, (void *)datos);
+		pthread_detach(thread); // No necesitamos esperar a que termine el hilo
+	}
+}
+
+
+void esperar_multiples_conexiones_cpu(int server_fd, char *servidor)
+{
+	while (1)
+	{
+		pthread_t thread;
+		int *fd_conexion_ptr = malloc(sizeof(int));
+		if (!fd_conexion_ptr)
+		{
+			log_error(logger, "No se pudo reservar memoria para el nuevo cliente");
+			continue;
+		}
+
+		*fd_conexion_ptr = accept(server_fd, NULL, NULL);
+		if (*fd_conexion_ptr == -1)
+		{
+			log_error(logger, "Fallo al aceptar cliente");
+			free(fd_conexion_ptr);
+			continue;
+		}
+
+		log_info(logger, "Nuevo cliente \"%d\" conectado al servidor \"%s\"", *fd_conexion_ptr, servidor);
+
+		datos_cliente_t *datos = malloc(sizeof(datos_cliente_t));
+		datos->fd_conexion_ptr = fd_conexion_ptr;
+		datos->servidor = servidor; // cuidado si es string local
+		datos->path = NULL; // Inicializo en NULL, se puede cambiar luego
+
+		pthread_create(&thread, NULL, atender_cliente_cpu, (void *)datos);
+		pthread_detach(thread); // No necesitamos esperar a que termine el hilo
+	}
+}
+
+void *atender_cliente_io(void *datosSinTipo)
+{
+	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
+	int fd_conexion = *(datos->fd_conexion_ptr);
+	char *servidor = datos->servidor;
+	char *pathInstrucciones = datos->path; // path de instrucciones (lo necesita memoria)
+	// (*datos).fd_conexion_ptr == datos->fd_conexion_ptr   (RECORDANDO UN POCO LA SINTAXIS)
+	
+	free(datos->fd_conexion_ptr);
+	free(datos); // Liberamos memoria reservada
+
+	t_list *lista;
+
+	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
+	{
+		int cod_op = recibir_operacion(fd_conexion);
+
+		switch (cod_op)
+		{
+		case MENSAJE:
+			recibir_mensaje(fd_conexion, servidor);
+			char* mensaje = "Hola desde servidor";
+			enviar_mensaje(mensaje,fd_conexion);										
+			break;
+		case PAQUETE:
+			lista = recibir_paquete(fd_conexion); //deberia recibir el paquete en una lista o en otra estructura a crear?
+			log_info(logger, "Me llegaron los siguientes mensajes de fd=%d:", fd_conexion);
+			list_iterate(lista, (void *)iterator);
+			list_destroy_and_destroy_elements(lista, free); //libero la lista (creo que faltaba hacerlo)
+			break;
+		case HANDSHAKE_IO:
+			//NOMBRE IO 
+
+			dispositivo_io* d_io = recibir_io(fd_conexion);
+
+            agregar_io(d_io);
+            printf("se agrego algo ed io :\n");
+		break;
+		case -1:
+			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
+			close(fd_conexion); // Cerramos conexión
+			return NULL;
+		default:
+			log_warning(logger, "Operación desconocida recibida del cliente: fd=%d", fd_conexion);
+			break;
+		}
+	}
+
+	return NULL;
+}
+
+
+
+
+void *atender_cliente_cpu(void *datosSinTipo)
+{
+	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
+	int fd_conexion = *(datos->fd_conexion_ptr);
+	char *servidor = datos->servidor;
+	char *pathInstrucciones = datos->path; // path de instrucciones (lo necesita memoria)
+	// (*datos).fd_conexion_ptr == datos->fd_conexion_ptr   (RECORDANDO UN POCO LA SINTAXIS)
+	
+	free(datos->fd_conexion_ptr);
+	free(datos); // Liberamos memoria reservada
+
+	t_list *lista;
+
+	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
+	{
+		int cod_op = recibir_operacion(fd_conexion);
+
+		switch (cod_op)
+		{
+		case MENSAJE:
+			recibir_mensaje(fd_conexion, servidor);
+			char* mensaje = "Hola desde servidor";
+			enviar_mensaje(mensaje,fd_conexion);										
+			break;
+		case PAQUETE:
+			lista = recibir_paquete(fd_conexion); //deberia recibir el paquete en una lista o en otra estructura a crear?
+			log_info(logger, "Me llegaron los siguientes mensajes de fd=%d:", fd_conexion);
+			list_iterate(lista, (void *)iterator);
+			list_destroy_and_destroy_elements(lista, free); //libero la lista (creo que faltaba hacerlo)
+			break;
+		case CPU:
+		// 
+			// lista de cpu disponibles 
+			// cpu1 | cpu2 | cpu3
+        //primero recibo el nombre 
+            // int size;
+	        // char *buffer = recibir_buffer(&size, fd_conexion);
+            // //verifico si ya esta en la lista
+            // //si esta entonces verifico que servidor es
+            // //si no esta enton
+			// cpu_datos* cpu = recibir_cpu(fd_conexion);
+			//
+			// agregar_cpu(cpu);
+            // if(strcmp(servidor, "dispatch") == 0){
+
+            // }
+            // agregar_o_actualizar_cpu(fd_conexion)
+            printf("se agrego lacpu\n");
+			break;
+		case -1:
+			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
+			close(fd_conexion); // Cerramos conexión
+			return NULL;
+		default:
+			log_warning(logger, "Operación desconocida recibida del cliente: fd=%d", fd_conexion);
+			break;
+		}
+	}
+
+	return NULL;
+}
+
+void agregar_io(dispositivo_io* d_io){
+    pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+    list_add(lista_dispositivos_io,d_io);
+    pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+}
+
+dispositivo_io* recibir_io(int socket_cliente){
+
+	dispositivo_io* d_io = malloc(sizeof(dispositivo_io)); //LIBERAR
+
+	int size;
+
+	char *buffer = recibir_buffer(&size, socket_cliente);
+	d_io->dispositivo = buffer;
+	d_io->fd_conexion = socket_cliente;
+	d_io->estado = "Liberado";
+
+	return d_io;
+}
+
+
+cpu_datos* recibir_cpu(int socket_cliente){
+
+	cpu_datos* cpu = malloc(sizeof(cpu_datos)); //LIBERAR
+
+	int size;
+
+	char *buffer = recibir_buffer(&size, socket_cliente);
+	cpu->identificador = buffer;
+	cpu->interrupt = socket_cliente;
+	cpu->dispatch= socket_cliente;
+
+	return cpu;
+}
+
+void agregar_cpu(cpu_datos* cpu){
+
+
+    if(esta_cpu_en_lista(cpu)){
+
+
+    pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+    list_add(lista_cpus,cpu);
+    pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+    }
+
+}
+
+
+
+bool esta_cpu_en_lista(cpu_datos* cpu){
+
+return true;
+
 }

@@ -20,9 +20,9 @@ int main(int argc, char* argv[]) {
 	
 	// Creamos una conexión hacia el servidor
 	conexion = crear_conexion(ip, puerto);
-
+	
 	// Enviamos al servidor un mensaje con el dispositivo que se conecto
-	enviar_mensaje(dispositivo_io_conectado, conexion);
+	enviar_mensaje_codigo_operacion(dispositivo_io_conectado, conexion,HANDSHAKE_IO);
 	int codOperacion = recibir_operacion(conexion);
     if(codOperacion == MENSAJE){
     recibir_mensaje_desde_cliente(conexion);

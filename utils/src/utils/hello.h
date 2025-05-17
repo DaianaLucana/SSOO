@@ -27,10 +27,12 @@
 
 typedef enum {
 	MENSAJE, //0
-	PAQUETE, // 1
-	USAR_IO,
+	PAQUETE, // 1 
+	USAR_IO,   
 	FINALIZACION_IO,
-	PROCESO
+	PROCESO,
+	CPU,
+	HANDSHAKE_IO
 }op_code;
 
 typedef struct {
@@ -76,12 +78,29 @@ typedef struct {
 	char *tipoDePuerto;
 } t_datos_thread_servidor;
 
+
+
+
 typedef struct{ //esto debe ir en hello.h
     int pid;
 	int tamanio_nombre_archivo;
     char* nombre_archivo;
     int tamanio_bytes_archivo;
 } t_info_nuevo_proceso;
+
+
+typedef struct{
+	int fd_conexion;
+	char* dispositivo;
+	char* estado;
+}dispositivo_io;
+typedef struct{
+	int dispatch;
+	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
+	char* identificador;
+}cpu_datos;
+
+//cpu1 , socket 43, socket | 
 
 extern t_log* logger;
 
@@ -130,6 +149,7 @@ void iterator(char* value);
 void leer_consola();
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
 int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso);
+void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code codigoOperacion);
 
 void *serializar_paquete(t_paquete *, int );
 /**

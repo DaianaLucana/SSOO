@@ -1,7 +1,6 @@
 #include<interfaz.h>
 
 
-
 int main(int argc, char *argv[])
 {
     saludar("kernel");
@@ -19,9 +18,12 @@ int main(int argc, char *argv[])
     pthread_t hiloServidorCPUInterrupt;
     pthread_t hiloPlanificadorLargoPlazo;
     pthread_t hiloPlanificadorCortoPlazo;
-
+    
+    lista_dispositivos_io = list_create ();
+    // lista_cpus = list_create();
 
     iniciar_mutex();
+    
     logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
 
     log_info(logger, "Hola soy un log de kernel que sirve para ver si esta inicializado");
@@ -88,15 +90,17 @@ int main(int argc, char *argv[])
     t_datos_thread_servidor* datosServidorIO = malloc(sizeof(t_datos_thread_servidor));
     t_datos_thread_servidor* datosServidorCPUDispatch = malloc(sizeof(t_datos_thread_servidor));
     t_datos_thread_servidor* datosServidorCPUInterrupt = malloc(sizeof(t_datos_thread_servidor));
-
     //Le pongo datos a cada uno para pasarlos
     llenarDatosParaThread(datosServidorIO,config,"PUERTO_ESCUCHA_IO","io","ESCUCHA_IO");
     llenarDatosParaThread(datosServidorCPUDispatch,config,"PUERTO_ESCUCHA_DISPATCH","dispatch","DISPATCH(CPU)");
     llenarDatosParaThread(datosServidorCPUInterrupt,config,"PUERTO_ESCUCHA_INTERRUPT","interrupt","INTERRUPT(CPU)");
 
-    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexion, (void *)datosServidorIO);
-    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion, (void *)datosServidorCPUDispatch);
-    pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion, (void *)datosServidorCPUInterrupt);
+
+
+    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexion_io, (void *)datosServidorIO);
+    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion_de_cpu, (void *)datosServidorCPUDispatch);
+    pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion_de_cpu, (void *)datosServidorCPUInterrupt);
+
 
     pthread_join(hiloServidorIO, NULL);
     pthread_join(hiloServidorCPUDispatch, NULL);
@@ -108,6 +112,7 @@ int main(int argc, char *argv[])
     free(datosServidorCPUInterrupt);
     free(datos_planificador);
 
+
     /* --------------------------------------*/
 
     terminar_programa(fd_conexion_memoria, logger, config);
@@ -116,6 +121,9 @@ int main(int argc, char *argv[])
 
     return EXIT_SUCCESS;
 }
+
+
+
 
 
 

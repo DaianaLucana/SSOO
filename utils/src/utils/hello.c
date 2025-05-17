@@ -113,6 +113,7 @@ void recibir_mensaje(int socket_cliente, char *nombreServidor)
 	free(buffer);
 }
 
+
 char* recibir_mensaje_desde_cliente_memoria_kernel(int socket_cliente, char *nombreServidor)
 {
 	int size;
@@ -179,12 +180,32 @@ t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente)
 /////////////////////////////////// FIN SECCION RECIBIR ///////////////////////////////////////
 
 /////////////////////////////////// INICIO SECCION ENVIAR ///////////////////////////////////////
-
 void enviar_mensaje(char *mensaje, int socket_cliente)
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 
 	paquete->codigo_operacion = MENSAJE;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = strlen(mensaje) + 1;
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+	memcpy(paquete->buffer->stream, mensaje, paquete->buffer->size);
+
+	int bytes = paquete->buffer->size + 2 * sizeof(int);
+
+	void *a_enviar = serializar_paquete(paquete, bytes);
+
+	send(socket_cliente, a_enviar, bytes, 0);
+
+	free(a_enviar);
+	eliminar_paquete(paquete);
+}
+
+
+void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code codigoOperacion)
+{
+	t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = codigoOperacion;
 	paquete->buffer = malloc(sizeof(t_buffer));
 	paquete->buffer->size = strlen(mensaje) + 1;
 	paquete->buffer->stream = malloc(paquete->buffer->size);
@@ -285,7 +306,7 @@ int crear_conexion(char *ip, char *puerto) // para cliente
 	return socket_cliente;
 }
 
-void *atender_cliente(void *datosSinTipo)
+ void *atender_cliente(void *datosSinTipo)
 {
 	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
 	int fd_conexion = *(datos->fd_conexion_ptr);
@@ -306,19 +327,17 @@ void *atender_cliente(void *datosSinTipo)
 		{
 		case MENSAJE:
 			recibir_mensaje(fd_conexion, servidor);
-			char* mensaje = "Hola desde servidor";
-			enviar_mensaje(mensaje,fd_conexion);										
-			break;
-		case PAQUETE:
-			lista = recibir_paquete(fd_conexion); //deberia recibir el paquete en una lista o en otra estructura a crear?
-			log_info(logger, "Me llegaron los siguientes mensajes de fd=%d:", fd_conexion);
-			list_iterate(lista, (void *)iterator);
-			list_destroy_and_destroy_elements(lista, free); //libero la lista (creo que faltaba hacerlo)
+			char* mensaje = "Hola desdeservidor";
+			enviar_mensaje(mensaje,fd_conexion);									
 			break;
 		case PROCESO:
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 			log_info(logger, "Recibi un proceso de fd=%d", fd_conexion);
+			//CHE HAY ESPACIO , SI HAY ESPACIO 
+
 			//guardar_instrucciones(info_proceso,pathInstrucciones); // Guardar el proceso en una lista de procesos
+			
+			
 			enviar_mensaje("OK", fd_conexion); //Enviar mensaje de confirmación al cliente
 
 			// Lo de arriba es PROCESAR EL PROCESO RECIBIDO: Generar un diccionario con PID y una lista de instrucciones?
@@ -326,6 +345,13 @@ void *atender_cliente(void *datosSinTipo)
 			//debo crear el path
 			free(info_proceso->nombre_archivo);
 			free(info_proceso);
+			break;
+		case CPU:
+		
+			// dispositivo_cpu* cpu = recibir_cpu(fd_conexion);
+
+			// agregar_cpu(cpu);
+
 			break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
