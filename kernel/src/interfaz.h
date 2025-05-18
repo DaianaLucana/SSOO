@@ -60,7 +60,8 @@ pcb* pop_cola_exec();
 
 void planificador_largo_plazo_fifo(char*,char*);
 
-void paquete_proceso_memoria(int,uint32_t,char*,uint32_t);
+void enviar_paquete_proceso_memoria(int,uint32_t,char*,uint32_t);
+void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc);
 
 char* recibir_mensaje_desde_cliente_memoria_kernel(int);
 

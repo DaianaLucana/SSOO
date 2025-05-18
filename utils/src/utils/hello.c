@@ -73,10 +73,10 @@ t_config *iniciar_config(char *ruta)
 /////////////////////////////////// FIN SECCION INICIAR ///////////////////////////////////////
 
 /////////////////////////////////// INICIO SECCION RECIBIR ///////////////////////////////////////
-int recibir_operacion(int socket_cliente)
+uint32_t recibir_operacion(int socket_cliente)
 {
-	int cod_op;
-	if (recv(socket_cliente, &cod_op, sizeof(int), MSG_WAITALL) > 0)
+	uint32_t cod_op;
+	if (recv(socket_cliente, &cod_op, sizeof(uint32_t), MSG_WAITALL) > 0)
 		return cod_op;
 	else
 	{
@@ -85,11 +85,11 @@ int recibir_operacion(int socket_cliente)
 	}
 }
 
-void *recibir_buffer(int *size, int socket_cliente)
+void *recibir_buffer(uint32_t *size, int socket_cliente)
 {
 	void *buffer;
 
-	recv(socket_cliente, size, sizeof(int), MSG_WAITALL); // recv en este caso es bloqueante por waitall, xq espera a que llegue por socket la cant de bytes del 3er param
+	recv(socket_cliente, size, sizeof(uint32_t), MSG_WAITALL); // recv en este caso es bloqueante por waitall, xq espera a que llegue por socket la cant de bytes del 3er param
 	//y como sabe que lo que viene el size, justamente en size pone el valor del tamaño del buffer, y en buffer el buffer entero
 	buffer = malloc(*size);
 	recv(socket_cliente, buffer, *size, MSG_WAITALL);
@@ -99,7 +99,7 @@ void *recibir_buffer(int *size, int socket_cliente)
 
 void recibir_mensaje_desde_cliente(int socket_cliente)
 {
-	int size;
+	uint32_t size;
 	char *buffer = recibir_buffer(&size, socket_cliente);
 	log_info(logger, "Se recibio mensaje del servidor %s", buffer);
 	free(buffer);
@@ -107,7 +107,7 @@ void recibir_mensaje_desde_cliente(int socket_cliente)
 
 void recibir_mensaje(int socket_cliente, char *nombreServidor)
 {
-	int size;
+	uint32_t size;
 	char *buffer = recibir_buffer(&size, socket_cliente);
 	log_info(logger, "Se conecto %s al servidor %s", buffer, nombreServidor);
 	free(buffer);
@@ -118,7 +118,7 @@ void recibir_mensaje(int socket_cliente, char *nombreServidor)
 
 t_list *recibir_paquete(int socket_cliente)
 {
-	int size;
+	uint32_t size;
 	int desplazamiento = 0;
 	void *buffer;
 	t_list *valores = list_create();
@@ -153,7 +153,7 @@ t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente)
 	Conclusion: X ahora pido TAMANIO DE BUFFER, luego PID, tamanio de nombre del archivo, luego nombre del archivo y luego el tamanio del archivo
 	*****************************************************************************************************************************/
 	t_info_nuevo_proceso* info_proceso = malloc(sizeof(t_info_nuevo_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
-	int size;
+	uint32_t size;
 	int desplazamiento = 0;
 	void *buffer = recibir_buffer(&size, socket_cliente); //recibo el tamaño en size y el buffer en buffer
 
@@ -185,7 +185,7 @@ void enviar_mensaje(char *mensaje, int socket_cliente)
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 	memcpy(paquete->buffer->stream, mensaje, paquete->buffer->size);
 
-	int bytes = paquete->buffer->size + 2 * sizeof(int);
+	uint32_t bytes = paquete->buffer->size + 2 * sizeof(uint32_t);
 
 	void *a_enviar = serializar_paquete(paquete, bytes);
 
@@ -200,13 +200,13 @@ void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code c
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 
-	paquete->codigo_operacion = codigoOperacion;
+	paquete->codigo_operacion = (uint32_t)codigoOperacion;
 	paquete->buffer = malloc(sizeof(t_buffer));
 	paquete->buffer->size = strlen(mensaje) + 1;
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 	memcpy(paquete->buffer->stream, mensaje, paquete->buffer->size);
 
-	int bytes = paquete->buffer->size + 2 * sizeof(int);
+	uint32_t bytes = paquete->buffer->size + 2 * sizeof(uint32_t);
 
 	void *a_enviar = serializar_paquete(paquete, bytes);
 
@@ -218,7 +218,7 @@ void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code c
 
 void enviar_paquete(t_paquete *paquete, int socket_cliente)
 {
-	int bytes = paquete->buffer->size + 2 * sizeof(int);
+	uint32_t bytes = paquete->buffer->size + 2 * sizeof(uint32_t);
 	void *a_enviar = serializar_paquete(paquete, bytes);
 
 	send(socket_cliente, a_enviar, bytes, 0);
@@ -237,15 +237,15 @@ int esperar_cliente(int socket_servidor)
 	return socket_cliente;
 }
 
-void *serializar_paquete(t_paquete *paquete, int bytes)
+void *serializar_paquete(t_paquete *paquete, uint32_t bytes)
 {
 	void *magic = malloc(bytes);
 	int desplazamiento = 0;
 
-	memcpy(magic + desplazamiento, &(paquete->codigo_operacion), sizeof(int));
-	desplazamiento += sizeof(int);
-	memcpy(magic + desplazamiento, &(paquete->buffer->size), sizeof(int));
-	desplazamiento += sizeof(int);
+	memcpy(magic + desplazamiento, &(paquete->codigo_operacion), sizeof(uint32_t));
+	desplazamiento += sizeof(uint32_t);
+	memcpy(magic + desplazamiento, &(paquete->buffer->size), sizeof(uint32_t));
+	desplazamiento += sizeof(uint32_t);
 	memcpy(magic + desplazamiento, paquete->buffer->stream, paquete->buffer->size);
 	desplazamiento += paquete->buffer->size;
 
@@ -316,7 +316,7 @@ int crear_conexion(char *ip, char *puerto) // para cliente
 
 	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
 	{
-		int cod_op = recibir_operacion(fd_conexion);
+		uint32_t cod_op = recibir_operacion(fd_conexion);
 
 		switch (cod_op)
 		{
@@ -340,13 +340,6 @@ int crear_conexion(char *ip, char *puerto) // para cliente
 			//debo crear el path
 			free(info_proceso->nombre_archivo);
 			free(info_proceso);
-			break;
-		case CPU:
-		
-			// dispositivo_cpu* cpu = recibir_cpu(fd_conexion);
-
-			// agregar_cpu(cpu);
-
 			break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
@@ -408,7 +401,7 @@ void crear_buffer(t_paquete *paquete)
 t_paquete *crear_paquete(op_code codigoOperacion)
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
-	paquete->codigo_operacion = codigoOperacion;
+	paquete->codigo_operacion = (uint32_t)codigoOperacion;
 	crear_buffer(paquete);
 	return paquete;
 }

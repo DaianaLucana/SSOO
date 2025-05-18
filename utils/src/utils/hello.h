@@ -32,11 +32,15 @@ typedef enum {
 	FINALIZACION_IO,
 	PROCESO,
 	CPU,
-	HANDSHAKE_IO
+	HANDSHAKE_IO,
+	PROCESO_A_EJECUTAR,
+	INIT_PROC,
+	IO,
+	FINALIZADO
 }op_code;
 
 typedef struct {
-	int size;  //tamaño del payload
+	uint32_t size;  //tamaño del payload
 	//int offset; //desplazamiento del payload
 	void* stream; //payload
 } t_buffer;
@@ -100,6 +104,7 @@ typedef struct{
 	int dispatch;
 	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
 	char* identificador;
+	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
 }cpu_datos;
 
 //cpu1 , socket 43, socket | 
@@ -109,8 +114,8 @@ extern t_log* logger;
 //////////////////////// INICIO SECCION RECIBIR ///////////
 void recibir_mensaje(int,char*);
 void recibir_mensaje_desde_cliente(int);
-int recibir_operacion(int);
-void* recibir_buffer(int*, int);
+uint32_t recibir_operacion(int);
+void* recibir_buffer(uint32_t*, int);
 t_list* recibir_paquete(int);
 t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);
 //////////////////////// FIN SECCION RECIBIR //////////////
@@ -153,7 +158,7 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
 int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso);
 void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code codigoOperacion);
 
-void *serializar_paquete(t_paquete *, int );
+void *serializar_paquete(t_paquete *, uint32_t );
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
