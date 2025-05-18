@@ -23,11 +23,11 @@ void planificador_corto_plazo(){
 
  while (1) {
 	//todo esto funciona con FIFO
-        sem_wait(&sem_ready);
-        sem_wait(&sem_cpu_libre); 
+        sem_wait(&sem_ready); 
+        sem_wait(&sem_cpu_libre); //
 
         pcb* proceso = pop_cola_ready();
-
+		
         cpu_datos* cpu = seleccionar_cpu_libre();
 
         enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid,proceso->pc);
@@ -208,8 +208,8 @@ void planificador_largo_plazo_fifo(char* puerto_memoria,char* ip_memoria){
 
    while(1)
    {
-		sem_wait(&sem_nuevo_proceso);
-
+		sem_wait(&sem_nuevo_proceso); 
+	
 		pcb* pcb_proceso = pop_cola_new();
 		
 		char* memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo,pcb_proceso->tamanio_bytes,pcb_proceso->pid,puerto_memoria,ip_memoria);
@@ -263,7 +263,7 @@ void enviar_paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchi
 void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc){
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 
-	paquete->codigo_operacion = PROCESO_A_EJECUTAR;
+	paquete->codigo_operacion = (uint32_t)PROCESO_A_EJECUTAR;
 	paquete->buffer = malloc(sizeof(t_buffer));
 	paquete->buffer->size = sizeof(uint32_t)*2;
 
@@ -485,13 +485,15 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		log_info(logger, "CPU %s conectada por %s", cpu->identificador, servidor);
 
 		break;
-		case FINALIZADO:
+		case EXIT:
+		//signal cpu liberada
+		//VOLAMOS 
 		break;
 		case IO:
 			//bloquea , cpu un mensaje dispositivo | tiempo
 			//proceso bloquearlo
 			//push a la cola de bloqueados 
-			//
+			
 
 		break;
 		case INIT_PROC:
