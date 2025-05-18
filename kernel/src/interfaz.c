@@ -22,7 +22,7 @@ void planificador_corto_plazo(){
 
 }
 
-
+//talvez seria mejor que reciba el pcb del proceso y los puertos
 void planificador_largo_plazo(void* datos_pl){
 
     datos_para_planificador* dato_para_planificador = (datos_para_planificador *)datos_pl;
@@ -46,11 +46,13 @@ void planificador_largo_plazo(void* datos_pl){
 
 
 
-pcb* crear_pcb(uint32_t pid) {
+pcb* crear_pcb(uint32_t pid,char* archivo_proceso,uint32_t tamanio_archivo_proceso) {
     pcb* nuevo_pcb = malloc(sizeof(pcb));
     nuevo_pcb->pid = pid;
     nuevo_pcb->pc = 0;
     nuevo_pcb->listaMetricas = list_create();
+    nuevo_pcb->nombre_archivo = archivo_proceso;
+    nuevo_pcb ->tamanio_archivo = tamanio_archivo_proceso;
 
     for (int i = 0; i < CANT_ESTADOS; i++) {
             metrica_estado_tiempo* metrica = malloc(sizeof(metrica_estado_tiempo));

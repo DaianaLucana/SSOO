@@ -68,6 +68,8 @@ typedef struct {
     uint32_t pid;               // Identificador único
     uint32_t pc;                // Program Counter
     t_list* listaMetricas; // Lista de MetricaEstadoTiempo*
+	char* nombre_archivo;
+	uint32_t tamanio_archivo;
 } pcb;
 
 typedef struct {
@@ -77,9 +79,6 @@ typedef struct {
 	char *nombreServidor;
 	char *tipoDePuerto;
 } t_datos_thread_servidor;
-
-
-
 
 typedef struct{ //esto debe ir en hello.h
     int pid;

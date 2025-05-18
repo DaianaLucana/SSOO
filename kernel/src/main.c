@@ -44,7 +44,8 @@ int main(int argc, char *argv[])
 
     //iniciar planificado largo plazoS
     pid = pid + 1;
-    push_cola_new(crear_pcb(pid));
+    
+    push_cola_new(crear_pcb(pid,proceso_pseudocodigo,tamanio_archivo));
     datos_para_planificador* datos_planificador = malloc(sizeof(datos_para_planificador)) ; //liberar
     datos_planificador->nombreArchivo = proceso_pseudocodigo;
     datos_planificador->tamanioBytes = tamanio_archivo;

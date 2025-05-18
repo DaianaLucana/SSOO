@@ -31,7 +31,7 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
 
 
 
-pcb* crear_pcb(uint32_t pid);
+pcb* crear_pcb(uint32_t pid,char* archivo_proceso,uint32_t tamanio_archivo_proceso);
 
 
 void planificador_largo_plazo(void* datos_para_planificador);
