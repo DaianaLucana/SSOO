@@ -15,6 +15,7 @@ extern pthread_mutex_t MUTEX_COLA_NEW;
 extern pthread_mutex_t MUTEX_COLA_EXIT;
 extern pthread_mutex_t MUTEX_LISTA_CPUS;
 extern t_list* lista_dispositivos_io;
+extern t_list* lista_cpus;
 
 
 typedef struct {
@@ -72,7 +73,7 @@ void esperar_multiples_conexiones_io(int server_fd, char *servidor);
 
 void esperar_multiples_conexiones_de_cpu(int , char *);
 
-bool esta_cpu_en_lista(cpu_datos* );
+
 dispositivo_io* recibir_io(int);
 
 void *atender_cliente_cpu(void *datosSinTipo);
@@ -81,7 +82,6 @@ void *atender_cliente_io(void *datosSinTipo);
 
 cpu_datos* recibir_cpu(int);
 
-void agregar_cpu(cpu_datos* cpu);
-
+cpu_datos* buscar_cpu_por_id(char* id_cpu);
 
 #endif

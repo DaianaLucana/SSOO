@@ -114,12 +114,7 @@ void recibir_mensaje(int socket_cliente, char *nombreServidor)
 }
 
 
-char* recibir_mensaje_desde_cliente_memoria_kernel(int socket_cliente, char *nombreServidor)
-{
-	int size;
-	char *buffer = recibir_buffer(&size, socket_cliente); //liberar
-	return buffer;
-}
+
 
 t_list *recibir_paquete(int socket_cliente)
 {

@@ -81,16 +81,22 @@ void finalizar_mutex() {
 }
 
 
+char* recibir_mensaje_desde_cliente_memoria_kernel(int socket_cliente)
+{
+	int size;
+	char *buffer = recibir_buffer(&size, socket_cliente); //liberar
+	return buffer;
+}
+
 char* validarConMemoria(char* nombreArchivo,uint32_t tamanioBytes,uint32_t pid,char* puerto_memoria,char* ip_memoria){
 
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
 
     paquete_proceso_memoria(fd_conexion_memoria,pid,nombreArchivo,tamanioBytes); 
-
     // recibir_mensaje_confirmacion_memoria();
     int codOperacion = recibir_operacion(fd_conexion_memoria);
     char* valor_retorno_memoria;
-    if(codOperacion == MENSAJE){
+    if(codOperacion == MENSAJE){ 
     valor_retorno_memoria = recibir_mensaje_desde_cliente_memoria_kernel(fd_conexion_memoria);
     }
 
@@ -134,7 +140,7 @@ void push_cola_new(pcb* pcb_proceso) {
 
 pcb* pop_cola_new() {
     pthread_mutex_lock(&MUTEX_COLA_NEW);
-    pcb* p = queue_pop(colaNew);
+    pcb* p = queue_pop(colaNew); 
     pthread_mutex_unlock(&MUTEX_COLA_NEW);
     return p;
 }
@@ -161,7 +167,7 @@ void planificador_largo_plazo_fifo(char* nombre_archivo,uint32_t tamanio,uint32_
     if(!queue_is_empty(colaNew))
     {
         pcb* pcb_proceso = pop_cola_new();
-        if(pcb_proceso != 0) 
+        if(pcb_proceso != NULL) 
         {
             char* memoriaConEspacio = validarConMemoria(nombre_archivo,tamanio,pid,puerto_memoria,ip_memoria);
             if(strcmp(memoriaConEspacio, "OK") == 0){ // si devuelve 0 es que no hay espacio entonces no entra al if
@@ -388,24 +394,35 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			list_destroy_and_destroy_elements(lista, free); //libero la lista (creo que faltaba hacerlo)
 			break;
 		case CPU:
-		// 
-			// lista de cpu disponibles 
-			// cpu1 | cpu2 | cpu3
-        //primero recibo el nombre 
-            // int size;
-	        // char *buffer = recibir_buffer(&size, fd_conexion);
-            // //verifico si ya esta en la lista
-            // //si esta entonces verifico que servidor es
-            // //si no esta enton
-			// cpu_datos* cpu = recibir_cpu(fd_conexion);
-			//
-			// agregar_cpu(cpu);
-            // if(strcmp(servidor, "dispatch") == 0){
+		cpu_datos* cpu = recibir_cpu(fd_conexion);
+		 
+        pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+        cpu_datos* cpu_existente = buscar_cpu_por_id(cpu->identificador);
 
-            // }
-            // agregar_o_actualizar_cpu(fd_conexion)
-            printf("se agrego lacpu\n");
-			break;
+        if (cpu_existente == NULL) {
+            // No estaba, la creamos y agregamos
+            cpu_datos* nueva_cpu = malloc(sizeof(cpu_datos));
+            nueva_cpu->identificador = strdup(cpu->identificador);
+            nueva_cpu->dispatch = 0;
+            nueva_cpu->interrupt = 0;
+
+            if (strcmp(servidor, "DISPATCH(CPU)") == 0)
+                nueva_cpu->dispatch = fd_conexion;
+            else
+                nueva_cpu->interrupt = fd_conexion;
+
+            list_add(lista_cpus, nueva_cpu);
+        } else {
+            // Ya existe, solo completamos el otro socket
+            if (strcmp(servidor, "DISPATCH(CPU)") == 0)
+                cpu_existente->dispatch = fd_conexion;
+            else
+                cpu_existente->interrupt = fd_conexion;
+        }
+        pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+		log_info(logger, "CPU %s conectada por %s", cpu->identificador, servidor);
+
+		break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -454,23 +471,13 @@ cpu_datos* recibir_cpu(int socket_cliente){
 	return cpu;
 }
 
-void agregar_cpu(cpu_datos* cpu){
 
-
-    if(esta_cpu_en_lista(cpu)){
-
-
-    pthread_mutex_lock(&MUTEX_LISTA_CPUS);
-    list_add(lista_cpus,cpu);
-    pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+cpu_datos* buscar_cpu_por_id(char* id_cpu) {
+    for (int i = 0; i < list_size(lista_cpus); i++) {
+        cpu_datos* cpu = list_get(lista_cpus, i);
+        if (strcmp(cpu->identificador, id_cpu) == 0) {
+            return cpu;
+        }
     }
-
-}
-
-
-
-bool esta_cpu_en_lista(cpu_datos* cpu){
-
-return true;
-
+    return NULL;
 }

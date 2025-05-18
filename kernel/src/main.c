@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
     pthread_t hiloPlanificadorCortoPlazo;
     
     lista_dispositivos_io = list_create ();
-    // lista_cpus = list_create();
+    lista_cpus = list_create();
 
     iniciar_mutex();
     

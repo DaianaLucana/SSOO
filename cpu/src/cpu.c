@@ -55,8 +55,8 @@ int main(int argc, char* argv[]) {
 
     //ENVIAMOS MENSAJES 
     //al servidor Kernel
-    enviar_mensaje(id_cpu,fd_conexion_dispatch);//CPU
-    enviar_mensaje(id_cpu,fd_conexion_interrupt);//CPU
+    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_dispatch,CPU);
+    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_interrupt,CPU);
     //al servidor Swap
     enviar_mensaje(id_cpu,fd_conexion_swap);
 	int codOperacion = recibir_operacion(fd_conexion_swap);
