@@ -4,9 +4,8 @@
 //y asi con eso hago el log con el pid que dice que syscall utilizo el pid
 //init_proc puede recibir mas argumentos?
 void init_proc(char*archivo, uint32_t tamanio_archivo){
-    
+    uint32_t pid_nuevo = obtener_pid();
     //incremento el pid
-    pid = pid+1;
     //deberia incrementar su contador de veces en ESTADO NEW ? ya que es solo una vez
     //o es mejor que lo haga push_cola_new?
     // void incrementar_veces_en(pcb_t* pcb,int estado){
@@ -20,14 +19,11 @@ void init_proc(char*archivo, uint32_t tamanio_archivo){
     // pthread_mutex_unlock(&MUTEX_COLA_NEW);
     // }
     // 
-    push_cola_new(crear_pcb(pid,archivo,tamanio_archivo));
+    push_cola_new(crear_pcb(pid_nuevo,archivo,tamanio_archivo));
+    sem_post(&sem_nuevo_proceso);
     //avisamos a CPU que terminamos asi ejecuta la sig instruccion en donde llamemos init_proc 
     //ya sea en atender cliente cpu o algo asi ya que aca no tenemos la conexion
 }
 void exit(){
 
-}
-
-void io(nombre_io,tiempo_milisegundos){
-    
 }
