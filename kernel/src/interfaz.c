@@ -6,36 +6,64 @@ const int CANT_ESTADOS = 5;
 t_queue * colaNew ;
 t_queue * colaReady;
 t_queue * colaExec ;
-uint32_t pid = 0;
+uint32_t pid = 1;
 pthread_mutex_t MUTEX_COLA_READY;
 pthread_mutex_t MUTEX_COLA_NEW;
-pthread_mutex_t MUTEX_COLA_EXIT;
+pthread_mutex_t MUTEX_COLA_EXEC;
 pthread_mutex_t MUTEX_LISTA_ENTRADAS_SALIDAS;
 pthread_mutex_t MUTEX_LISTA_CPUS;
+pthread_mutex_t MUTEX_PID;
+sem_t sem_nuevo_proceso;
+sem_t sem_ready; //Indica que hay un proceso listo
+sem_t sem_cpu_libre; //se activa cuando una CPU termina y queda disponible
 t_list* lista_dispositivos_io;
 t_list* lista_cpus;
 
 void planificador_corto_plazo(){
 
-    // pcb* pcb_proceso = queue_pop(colaReady);
+ while (1) {
+	//todo esto funciona con FIFO
+        sem_wait(&sem_ready);
+        sem_wait(&sem_cpu_libre);
+       
+        pcb* proceso = pop_cola_ready();
 
+        cpu_datos* cpu = seleccionar_cpu_libre();
+
+        enviar_proceso_a_cpu(cpu, proceso);
+        marcar_cpu_ocupada(cpu);
+        push_cola_exec(proceso);
+
+        log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
+    }
 
 }
 
-//talvez seria mejor que reciba el pcb del proceso y los puertos
+cpu_datos* seleccionar_cpu_libre(){
+	cpu_datos* cpu_retorno = malloc(sizeof(cpu_datos*));//LIBERAR
+
+	return cpu_retorno;
+}
+
+void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso){
+
+}
+
+void marcar_cpu_ocupada(cpu_datos* cpu){
+
+	
+}
+
 void planificador_largo_plazo(void* datos_pl){
 
     datos_para_planificador* dato_para_planificador = (datos_para_planificador *)datos_pl;
 
     char* algoritmo = dato_para_planificador->algoritmo_largo_plazo;
-    char* nombreArchivo = dato_para_planificador->nombreArchivo;
-    uint32_t tamanioBytes = dato_para_planificador->tamanioBytes;
-    uint32_t pidArchivo = dato_para_planificador->pid;
     char* puerto_memoria = dato_para_planificador->puerto_memoria;
     char* ip_memoria = dato_para_planificador->ip_memoria;
 
     if(strcmp(algoritmo, "FIFO") == 0){
-        planificador_largo_plazo_fifo(nombreArchivo,tamanioBytes,pidArchivo,puerto_memoria,ip_memoria);
+        planificador_largo_plazo_fifo(puerto_memoria,ip_memoria);
     }
     else{
         //otro algoritmo todavia no implementado
@@ -46,13 +74,13 @@ void planificador_largo_plazo(void* datos_pl){
 
 
 
-pcb* crear_pcb(uint32_t pid,char* archivo_proceso,uint32_t tamanio_archivo_proceso) {
+pcb* crear_pcb(uint32_t pid,char* nombre_archivo,uint32_t tamanio_bytes) {
     pcb* nuevo_pcb = malloc(sizeof(pcb));
     nuevo_pcb->pid = pid;
     nuevo_pcb->pc = 0;
     nuevo_pcb->listaMetricas = list_create();
-    nuevo_pcb->nombre_archivo = archivo_proceso;
-    nuevo_pcb ->tamanio_archivo = tamanio_archivo_proceso;
+	nuevo_pcb->tamanio_bytes = tamanio_bytes;
+	nuevo_pcb->nombre_archivo = nombre_archivo;
 
     for (int i = 0; i < CANT_ESTADOS; i++) {
             metrica_estado_tiempo* metrica = malloc(sizeof(metrica_estado_tiempo));
@@ -68,18 +96,28 @@ pcb* crear_pcb(uint32_t pid,char* archivo_proceso,uint32_t tamanio_archivo_proce
 
 
 
-void iniciar_mutex() {
+void iniciar_semaforos() {
     pthread_mutex_init(&MUTEX_COLA_READY, NULL);
     pthread_mutex_init(&MUTEX_COLA_NEW, NULL);
+	pthread_mutex_init(&MUTEX_COLA_EXEC, NULL);
     pthread_mutex_init(&MUTEX_LISTA_ENTRADAS_SALIDAS,NULL);
     pthread_mutex_init(&MUTEX_LISTA_CPUS,NULL);
+	pthread_mutex_init(&MUTEX_PID,NULL);
+	sem_init(&sem_nuevo_proceso, 0, 0);
+	sem_init(&sem_ready, 0, 0);
+	sem_init(&sem_cpu_libre, 0, 0);
 }
 
-void finalizar_mutex() {
+void finalizar_semaforos() {
     pthread_mutex_destroy(&MUTEX_COLA_READY);
     pthread_mutex_destroy(&MUTEX_COLA_NEW);
+	pthread_mutex_destroy(&MUTEX_COLA_EXEC);
     pthread_mutex_destroy(&MUTEX_LISTA_ENTRADAS_SALIDAS);
     pthread_mutex_destroy(&MUTEX_LISTA_CPUS);
+	pthread_mutex_destroy(&MUTEX_PID);
+	sem_destroy(&sem_nuevo_proceso);
+	sem_destroy(&sem_ready);
+	sem_destroy(&sem_cpu_libre);
 }
 
 
@@ -120,18 +158,6 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
     datos->tipoDePuerto = tipoDePuerto;
 }
 
-void atenderConexion(void* datosServidorSinTipo)
-{
-    t_datos_thread_servidor* datosServidor = (t_datos_thread_servidor *)datosServidorSinTipo; // Cast a t_datos_thread_servidor
-    t_config *config = datosServidor->config;
-    char *puerto = datosServidor->puerto;
-    char *nombreServidor = datosServidor->nombreServidor;
-    char *tipoDePuerto = datosServidor->tipoDePuerto; // "ESCUCHA_IO", "DISPATCH(CPU)", "INTERRUPT(CPU)"
-
-    char *puerto_escucha = config_get_string_value(config, puerto);
-    int server_fd = iniciar_servidor(puerto_escucha, nombreServidor);
-    esperar_multiples_conexiones(server_fd, tipoDePuerto);
-}
 
 
 void push_cola_new(pcb* pcb_proceso) {
@@ -162,27 +188,41 @@ pcb* pop_cola_ready() {
 }
 
 
-void planificador_largo_plazo_fifo(char* nombre_archivo,uint32_t tamanio,uint32_t pid,char* puerto_memoria,char* ip_memoria){
+void push_cola_exec(pcb* pcb_proceso) {
+    pthread_mutex_lock(&MUTEX_COLA_EXEC); 
+    queue_push(colaExec, pcb_proceso);
+    pthread_mutex_unlock(&MUTEX_COLA_EXEC);
+}
+
+pcb* pop_cola_exec() {
+    pthread_mutex_lock(&MUTEX_COLA_EXEC);
+    pcb* p = queue_pop(colaExec);
+    pthread_mutex_unlock(&MUTEX_COLA_EXEC);
+    return p;
+}
+
+void planificador_largo_plazo_fifo(char* puerto_memoria,char* ip_memoria){
 
    while(1)
    {
-    if(!queue_is_empty(colaNew))
-    {
-        pcb* pcb_proceso = pop_cola_new();
-        if(pcb_proceso != NULL) 
-        {
-            char* memoriaConEspacio = validarConMemoria(nombre_archivo,tamanio,pid,puerto_memoria,ip_memoria);
-            if(strcmp(memoriaConEspacio, "OK") == 0){ // si devuelve 0 es que no hay espacio entonces no entra al if
-                // printf("Llego el OK\n");
-                push_cola_ready(pcb_proceso);
-            }
-            else{
-                //en este else tengo que esperar finalizacion de otro proceso para poder 
-                //meterlo en memoria
-            }
-            free(memoriaConEspacio);
-        }
-    }
+		sem_wait(&sem_nuevo_proceso);
+
+		pcb* pcb_proceso = pop_cola_new();
+		
+		char* memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo,pcb_proceso->tamanio_bytes,pcb_proceso->pid,puerto_memoria,ip_memoria);
+		if(strcmp(memoriaConEspacio, "OK") == 0){ // si devuelve 0 es que no hay espacio entonces no entra al if
+			// printf("Llego el OK\n");
+			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
+
+			push_cola_ready(pcb_proceso);
+			sem_post(&sem_ready); 
+		}
+		else{
+			//en este else tengo que esperar finalizacion de otro proceso para poder 
+			//meterlo en memoria
+		}
+		free(memoriaConEspacio);
+
    }
 }
 
@@ -414,12 +454,14 @@ void *atender_cliente_cpu(void *datosSinTipo)
                 nueva_cpu->interrupt = fd_conexion;
 
             list_add(lista_cpus, nueva_cpu);
+			
         } else {
             // Ya existe, solo completamos el otro socket
             if (strcmp(servidor, "DISPATCH(CPU)") == 0)
                 cpu_existente->dispatch = fd_conexion;
             else
                 cpu_existente->interrupt = fd_conexion;
+			sem_post(&sem_cpu_libre);
         }
         pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 		log_info(logger, "CPU %s conectada por %s", cpu->identificador, servidor);
@@ -482,4 +524,13 @@ cpu_datos* buscar_cpu_por_id(char* id_cpu) {
         }
     }
     return NULL;
+}
+
+
+
+uint32_t obtener_pid() {
+    pthread_mutex_lock(&MUTEX_PID);
+    uint32_t nuevo_pid = ++pid;
+    pthread_mutex_unlock(&MUTEX_PID);
+    return nuevo_pid;
 }

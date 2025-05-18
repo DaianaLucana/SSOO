@@ -67,9 +67,9 @@ typedef struct {
 typedef struct {
     uint32_t pid;               // Identificador único
     uint32_t pc;                // Program Counter
-    t_list* listaMetricas; // Lista de MetricaEstadoTiempo*
+    t_list* listaMetricas;
 	char* nombre_archivo;
-	uint32_t tamanio_archivo;
+	uint32_t tamanio_bytes; // Lista de MetricaEstadoTiempo*
 } pcb;
 
 typedef struct {
