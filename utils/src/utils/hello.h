@@ -18,6 +18,7 @@
 #include <commons/collections/queue.h>
 #include <semaphore.h>
 #include <pthread.h>
+#include <stdint.h>
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
@@ -26,14 +27,20 @@
 
 typedef enum {
 	MENSAJE, //0
-	PAQUETE, // 1
-	USAR_IO,
+	PAQUETE, // 1 
+	USAR_IO,   
 	FINALIZACION_IO,
-	PROCESO
+	PROCESO,
+	CPU,
+	HANDSHAKE_IO,
+	PROCESO_A_EJECUTAR,
+	INIT_PROC,
+	IO,
+	EXIT
 }op_code;
 
 typedef struct {
-	int size;  //tamaño del payload
+	uint32_t size;  //tamaño del payload
 	//int offset; //desplazamiento del payload
 	void* stream; //payload
 } t_buffer;
@@ -43,6 +50,10 @@ typedef struct
 	int pid;
 	int tiempo;
 }t_usar_io;
+//podemos si no enviar el pid al kernel
+//cola de bloqueados 
+
+//
 
 typedef struct {
 	op_code codigo_operacion;
@@ -57,14 +68,16 @@ typedef struct {
 
 typedef struct {
     char* estado;                  // Nombre del estado: "READY", "EXEC", etc.
-    int cantidadDeVecesQueEstuvo; // Veces que el proceso estuvo en ese estado
-    int milisegundos;             // Tiempo total en milisegundos en ese estado
+    uint32_t cantidadDeVecesQueEstuvo; // Veces que el proceso estuvo en ese estado
+    uint32_t milisegundos;             // Tiempo total en milisegundos en ese estado
 } metrica_estado_tiempo;
 
 typedef struct {
-    int pid;               // Identificador único
-    int pc;                // Program Counter
-    t_list* listaMetricas; // Lista de MetricaEstadoTiempo*
+    uint32_t pid;               // Identificador único
+    uint32_t pc;                // Program Counter
+    t_list* listaMetricas;
+	char* nombre_archivo;
+	uint32_t tamanio_bytes; // Lista de MetricaEstadoTiempo*
 } pcb;
 
 typedef struct {
@@ -75,6 +88,9 @@ typedef struct {
 	char *tipoDePuerto;
 } t_datos_thread_servidor;
 
+
+
+
 typedef struct{ //esto debe ir en hello.h
     int pid;
 	int tamanio_nombre_archivo;
@@ -82,13 +98,38 @@ typedef struct{ //esto debe ir en hello.h
     int tamanio_bytes_archivo;
 } t_info_nuevo_proceso;
 
+
+typedef struct{
+	int fd_conexion;
+	char* dispositivo;
+	char* estado;
+	uint32_t pid;
+	pcb_espera
+}dispositivo_io;
+
+typedef struct{
+	uint32_t tiempo;
+	uint32_t pid;
+	char* dispositivo;
+	uint32_t tamanio_nombre_dispositivo;
+}dispositivo_tiempo;
+
+typedef struct{
+	int dispatch;
+	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
+	char* identificador;
+	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
+}cpu_datos;
+
+//cpu1 , socket 43, socket | 
+
 extern t_log* logger;
 
 //////////////////////// INICIO SECCION RECIBIR ///////////
 void recibir_mensaje(int,char*);
 void recibir_mensaje_desde_cliente(int);
-int recibir_operacion(int);
-void* recibir_buffer(int*, int);
+uint32_t recibir_operacion(int);
+void* recibir_buffer(uint32_t*, int);
 t_list* recibir_paquete(int);
 t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);
 //////////////////////// FIN SECCION RECIBIR //////////////
@@ -129,8 +170,9 @@ void iterator(char* value);
 void leer_consola();
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
 int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso);
+void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code codigoOperacion);
 
-void *serializar_paquete(t_paquete *, int );
+void *serializar_paquete(t_paquete *, uint32_t );
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función

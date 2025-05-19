@@ -21,7 +21,7 @@ int main(int argc, char* argv[]){
 		pthread_t thread;
 		int *fd_conexion_ptr = malloc(sizeof(int));
 		*fd_conexion_ptr = esperar_cliente(server_fd); //hace accept
-
+	
 		// Creamos tipo de datos para que al atender cliente ademas de tener la conexion sepa que servidor es
 		datos_cliente_t* datosCliente = malloc(sizeof(datos_cliente_t));
 		datosCliente->fd_conexion_ptr=fd_conexion_ptr;

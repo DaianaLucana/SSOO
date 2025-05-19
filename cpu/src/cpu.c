@@ -87,10 +87,9 @@ int main(int argc, char* argv[]) {
     /* Handshake inicial -> Enviar primero id */
 
     //al servidor Kernel
-    enviar_mensaje(id_cpu,fd_conexion_dispatch);
-    enviar_mensaje(id_cpu,fd_conexion_interrupt);
-
-    //al servidor Memoria
+    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_dispatch,CPU);
+    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_interrupt,CPU);
+    //al servidor Swap
     enviar_mensaje(id_cpu,fd_conexion_swap);
 	int codOperacion = recibir_operacion(fd_conexion_swap);
     if(codOperacion == MENSAJE){
