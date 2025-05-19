@@ -23,15 +23,14 @@ void planificador_corto_plazo(){
 
  while (1) {
 	//todo esto funciona con FIFO
-        sem_wait(&sem_ready);
-        sem_wait(&sem_cpu_libre);
-       
-        pcb* proceso = pop_cola_ready();
+        sem_wait(&sem_ready); 
+        sem_wait(&sem_cpu_libre); //
 
+        pcb* proceso = pop_cola_ready();
+		
         cpu_datos* cpu = seleccionar_cpu_libre();
 
-        enviar_proceso_a_cpu(cpu, proceso);
-        marcar_cpu_ocupada(cpu);
+        enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid,proceso->pc);
         push_cola_exec(proceso);
 
         log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
@@ -40,19 +39,23 @@ void planificador_corto_plazo(){
 }
 
 cpu_datos* seleccionar_cpu_libre(){
-	cpu_datos* cpu_retorno = malloc(sizeof(cpu_datos*));//LIBERAR
-
-	return cpu_retorno;
+	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+    for (int i = 0; i < list_size(lista_cpus); i++) {
+        cpu_datos* cpu = list_get(lista_cpus, i);
+        if (cpu->estado == 'L') {
+            cpu->estado = 'O';
+            pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+            return cpu;
+        }
+    }
+    pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+    return NULL; 
 }
 
-void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso){
 
-}
 
-void marcar_cpu_ocupada(cpu_datos* cpu){
 
-	
-}
+
 
 void planificador_largo_plazo(void* datos_pl){
 
@@ -123,7 +126,7 @@ void finalizar_semaforos() {
 
 char* recibir_mensaje_desde_cliente_memoria_kernel(int socket_cliente)
 {
-	int size;
+	uint32_t size;
 	char *buffer = recibir_buffer(&size, socket_cliente); //liberar
 	return buffer;
 }
@@ -132,7 +135,7 @@ char* validarConMemoria(char* nombreArchivo,uint32_t tamanioBytes,uint32_t pid,c
 
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
 
-    paquete_proceso_memoria(fd_conexion_memoria,pid,nombreArchivo,tamanioBytes); 
+    enviar_paquete_proceso_memoria(fd_conexion_memoria,pid,nombreArchivo,tamanioBytes); 
     // recibir_mensaje_confirmacion_memoria();
     int codOperacion = recibir_operacion(fd_conexion_memoria);
     char* valor_retorno_memoria;
@@ -157,12 +160,17 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
     datos->nombreServidor = nombreServidor;
     datos->tipoDePuerto = tipoDePuerto;
 }
-
-
+//incrementa un el contador de estados
+void incrementar_veces_en(pcb_t* pcb,int estado){
+    metrica_estado_tiempo* elem = list_get(pcb->listaMetricas,estado);
+    elem->cantidadDeVecesQueEstuvo +=1;
+ }
 
 void push_cola_new(pcb* pcb_proceso) {
     pthread_mutex_lock(&MUTEX_COLA_NEW); 
+	incrementar_veces_en(pcb_proceso,0);
     queue_push(colaNew, pcb_proceso);
+    log_info(logger, "## (%d) Se crea el proceso - Estado: NEW",pcb_proceso->pid);
     pthread_mutex_unlock(&MUTEX_COLA_NEW);
 }
 
@@ -176,6 +184,7 @@ pcb* pop_cola_new() {
 
 void push_cola_ready(pcb* pcb_proceso) {
     pthread_mutex_lock(&MUTEX_COLA_READY);
+	incrementar_veces_en(pcb_proceso,1);
     queue_push(colaReady, pcb_proceso);
     pthread_mutex_unlock(&MUTEX_COLA_READY);
 }
@@ -190,6 +199,7 @@ pcb* pop_cola_ready() {
 
 void push_cola_exec(pcb* pcb_proceso) {
     pthread_mutex_lock(&MUTEX_COLA_EXEC); 
+	incrementar_veces_en(pcb_proceso,2);
     queue_push(colaExec, pcb_proceso);
     pthread_mutex_unlock(&MUTEX_COLA_EXEC);
 }
@@ -205,8 +215,8 @@ void planificador_largo_plazo_fifo(char* puerto_memoria,char* ip_memoria){
 
    while(1)
    {
-		sem_wait(&sem_nuevo_proceso);
-
+		sem_wait(&sem_nuevo_proceso); 
+	
 		pcb* pcb_proceso = pop_cola_new();
 		
 		char* memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo,pcb_proceso->tamanio_bytes,pcb_proceso->pid,puerto_memoria,ip_memoria);
@@ -227,7 +237,7 @@ void planificador_largo_plazo_fifo(char* puerto_memoria,char* ip_memoria){
 }
 
 
-void paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes)
+void enviar_paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes)
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 
@@ -257,6 +267,26 @@ void paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint
 	eliminar_paquete(paquete);
 }
 
+void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc){
+	t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)PROCESO_A_EJECUTAR;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*2;
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+//	op_code | size buffer | pid | pc
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
+	
+	enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
+}
 
 
 void atenderConexion_io(void* datosServidorSinTipo)
@@ -366,7 +396,7 @@ void *atender_cliente_io(void *datosSinTipo)
 
 	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
 	{
-		int cod_op = recibir_operacion(fd_conexion);
+		uint32_t cod_op = recibir_operacion(fd_conexion);
 
 		switch (cod_op)
 		{
@@ -374,12 +404,6 @@ void *atender_cliente_io(void *datosSinTipo)
 			recibir_mensaje(fd_conexion, servidor);
 			char* mensaje = "Hola desde servidor";
 			enviar_mensaje(mensaje,fd_conexion);										
-			break;
-		case PAQUETE:
-			lista = recibir_paquete(fd_conexion); //deberia recibir el paquete en una lista o en otra estructura a crear?
-			log_info(logger, "Me llegaron los siguientes mensajes de fd=%d:", fd_conexion);
-			list_iterate(lista, (void *)iterator);
-			list_destroy_and_destroy_elements(lista, free); //libero la lista (creo que faltaba hacerlo)
 			break;
 		case HANDSHAKE_IO:
 			//NOMBRE IO 
@@ -420,7 +444,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
 	{
-		int cod_op = recibir_operacion(fd_conexion);
+		uint32_t cod_op = recibir_operacion(fd_conexion);
 
 		switch (cod_op)
 		{
@@ -428,12 +452,6 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			recibir_mensaje(fd_conexion, servidor);
 			char* mensaje = "Hola desde servidor";
 			enviar_mensaje(mensaje,fd_conexion);										
-			break;
-		case PAQUETE:
-			lista = recibir_paquete(fd_conexion); //deberia recibir el paquete en una lista o en otra estructura a crear?
-			log_info(logger, "Me llegaron los siguientes mensajes de fd=%d:", fd_conexion);
-			list_iterate(lista, (void *)iterator);
-			list_destroy_and_destroy_elements(lista, free); //libero la lista (creo que faltaba hacerlo)
 			break;
 		case CPU:
 		cpu_datos* cpu = recibir_cpu(fd_conexion);
@@ -447,7 +465,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
             nueva_cpu->identificador = strdup(cpu->identificador);
             nueva_cpu->dispatch = 0;
             nueva_cpu->interrupt = 0;
-
+			nueva_cpu->estado = 'L';
             if (strcmp(servidor, "DISPATCH(CPU)") == 0)
                 nueva_cpu->dispatch = fd_conexion;
             else
@@ -455,17 +473,49 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
             list_add(lista_cpus, nueva_cpu);
 			
+			if (nueva_cpu->dispatch != 0 && nueva_cpu->interrupt != 0) {
+				sem_post(&sem_cpu_libre); 
+			}
         } else {
             // Ya existe, solo completamos el otro socket
             if (strcmp(servidor, "DISPATCH(CPU)") == 0)
                 cpu_existente->dispatch = fd_conexion;
             else
                 cpu_existente->interrupt = fd_conexion;
-			sem_post(&sem_cpu_libre);
+
+			if (cpu_existente->dispatch != 0 && cpu_existente->interrupt != 0) 
+			{
+        		sem_post(&sem_cpu_libre);
+   			}
         }
         pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 		log_info(logger, "CPU %s conectada por %s", cpu->identificador, servidor);
 
+		break;
+		case EXIT:
+		//signal cpu liberada
+		//debo enviarle a memoria la confirmacion de que finalizo supongo que para "libere ese espacio"
+		//debo recibir de memoria la confirmacion(de que ya libero lo que tenia de este proceso) 
+		break;
+		case IO:
+			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
+			log_info(logger,"## %d finalizó IO y pasa a READY",dt->pid);
+			syscall_io(dt->tiempo,dt->dispositivo);
+
+			//bloquea , cpu un mensaje dispositivo | tiempo | pid
+			//proceso bloquearlo
+			//push a la cola de bloqueados 
+			
+
+		break;
+		case INIT_PROC:
+            //recibidos datos para realizar init_proc
+            t_info_nuevo_proceso* proceso = recibir_nuevo_proceso(fd_conexion);
+            log_info(logger,"## %d-Solicito syscall: INIT_PROC",proceso->pid);
+            init_proc(proceso->nombre_archivo,proceso->tamanio_bytes_archivo);
+			//el sem_post esta en init_proc
+            enviar_mensaje("OK", fd_conexion);
+			//falta la parte del cpu que reciba el ok y siga ejecutando el mismo proceso
 		break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
@@ -490,7 +540,7 @@ dispositivo_io* recibir_io(int socket_cliente){
 
 	dispositivo_io* d_io = malloc(sizeof(dispositivo_io)); //LIBERAR
 
-	int size;
+	uint32_t size;
 
 	char *buffer = recibir_buffer(&size, socket_cliente);
 	d_io->dispositivo = buffer;
@@ -505,7 +555,7 @@ cpu_datos* recibir_cpu(int socket_cliente){
 
 	cpu_datos* cpu = malloc(sizeof(cpu_datos)); //LIBERAR
 
-	int size;
+	uint32_t size;
 
 	char *buffer = recibir_buffer(&size, socket_cliente);
 	cpu->identificador = buffer;
@@ -533,4 +583,59 @@ uint32_t obtener_pid() {
     uint32_t nuevo_pid = ++pid;
     pthread_mutex_unlock(&MUTEX_PID);
     return nuevo_pid;
+}
+
+
+dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
+
+	dispositivo_tiempo* cpu = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
+
+	uint32_t size;
+
+	int desplazamiento = 0;
+	void *buffer = recibir_buffer(&size, fd_conexion); //recibo el tamaño en size y el buffer en buffer
+
+	//des_serializo el buffer que contiene los datos
+	int desplazamiento = 0;
+	memcpy(&(cpu->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+	desplazamiento += sizeof(uint32_t);
+	memcpy(&(cpu->tiempo), buffer + desplazamiento, sizeof(uint32_t)); 
+	desplazamiento += sizeof(uint32_t);
+	memcpy(&(cpu->tamanio_nombre_dispositivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del nombre del archivo
+	desplazamiento += sizeof(uint32_t);	
+	cpu->dispositivo = malloc(cpu->tamanio_nombre_dispositivo); //DEBO LIBERAR DESPUES <-------------------
+	memcpy(cpu->dispositivo, buffer + desplazamiento, cpu->tamanio_nombre_archivo); //recibo el nombre del archivo
+	desplazamiento += info_proceso->tamanio_nombre_archivo;
+
+	free(buffer);
+	return cpu;
+}
+
+
+
+void syscall_io(char* dispositivo,uint32_t tiempo){
+
+
+
+// //encontrar dispositivo
+// //si no encuentro io , EXIT schauuu
+// //
+// //si la encuentro
+// //de todas formas se va a bloquear proceso
+// if(ioLIbre)
+// {
+// //malloc
+// //reserva estructura
+// //asigna los valores
+// //send 
+
+// }else{
+
+// //la io ocupada
+// //meto pcb_ocupado 
+
+// }
+
+
+
 }

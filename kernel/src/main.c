@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
     iniciar_semaforos();
 
     leer_consola();
-
+    
     // Crear proceso inicial
     uint32_t nuevo_pid = obtener_pid();
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);

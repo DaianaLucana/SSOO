@@ -45,7 +45,7 @@ void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
 
 char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
-
+void incrementar_veces_en(pcb_t* pcb,int estado);
 void push_cola_new(pcb* pcb_proceso);
 pcb* pop_cola_new();
 
@@ -60,7 +60,8 @@ pcb* pop_cola_exec();
 
 void planificador_largo_plazo_fifo(char*,char*);
 
-void paquete_proceso_memoria(int,uint32_t,char*,uint32_t);
+void enviar_paquete_proceso_memoria(int,uint32_t,char*,uint32_t);
+void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc);
 
 char* recibir_mensaje_desde_cliente_memoria_kernel(int);
 
@@ -90,4 +91,7 @@ cpu_datos* buscar_cpu_por_id(char* id_cpu);
 
 uint32_t obtener_pid();
 
+dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion);
+
+void syscall_io(char* dispositivo,uint32_t tiempo);
 #endif

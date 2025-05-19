@@ -32,11 +32,15 @@ typedef enum {
 	FINALIZACION_IO,
 	PROCESO,
 	CPU,
-	HANDSHAKE_IO
+	HANDSHAKE_IO,
+	PROCESO_A_EJECUTAR,
+	INIT_PROC,
+	IO,
+	EXIT
 }op_code;
 
 typedef struct {
-	int size;  //tamaño del payload
+	uint32_t size;  //tamaño del payload
 	//int offset; //desplazamiento del payload
 	void* stream; //payload
 } t_buffer;
@@ -46,6 +50,10 @@ typedef struct
 	int pid;
 	int tiempo;
 }t_usar_io;
+//podemos si no enviar el pid al kernel
+//cola de bloqueados 
+
+//
 
 typedef struct {
 	op_code codigo_operacion;
@@ -92,11 +100,23 @@ typedef struct{
 	int fd_conexion;
 	char* dispositivo;
 	char* estado;
+	uint32_t pid;
+	pcb_espera
 }dispositivo_io;
+
+// Lo usa cpu para enviarlo al kernel
+typedef struct{
+	uint32_t tiempo;
+	uint32_t pid;
+	char* dispositivo;
+	uint32_t tamanio_nombre_dispositivo;
+}dispositivo_tiempo;
+//Lo usa kernel para saber las CPUs
 typedef struct{
 	int dispatch;
 	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
 	char* identificador;
+	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
 }cpu_datos;
 
 //cpu1 , socket 43, socket | 
@@ -106,8 +126,8 @@ extern t_log* logger;
 //////////////////////// INICIO SECCION RECIBIR ///////////
 void recibir_mensaje(int,char*);
 void recibir_mensaje_desde_cliente(int);
-int recibir_operacion(int);
-void* recibir_buffer(int*, int);
+uint32_t recibir_operacion(int);
+void* recibir_buffer(uint32_t*, int);
 t_list* recibir_paquete(int);
 t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);
 //////////////////////// FIN SECCION RECIBIR //////////////
@@ -150,7 +170,7 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
 int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso);
 void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code codigoOperacion);
 
-void *serializar_paquete(t_paquete *, int );
+void *serializar_paquete(t_paquete *, uint32_t );
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
