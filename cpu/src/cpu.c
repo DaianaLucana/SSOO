@@ -54,6 +54,7 @@ int main(int argc, char* argv[]) {
     ip_kernel = config_get_string_value(config, "IP_KERNEL");
     puerto_kernel_dis = config_get_string_value(config,"PUERTO_KERNEL_DISPATCH");
     puerto_kernel_int = config_get_string_value(config,"PUERTO_KERNEL_INTERRUPT");
+
     //de MEMORIA:
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     puerto_memoria = config_get_string_value(config,"PUERTO_MEMORIA");
@@ -86,21 +87,22 @@ int main(int argc, char* argv[]) {
     
     /* Handshake inicial -> Enviar primero id */
 
-    //al servidor Kernel
+    // al servidor Kernel
     enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_dispatch,CPU);
+
     enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_interrupt,CPU);
-    //al servidor Swap
+
+    // al servidor Swap
     enviar_mensaje(id_cpu,fd_conexion_swap);
-	int codOperacion = recibir_operacion(fd_conexion_swap);
-    if(codOperacion == MENSAJE){
+    
+	int codOp = recibir_operacion(fd_conexion_swap);
+    if(codOp == MENSAJE){
         recibir_mensaje_desde_cliente(fd_conexion_swap);
     }
 
-    // Recibir pid y pc desde el kernel -> se deberia recibir por paquete?
+    // Recibir pid y pc desde el kernel
+    proceso_datos* proceso = recibir_paquete_proceso_cpu(fd_conexion_dispatch);
 
-    pid = recibirInt(fd_conexion_dispatch);
-    pc = recibirInt(fd_conexion_dispatch);
-    
 
     /* Ciclo de instruccion */
 

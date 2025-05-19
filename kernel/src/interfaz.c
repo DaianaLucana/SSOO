@@ -446,13 +446,14 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			char* mensaje = "Hola desde servidor";
 			enviar_mensaje(mensaje,fd_conexion);										
 			break;
+
 		case CPU:
 		cpu_datos* cpu = recibir_cpu(fd_conexion);
 		 
         pthread_mutex_lock(&MUTEX_LISTA_CPUS);
         cpu_datos* cpu_existente = buscar_cpu_por_id(cpu->identificador);
 
-        if (cpu_existente == NULL) {
+        if (cpu_existente == NULL) {S
             // No estaba, la creamos y agregamos
             cpu_datos* nueva_cpu = malloc(sizeof(cpu_datos));
             nueva_cpu->identificador = strdup(cpu->identificador);
@@ -470,7 +471,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				sem_post(&sem_cpu_libre); 
 			}
         } else {
-            // Ya existe, solo completamos el otro socket
+            // Ya existe, soSSlo completamos el otro socket
             if (strcmp(servidor, "DISPATCH(CPU)") == 0)
                 cpu_existente->dispatch = fd_conexion;
             else
