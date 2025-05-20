@@ -129,6 +129,7 @@ uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info
 
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones){
     //Para guardar un proceso, guardo el pid y las instrucciones en el diccionario dicc_pids_con_instrucciones inicializado en memoria
+	//{pid,listaInstrucciones}{pid,listaInstrucciones}{pid,listaInstrucciones}{pid,listaInstrucciones}
 
     //Convierto el pid a string para usarlo como key en el diccionario
     char key_pid[10]; //como maximo el pid, en formato string, tiene 10 digitos
