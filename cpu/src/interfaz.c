@@ -1,8 +1,8 @@
-#include <utils/hello.h>
-#include "decodificacion.h"
+#include "interfaz.h"
 
+// Para recibir los datos de un proceso enviados por el kernel
 proceso_datos* recibir_paquete_proceso_cpu(int fd_conexion) {
-    proceso_datos* proceso = malloc(sizeof(proceso_datos)); //LIBERAR
+    proceso_datos* proceso = malloc(sizeof(proceso_datos)); 
     uint32_t size;
     uint32_t codOp;
 
@@ -30,10 +30,7 @@ proceso_datos* recibir_paquete_proceso_cpu(int fd_conexion) {
 }
 
 
-char* decode(char* instruccion) {
-    // Aca se interpreta la instruccion a ejecutar 
-    // Tambien se realiza la traduccion de direcciones en caso de ser necesario
-    // Posteriormente, este modulo sera vinculado con la mmu, la cache y la tlb
 
-    return instruccion;
-}
+
+
+

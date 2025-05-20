@@ -1,14 +1,9 @@
-#include "ejecucion.h"
-#include <stbool.h>
+#include "interfaz.h"
 
-bool execute(char* operacion) {
+char* decode(char* instruccion) {
+    // Aca se interpreta la instruccion a ejecutar 
+    // Tambien se realiza la traduccion de direcciones en caso de ser necesario
+    // Posteriormente, este modulo sera vinculado con la mmu, la cache y la tlb
 
-    bool resultado;
-    // Obtenida la instruccion, se ejecuta la operacion asociada
-    // Las operaciones estan previamente definidas y son:
-    // NOOP, READ, WRITE, GOTO
-    // IO, INIT_PROC, DUMP_MEMORY, EXIT
-    // Las 4 ultimas son syscalls "camufladas" y deberan ser atendidas por el kernel
-
-    return resultado;
+    return instruccion;
 }

@@ -1,7 +1,5 @@
 #include <utils/hello.h>
-#include "localizacion.h"
-#include "decodificacion.h"
-#include "ejecucion.h"
+#include "interfaz.h"
 
 int main(int argc, char* argv[]) {
 
@@ -94,7 +92,7 @@ int main(int argc, char* argv[]) {
 
     // al servidor Swap
     enviar_mensaje(id_cpu,fd_conexion_swap);
-    
+
 	int codOp = recibir_operacion(fd_conexion_swap);
     if(codOp == MENSAJE){
         recibir_mensaje_desde_cliente(fd_conexion_swap);
@@ -106,23 +104,20 @@ int main(int argc, char* argv[]) {
 
     /* Ciclo de instruccion */
 
+    uint32_t pid = proceso->pid; // Proceso a ejecutar
+    uint32_t pc = proceso->pc; // Contador
+
     while(1) {
 
         // [Fetch] -> Obtener la instrucción desde memoria
         char* instruccion = fetch(fd_conexion_swap, pid, pc);
         if(instruccion == NULL) {
-            log_error(logger, "No se encontraron mas instrucciones para procesar");
+            log_info(logger, "No se encontraron mas instrucciones para procesar");
             break; // Corta si no obtiene mas instrucciones
         }
 
-        // [Decode] -> Decodificar la instrucción
-        char* operacion = decode(instruccion);
-
-        // [Execute] -> Ejecutar la instrucción
-        if(!execute(operacion)) {
-            log_error(logger, "Error al ejecutar la instruccion en PC %d para el PID %d", pc, pid);
-            break; // Corta si ocurrio un error en la ejecucion
-        }
+        // [Decode -> Execute] -> Decodificar la instrucción y ejecutarla
+        decode_execute(instruccion);
 
         // [Check interrupt] -> Verificar si hay interrupciones
         if(checkInterrupt(fd_conexion_interrupt)) {
@@ -132,7 +127,8 @@ int main(int argc, char* argv[]) {
             // Falta implementar la logica cuando se recibe una interrupcion
         }
 
-        pc++; // Por cada ciclo se incrementa el PC
+        // Por cada ciclo se incrementa el PC
+        pc++; 
     }
     
     // Una vez ejecutadas todas las instrucciones, se envía un mensaje de finalización al kernel
