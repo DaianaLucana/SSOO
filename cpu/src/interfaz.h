@@ -8,7 +8,7 @@
 typedef struct { 
     uint32_t pid;
     uint32_t pc;
-} proceso_datos;
+} t_peticion_instruccion;
 
 typedef enum {
     SOLICITUD_INSTRUCCION,
@@ -23,7 +23,7 @@ typedef enum {
     EXIT
 } t_instruccion;
 
-proceso_datos* recibir_paquete_proceso_cpu(int fd_conexion);
+t_peticion_instruccion* recibir_paquete_proceso_cpu(int fd_conexion);
 
 void enviar_solicitud_a_memoria(int conexion,uint32_t pid,uint32_t pc);
 
