@@ -91,4 +91,7 @@ cpu_datos* buscar_cpu_por_id(char* id_cpu);
 
 uint32_t obtener_pid();
 
+dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion);
+
+void syscall_io(char* dispositivo,uint32_t tiempo);
 #endif

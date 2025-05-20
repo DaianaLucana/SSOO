@@ -490,14 +490,21 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		//VOLAMOS 
 		break;
 		case IO:
-			//bloquea , cpu un mensaje dispositivo | tiempo
+			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
+			log_info(logger,"## %d finalizó IO y pasa a READY",dt->pid);
+			syscall_io(dt->tiempo,dt->dispositivo);
+
+			//bloquea , cpu un mensaje dispositivo | tiempo | pid
 			//proceso bloquearlo
 			//push a la cola de bloqueados 
 			
 
 		break;
 		case INIT_PROC:
-		
+		//crear 
+		//signal sem
+
+
 		break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
@@ -565,4 +572,59 @@ uint32_t obtener_pid() {
     uint32_t nuevo_pid = ++pid;
     pthread_mutex_unlock(&MUTEX_PID);
     return nuevo_pid;
+}
+
+
+dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
+
+	dispositivo_tiempo* cpu = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
+
+	uint32_t size;
+
+	int desplazamiento = 0;
+	void *buffer = recibir_buffer(&size, fd_conexion); //recibo el tamaño en size y el buffer en buffer
+
+	//des_serializo el buffer que contiene los datos
+	int desplazamiento = 0;
+	memcpy(&(cpu->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+	desplazamiento += sizeof(uint32_t);
+	memcpy(&(cpu->tiempo), buffer + desplazamiento, sizeof(uint32_t)); 
+	desplazamiento += sizeof(uint32_t);
+	memcpy(&(cpu->tamanio_nombre_dispositivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del nombre del archivo
+	desplazamiento += sizeof(uint32_t);	
+	cpu->dispositivo = malloc(cpu->tamanio_nombre_dispositivo); //DEBO LIBERAR DESPUES <-------------------
+	memcpy(cpu->dispositivo, buffer + desplazamiento, cpu->tamanio_nombre_archivo); //recibo el nombre del archivo
+	desplazamiento += info_proceso->tamanio_nombre_archivo;
+
+	free(buffer);
+	return cpu;
+}
+
+
+
+void syscall_io(char* dispositivo,uint32_t tiempo){
+
+
+
+// //encontrar dispositivo
+// //si no encuentro io , EXIT schauuu
+// //
+// //si la encuentro
+// //de todas formas se va a bloquear proceso
+// if(ioLIbre)
+// {
+// //malloc
+// //reserva estructura
+// //asigna los valores
+// //send 
+
+// }else{
+
+// //la io ocupada
+// //meto pcb_ocupado 
+
+// }
+
+
+
 }
