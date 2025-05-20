@@ -1,16 +1,23 @@
 #include <utils/hello.h>
+#include <auxiliaresMemoria.h>
+
+t_dictionary* dicc_pids_con_instrucciones; //para que pueda ser usada por distintos modulos, la declaro globalmente
 
 int main(int argc, char* argv[]){
     saludar("memoria");
 
+	//Inicializo el diccionario para guardar los pids y las instrucciones
+	dicc_pids_con_instrucciones = dictionary_create();
+	
 	t_config* config;
 
     logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
 	log_info(logger, "Hola soy el server de memoria");
     
+	//Inicializo config
     config = iniciar_config("./memoria.config");
 
-    //conexion con kernel server de escucha
+    //Obtengo valores del config
     char* puertoEscucha = config_get_string_value(config,"PUERTO_ESCUCHA");
 	char* pathInstrucciones = config_get_string_value(config,"PATH_INSTRUCCIONES");
 
