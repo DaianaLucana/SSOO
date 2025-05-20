@@ -13,6 +13,7 @@ typedef struct {
 void* atender_cliente(void* datos_cliente);
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones);
 char* buscar_instruccion(uint32_t pid, uint32_t pc);
+void imprimir_diccionario_instrucciones(t_dictionary*);
 
 //RECIBIR COSAS
 t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);

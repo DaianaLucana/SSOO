@@ -28,7 +28,7 @@ void *atender_cliente(void *datosSinTipo)
 			log_info(logger, "Recibi un proceso de fd=%d", fd_conexion);
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
-			enviar_mensaje(guardar_proceso(info_proceso,pathInstrucciones), fd_conexion); //Enviar mensaje de confirmación a Kernel de 
+			enviar_mensaje(guardar_proceso(info_proceso,pathInstrucciones), fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 
 			free(info_proceso->nombre_archivo);
 			free(info_proceso);
@@ -136,8 +136,8 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     sprintf(key_pid, "%d", info_proceso->pid); //paso el pid a string
 
     //Genero el path para obtener instrucciones
-    char* path_completo = malloc(strlen(pathInstrucciones) + strlen(info_proceso->nombre_archivo) + 2); //sumo uno para el "/" y otro para el "\0"
-    sprintf(path_completo, "%s/%s", pathInstrucciones, info_proceso->nombre_archivo); //en path_completo concateno las dos cadenas (la del config y la del nombre del archivo)
+    char* path_completo = malloc(strlen(pathInstrucciones) + strlen(info_proceso->nombre_archivo) + 1); //sumo uno para el "\0"
+    sprintf(path_completo, "%s%s", pathInstrucciones, info_proceso->nombre_archivo); //en path_completo concateno las dos cadenas (la del config y la del nombre del archivo)
 
     //Abro el archivo para leer las instrucciones
     FILE* archivo = fopen(path_completo, "r");
@@ -170,11 +170,29 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     dictionary_put(dicc_pids_con_instrucciones, strdup(key_pid), instrucciones);
     //strdup transforma char[] a char*. DEBO LIBERAR MEMORIA DESPUES <-----------------------------------------
 
+	//Para chequear que anda
+	//imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
+
     free(path_completo);
     log_info(logger, "Se guardaron las instrucciones del proceso %d en el diccionario", info_proceso->pid);
 
     return "OK";
 }
+
+void imprimir_diccionario_instrucciones(t_dictionary* diccionario) {
+	// Creamos el iterador del diccionario
+	void _mostrar_elemento(char* key, void* value) {
+		printf("PID: %s\n", key);
+
+		t_list* instrucciones = (t_list*) value;
+		for (int i = 0; i < list_size(instrucciones); i++) {
+			char* instruccion = list_get(instrucciones, i);
+			printf("    Instrucción %d: %s\n", i + 1, instruccion);
+		}
+	}
+
+	dictionary_iterator(diccionario, _mostrar_elemento);
+}	
 
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente){
     t_peticion_instruccion* info_peticion_instruccion = malloc(sizeof(t_peticion_instruccion)); //LIBERAR MEMORIA DESPUES <-----------------
