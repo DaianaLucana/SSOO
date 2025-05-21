@@ -1,5 +1,6 @@
 #include <utils/hello.h>
 #include <auxiliaresMemoria.h>
+#include <liberarRecursosMemoria.h>
 
 t_dictionary* dicc_pids_con_instrucciones; //para que pueda ser usada por distintos modulos, la declaro globalmente
 
@@ -43,6 +44,8 @@ int main(int argc, char* argv[]){
 
 	log_destroy(logger);
 	config_destroy(config);
+	destruir_diccionario_instrucciones();
 	return EXIT_SUCCESS;
 }
+
 
