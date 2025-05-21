@@ -111,6 +111,8 @@ typedef struct{
 	char* dispositivo;
 	char* estado; 
 	uint32_t pid;
+
+
 }dispositivo_io;
 
 

@@ -494,6 +494,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			log_info(logger,"## %d - Solicitó syscall: IO",dt->pid);
 			syscall_io(dt->tiempo,dt->dispositivo);
 
+
 			//bloquea , cpu un mensaje dispositivo | tiempo | pid
 			//proceso bloquearlo
 			//push a la cola de bloqueados 
@@ -575,7 +576,7 @@ uint32_t obtener_pid() {
 }
 
 
-dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
+/* dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
 	dispositivo_tiempo* cpu = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
 
@@ -597,7 +598,7 @@ dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
 	free(buffer);
 	return cpu;
-}
+} */
 
 
 
@@ -614,7 +615,7 @@ void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid){
 		if(ioOcupada)
 		{
 			//bloqueo proceso en lista
-		
+
 		}
 		else{
 			//asigno los valores a la estructura
