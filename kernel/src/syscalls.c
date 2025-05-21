@@ -20,7 +20,7 @@ void syscall_exit(pcb* pcb_a_finalizar){
         //trato de que uno o mas  procesos puedan pasar de SUSP/READY A READY
     }else{
         //si SUSP/READY esta vacio paso uno o mas  de NEW a READY
-        algoritmo_largo_plazo();
+        planificador_largo_plazo();
     }
     
     

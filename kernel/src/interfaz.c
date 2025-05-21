@@ -60,7 +60,7 @@ cpu_datos* seleccionar_cpu_libre(){
 void planificador_largo_plazo(){
 
     if(strcmp(datos_planificador->algoritmo_largo_plazo, "FIFO") == 0){
-        planificador_largo_plazo_fifo(datos_planificador->puerto_memoria,datos->planificador->ip_memoria);
+        planificador_largo_plazo_fifo(datos_planificador->puerto_memoria,datos_planificador->ip_memoria);
     }
     else{
         //otro algoritmo todavia no implementado
@@ -495,8 +495,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		//exit(pcb_a_finalizar);
 		break;
 		case IO:
-			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
-			log_info(logger,"## %d finalizó IO y pasa a READY",dt->pid);
+			//dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
+			//log_info(logger,"## %d finalizó IO y pasa a READY",dt->pid);
 			//syscall_io(dt->tiempo,dt->dispositivo);
 
 			//bloquea , cpu un mensaje dispositivo | tiempo | pid
@@ -577,7 +577,7 @@ cpu_datos* buscar_cpu_por_id(char* id_cpu) {
 
 uint32_t obtener_pid() {
     pthread_mutex_lock(&MUTEX_PID);
-    uint32_t nuevo_pid = pid++;
+    uint32_t nuevo_pid = ++pid;
     pthread_mutex_unlock(&MUTEX_PID);
     return nuevo_pid;
 }
