@@ -6,7 +6,9 @@ const int CANT_ESTADOS = 5;
 t_queue * colaNew ;
 t_queue * colaReady;
 t_queue * colaExec ;
+t_queue * colaSuspReady;
 uint32_t pid = 1;
+datos_para_planificador *datos_planificador; 
 pthread_mutex_t MUTEX_COLA_READY;
 pthread_mutex_t MUTEX_COLA_NEW;
 pthread_mutex_t MUTEX_COLA_EXEC;
@@ -55,18 +57,10 @@ cpu_datos* seleccionar_cpu_libre(){
 
 
 
+void planificador_largo_plazo(){
 
-
-void planificador_largo_plazo(void* datos_pl){
-
-    datos_para_planificador* dato_para_planificador = (datos_para_planificador *)datos_pl;
-
-    char* algoritmo = dato_para_planificador->algoritmo_largo_plazo;
-    char* puerto_memoria = dato_para_planificador->puerto_memoria;
-    char* ip_memoria = dato_para_planificador->ip_memoria;
-
-    if(strcmp(algoritmo, "FIFO") == 0){
-        planificador_largo_plazo_fifo(puerto_memoria,ip_memoria);
+    if(strcmp(datos_planificador->algoritmo_largo_plazo, "FIFO") == 0){
+        planificador_largo_plazo_fifo(datos_planificador->puerto_memoria,datos->planificador->ip_memoria);
     }
     else{
         //otro algoritmo todavia no implementado
@@ -494,8 +488,11 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		break;
 		case EXIT:
 		//signal cpu liberada
-		//debo enviarle a memoria la confirmacion de que finalizo supongo que para "libere ese espacio"
-		//debo recibir de memoria la confirmacion(de que ya libero lo que tenia de este proceso) 
+		//recibo de cpu el pid y motivo(COD OP) 
+		//debo enviarle a memoria el pid de que finalizo supongo que para "libere ese espacio"
+		//debo recibir de memoria la confirmacion(de que ya libero lo que tenia de este proceso)	 
+		//tengo que buscar el pcb con el pid en EXEC 
+		//exit(pcb_a_finalizar);
 		break;
 		case IO:
 			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
