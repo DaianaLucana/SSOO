@@ -29,7 +29,7 @@ int main(int argc, char *argv[])
     // Obtener configuraciones
     char *ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     char *puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    char *algoritmo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
+    char *algoritmo = config_get_string_value(config, "ALGORITMO_INGRESO_A_READY");
 
     // Inicializar mutex y semáforos
     iniciar_semaforos();

@@ -32,7 +32,7 @@ void planificador_corto_plazo(){
 
         enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid,proceso->pc);
         push_cola_exec(proceso);
-
+		
         log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
     }
 
@@ -491,7 +491,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		break;
 		case IO:
 			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
-			log_info(logger,"## %d finalizó IO y pasa a READY",dt->pid);
+			log_info(logger,"## %d - Solicitó syscall: IO",dt->pid);
 			syscall_io(dt->tiempo,dt->dispositivo);
 
 			//bloquea , cpu un mensaje dispositivo | tiempo | pid
@@ -581,7 +581,6 @@ dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
 	uint32_t size;
 
-	int desplazamiento = 0;
 	void *buffer = recibir_buffer(&size, fd_conexion); //recibo el tamaño en size y el buffer en buffer
 
 	//des_serializo el buffer que contiene los datos
@@ -602,28 +601,41 @@ dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
 
 
-void syscall_io(char* dispositivo,uint32_t tiempo){
+void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid){
+
+      dispositivo_io* dispositivoIO = seleccionar_io_libre();
+
+	  if(dispositivoIO == NULL){
+		//syscall_exit()
+	  }
+	  else{
+		bloqueo_proceso(pid);
+
+		if(ioOcupada)
+		{
+			//bloqueo proceso en lista
+		
+		}
+		else{
+			//asigno los valores a la estructura
+		}
+	  }
+//encontrar dispositivo
+//si no encuentro io , EXIT schauuu
+//
+//si la encuentro
+//de todas formas se va a bloquear proceso
+
+//malloc
+//reserva estructura
+//asigna los valores
+//send 
 
 
+//la io ocupada
+//meto pcb_ocupado 
 
-// //encontrar dispositivo
-// //si no encuentro io , EXIT schauuu
-// //
-// //si la encuentro
-// //de todas formas se va a bloquear proceso
-// if(ioLIbre)
-// {
-// //malloc
-// //reserva estructura
-// //asigna los valores
-// //send 
 
-// }else{
-
-// //la io ocupada
-// //meto pcb_ocupado 
-
-// }
 
 
 
