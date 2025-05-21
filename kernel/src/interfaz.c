@@ -490,9 +490,9 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		//VOLAMOS 
 		break;
 		case IO:
-			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
+			/* dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
 			log_info(logger,"## %d finalizó IO y pasa a READY",dt->pid);
-			syscall_io(dt->tiempo,dt->dispositivo);
+			syscall_io(dt->tiempo,dt->dispositivo); */
 
 			//bloquea , cpu un mensaje dispositivo | tiempo | pid
 			//proceso bloquearlo
@@ -575,13 +575,12 @@ uint32_t obtener_pid() {
 }
 
 
-dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
+/* dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
 	dispositivo_tiempo* cpu = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
 
 	uint32_t size;
 
-	int desplazamiento = 0;
 	void *buffer = recibir_buffer(&size, fd_conexion); //recibo el tamaño en size y el buffer en buffer
 
 	//des_serializo el buffer que contiene los datos
@@ -598,7 +597,7 @@ dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
 	free(buffer);
 	return cpu;
-}
+} */
 
 
 
