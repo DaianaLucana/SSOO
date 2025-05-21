@@ -47,5 +47,6 @@ int main(int argc, char* argv[]){
 	destruir_diccionario_instrucciones();
 	return EXIT_SUCCESS;
 }
+//donde va el log "destruccion de proceso"?
 
 

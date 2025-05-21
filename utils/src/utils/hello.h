@@ -107,18 +107,17 @@ typedef struct{
 	int fd_conexion;
 	char* dispositivo;
 	char* estado;
-//	uint32_t pid;
-//	pcb_espera
+	//uint32_t pid;
+	//pcb_espera
 }dispositivo_io;
 
-// Lo usa cpu para enviarlo al kernel
 typedef struct{
 	uint32_t tiempo;
 	uint32_t pid;
 	char* dispositivo;
 	uint32_t tamanio_nombre_dispositivo;
 }dispositivo_tiempo;
-//Lo usa kernel para saber las CPUs
+
 typedef struct{
 	int dispatch;
 	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
