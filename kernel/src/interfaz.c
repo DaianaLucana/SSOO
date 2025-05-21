@@ -453,7 +453,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
         pthread_mutex_lock(&MUTEX_LISTA_CPUS);
         cpu_datos* cpu_existente = buscar_cpu_por_id(cpu->identificador);
 
-        if (cpu_existente == NULL) {S
+        if (cpu_existente == NULL) {
             // No estaba, la creamos y agregamos
             cpu_datos* nueva_cpu = malloc(sizeof(cpu_datos));
             nueva_cpu->identificador = strdup(cpu->identificador);

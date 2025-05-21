@@ -18,10 +18,6 @@ int main(int argc, char* argv[]) {
     char* puerto_memoria; //puertos
     char* id_cpu; //id que se recibe por consola
 
-    // variables para la ejecucion de instrucciones
-    int pid;
-    int pc;
-
     saludar("cpu");
 
     // Validar Argumentos de Línea de Comando
@@ -99,7 +95,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Recibir pid y pc desde el kernel
-    proceso_datos* proceso = recibir_paquete_proceso_cpu(fd_conexion_dispatch);
+    t_peticion_instruccion* proceso = recibir_paquete_proceso_cpu(fd_conexion_dispatch);
 
 
     /* Ciclo de instruccion */
@@ -120,12 +116,12 @@ int main(int argc, char* argv[]) {
         decode_execute(instruccion);
 
         // [Check interrupt] -> Verificar si hay interrupciones
-        if(checkInterrupt(fd_conexion_interrupt)) {
+        /* if(checkInterrupt(fd_conexion_interrupt)) {
             log_info(logger, "Interrupcion recibida para el PID %d", pid);
             break; // Corta si checkInterrupt devuelve true
             
             // Falta implementar la logica cuando se recibe una interrupcion
-        }
+        } */
 
         // Por cada ciclo se incrementa el PC
         pc++; 
