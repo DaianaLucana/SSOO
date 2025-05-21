@@ -95,9 +95,6 @@ typedef struct {
 	char *tipoDePuerto;
 } t_datos_thread_servidor;
 
-
-
-
 typedef struct{ //esto debe ir en hello.h
     int pid;
 	int tamanio_nombre_archivo;
@@ -161,7 +158,8 @@ t_config* iniciar_config(char* ruta);
 t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 //////////////////////// FIN SECCION INICIAR //////////////////////////////////
-
+t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente); 
+uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso);
 //////////////////////// INICIO SECCION ENVIAR ////////////
 void enviar_mensaje(char* mensaje, int socket_cliente);
 void enviar_paquete(t_paquete* paquete, int socket_cliente);

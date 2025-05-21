@@ -20,15 +20,15 @@ void *atender_cliente(void *datosSinTipo)
 		{
 		case MENSAJE:
 			recibir_mensaje(fd_conexion, servidor);
-			char* mensaje = "Hola desdeservidor";
+			char* mensaje = "Hola desde Memoria";
 			enviar_mensaje(mensaje,fd_conexion);									
 			break;
 		case PROCESO:
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
-			log_info(logger, "Recibi un proceso de fd=%d", fd_conexion);
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
 			enviar_mensaje(guardar_proceso(info_proceso,pathInstrucciones), fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
+			log_info(logger, "PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
 
 			free(info_proceso->nombre_archivo);
 			free(info_proceso);
@@ -65,12 +65,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	//Busco la instruccion en la lista de instrucciones
 	char* instruccion = list_get(instrucciones, pc);
 	
-	/* El tp no especifica como tratar este caso
-	if(instruccion == NULL){
-		log_error(logger, "No se encontro la instruccion para el PID %d y PC %d", pid, pc);
-		return "ERROR";
-	}
-	*/
+	log_info(logger, "PID: %d - Obtener instrucción: %d - Instrucción: %s",pid,pc,instruccion);
 
 	return instruccion;
 }

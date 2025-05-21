@@ -9,7 +9,11 @@ extern const int CANT_ESTADOS;
 extern t_queue * colaNew;
 extern t_queue * colaReady;
 extern t_queue * colaExec;
+<<<<<<< HEAD
 extern t_queue * colaBlocked;
+=======
+extern t_queue * colaSuspReady;
+>>>>>>> a58d04034acce37d7975d3a5dda24a0409d16e96
 extern uint32_t pid;
 extern pthread_mutex_t MUTEX_COLA_READY;
 extern pthread_mutex_t MUTEX_COLA_NEW;
@@ -26,9 +30,12 @@ extern t_list* lista_procesos_espera_entrada_salida;
 
 typedef struct {
 	char* algoritmo_largo_plazo;
+	char* algoritmo_corto_plazo;
 	char * ip_memoria;
 	char* puerto_memoria;
-} datos_para_planificador;
+}datos_para_planificador;
+extern datos_para_planificador*datos_planificador; 
+
 
 typedef struct {
 	char* dispositivo;
@@ -42,7 +49,7 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
 pcb* crear_pcb(uint32_t ,char*,uint32_t);
 
 
-void planificador_largo_plazo(void* datos_para_planificador);
+void planificador_largo_plazo();
 void planificador_corto_plazo();
 
 void iniciar_semaforos();
@@ -54,7 +61,7 @@ void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
 
 char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
-
+void incrementar_veces_en(pcb* pcb,int estado);
 void push_cola_new(pcb* pcb_proceso);
 pcb* pop_cola_new();
 
@@ -84,7 +91,7 @@ void agregar_io(dispositivo_io* );
 
 void esperar_multiples_conexiones_io(int server_fd, char *servidor);
 
-void esperar_multiples_conexiones_de_cpu(int , char *);
+void esperar_multiples_conexiones_cpu(int , char *);
 
 
 dispositivo_io* recibir_io(int);
@@ -99,7 +106,7 @@ cpu_datos* buscar_cpu_por_id(char* id_cpu);
 
 uint32_t obtener_pid();
 
-dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion);
+//dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion);
 
 void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid);
 
@@ -108,4 +115,5 @@ void bloqueo_proceso(uint32_t pid);
 void enviar_tiempo_sleep_io(uint32_t pid,uint32_t tiempo,int fd_conexion);
 
 void *atender_cliente_cpu(void *datosSinTipo);
+
 #endif
