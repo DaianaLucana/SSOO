@@ -138,39 +138,7 @@ t_list *recibir_paquete(int socket_cliente)
 	return valores;
 }
 
-t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente) 
-{											
-	/****************************************************************************************************************************
-	Aca, en un principio, memoria va a recibir datos para crear un proceso, por eso se llama recibir_nuevo_proceso
-	Solo espera su PID, nombre del archivo pseudocodigo y tamanio del archivo, pero para recibir el nombre, debo tener antes su tamanio...
-	... entonces agrego esa variable de tipo "int" al TAD "t_info_nuevo_proceso". 
-	
-	Y algo que puede servir a futuro es agregar el PC (Program Counter) para saber en que instruccion estoy en caso de que esto se use...
-	... para la cpu (aunque habria que cambiar el nombre de la funcion, sacandole "nuevo" ya que no se recibirian solo procesos nuevos)... 
-	...o sino se puede agregar otro codigo de operacion y crear otra funcion(pero repetiriamos codigo).
-	
-	Previamente en el while se recibió el cod_op, por lo que ya se que es un proceso
-	Conclusion: X ahora pido TAMANIO DE BUFFER, luego PID, tamanio de nombre del archivo, luego nombre del archivo y luego el tamanio del archivo
-	*****************************************************************************************************************************/
-	t_info_nuevo_proceso* info_proceso = malloc(sizeof(t_info_nuevo_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
-	uint32_t size;
-	int desplazamiento = 0;
-	void *buffer = recibir_buffer(&size, socket_cliente); //recibo el tamaño en size y el buffer en buffer
-
-	//des_serializo el buffer que contiene el nuevo proceso
-	desplazamiento = des_serializar_buffer_nuevo_proceso(buffer, size, info_proceso);
-	
-	if(desplazamiento != size){
-		log_error(logger, "Error al recibir el proceso, tamanios no coinciden");
-		free(buffer);
-		free(info_proceso->nombre_archivo);
-		free(info_proceso);
-		return NULL;
-	}
-
-	free(buffer);
-	return info_proceso;
-}
+//remuevo recibir nuevo proceso
 
 /////////////////////////////////// FIN SECCION RECIBIR ///////////////////////////////////////
 
@@ -301,96 +269,6 @@ int crear_conexion(char *ip, char *puerto) // para cliente
 	return socket_cliente;
 }
 
- void *atender_cliente(void *datosSinTipo)
-{
-	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
-	int fd_conexion = *(datos->fd_conexion_ptr);
-	char *servidor = datos->servidor;
-	char *pathInstrucciones = datos->path; // path de instrucciones (lo necesita memoria)
-	// (*datos).fd_conexion_ptr == datos->fd_conexion_ptr   (RECORDANDO UN POCO LA SINTAXIS)
-	
-	free(datos->fd_conexion_ptr);
-	free(datos); // Liberamos memoria reservada
-
-	t_list *lista;
-
-	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
-	{
-		uint32_t cod_op = recibir_operacion(fd_conexion);
-
-		switch (cod_op)
-		{
-		case MENSAJE:
-			recibir_mensaje(fd_conexion, servidor);
-			char* mensaje = "Hola desdeservidor";
-			enviar_mensaje(mensaje,fd_conexion);									
-			break;
-		case PROCESO:
-			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
-			log_info(logger, "Recibi un proceso de fd=%d", fd_conexion);
-			//CHE HAY ESPACIO , SI HAY ESPACIO 
-
-			//guardar_instrucciones(info_proceso,pathInstrucciones); // Guardar el proceso en una lista de procesos
-			
-			
-			enviar_mensaje("OK", fd_conexion); //Enviar mensaje de confirmación al cliente
-
-			// Lo de arriba es PROCESAR EL PROCESO RECIBIDO: Generar un diccionario con PID y una lista de instrucciones?
-			// Las instrucciones se pueden guardar en una lista de strings y se sacan con el path concatenado con el nombre del archivo.
-			//debo crear el path
-			free(info_proceso->nombre_archivo);
-			free(info_proceso);
-			break;
-		case -1:
-			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
-			close(fd_conexion); // Cerramos conexión
-			return NULL;
-		default:
-			log_warning(logger, "Operación desconocida recibida del cliente: fd=%d", fd_conexion);
-			break;
-		}
-	}
-
-	return NULL;
-}
-
-void iterator(char *value)
-{
-	log_info(logger, "%s", value);
-}
-
-void esperar_multiples_conexiones(int server_fd, char *servidor)
-{
-	while (1)
-	{
-		pthread_t thread;
-		int *fd_conexion_ptr = malloc(sizeof(int));
-		if (!fd_conexion_ptr)
-		{
-			log_error(logger, "No se pudo reservar memoria para el nuevo cliente");
-			continue;
-		}
-
-		*fd_conexion_ptr = accept(server_fd, NULL, NULL);
-		if (*fd_conexion_ptr == -1)
-		{
-			log_error(logger, "Fallo al aceptar cliente");
-			free(fd_conexion_ptr);
-			continue;
-		}
-
-		log_info(logger, "Nuevo cliente \"%d\" conectado al servidor \"%s\"", *fd_conexion_ptr, servidor);
-
-		datos_cliente_t *datos = malloc(sizeof(datos_cliente_t));
-		datos->fd_conexion_ptr = fd_conexion_ptr;
-		datos->servidor = servidor; // cuidado si es string local
-		datos->path = NULL; // Inicializo en NULL, se puede cambiar luego
-
-		pthread_create(&thread, NULL, atender_cliente, (void *)datos);
-		pthread_detach(thread); // No necesitamos esperar a que termine el hilo
-	}
-}
-
 void crear_buffer(t_paquete *paquete)
 {
 	paquete->buffer = malloc(sizeof(t_buffer));
@@ -446,18 +324,4 @@ void leer_consola()
 
 }
 
-int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso)
-{
-	int desplazamiento = 0;
-	memcpy(&(info_proceso->pid), buffer + desplazamiento, sizeof(int)); //recibo el pid
-	desplazamiento += sizeof(int);
-	memcpy(&(info_proceso->tamanio_nombre_archivo), buffer + desplazamiento, sizeof(int)); //recibo el tamanio del nombre del archivo
-	desplazamiento += sizeof(int);
-	info_proceso->nombre_archivo = malloc(info_proceso->tamanio_nombre_archivo); //DEBO LIBERAR DESPUES <-------------------
-	memcpy(info_proceso->nombre_archivo, buffer + desplazamiento, info_proceso->tamanio_nombre_archivo); //recibo el nombre del archivo
-	desplazamiento += info_proceso->tamanio_nombre_archivo;
-	memcpy(&(info_proceso->tamanio_bytes_archivo), buffer + desplazamiento, sizeof(int)); //recibo el tamanio del archivo
-	desplazamiento += sizeof(int);
 
-	return desplazamiento; //devuelvo el desplazamiento para saber si se recibio todo el buffer (comparando con el size)
-}
