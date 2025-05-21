@@ -11,7 +11,7 @@ typedef struct {
 } t_peticion_instruccion;
 
 typedef enum {
-    SOLICITUD_INSTRUCCION,
+    PETICION_INSTRUCCION,
     SIGUIENTE_INSTRUCCION,
     NOOP,
     WRITE,

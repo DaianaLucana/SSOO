@@ -1,8 +1,8 @@
 #include "interfaz.h"
 
 // Para recibir los datos de un proceso enviados por el kernel
-proceso_datos* recibir_paquete_proceso_cpu(int fd_conexion) {
-    proceso_datos* proceso = malloc(sizeof(proceso_datos)); 
+t_peticion_instruccion* recibir_paquete_proceso_cpu(int fd_conexion) {
+    t_peticion_instruccion* proceso = malloc(sizeof(t_peticion_instruccion)); 
     uint32_t size;
     uint32_t codOp;
 

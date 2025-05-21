@@ -1,6 +1,6 @@
 #include "interfaz.h"
 
-void decode_execute(char* instruccion) {
+void decode_execute(char* instruccion) { 
     // Leer la cadena MIENTRAS sean digitos (isdigit)
 
     // convertir la cadena a un entero
