@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <pthread.h>
 #include <commons/collections/queue.h>
+#include <commons/collections/dictionary.h>
 #include <semaphore.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -30,7 +31,8 @@ typedef enum {
 	PAQUETE, // 1 
 	USAR_IO,   
 	FINALIZACION_IO,
-	PROCESO,
+	PROCESO, //memoria
+	PETICION_INSTRUCCION, //memoria
 	CPU,
 	HANDSHAKE_IO,
 	PROCESO_A_EJECUTAR,
@@ -38,6 +40,11 @@ typedef enum {
 	IO,
 	EXIT
 }op_code;
+
+typedef struct {
+	uint32_t pid;
+	uint32_t pc;
+} t_peticion_instruccion;
 
 typedef struct {
 	uint32_t size;  //tamaño del payload
@@ -129,16 +136,14 @@ void recibir_mensaje_desde_cliente(int);
 uint32_t recibir_operacion(int);
 void* recibir_buffer(uint32_t*, int);
 t_list* recibir_paquete(int);
-t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);
 //////////////////////// FIN SECCION RECIBIR //////////////
 
 //////////////////////// INICIO SECCION ESPERAR ///////////////////////////////
 int esperar_cliente(int);
-void esperar_multiples_conexiones(int server_fd,char* tipoDePuerto);
 //////////////////////// FIN SECCION ESPERAR //////////////////////////////////
 
 //////////////////////// INICIO SECCION ATENDER ///////////
-void* atender_cliente(void* datos_cliente);
+
 void atenderConexion(void* datosServidorSinTipo);
 //////////////////////// FIN SECCION ATENDER //////////////
 
@@ -167,7 +172,6 @@ void terminar_programa(int, t_log*, t_config*);
 void iterator(char* value);
 void leer_consola();
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
-int des_serializar_buffer_nuevo_proceso(void* buffer, int size, t_info_nuevo_proceso* info_proceso);
 void enviar_mensaje_codigo_operacion(char *mensaje, int socket_cliente,op_code codigoOperacion);
 
 void *serializar_paquete(t_paquete *, uint32_t );
