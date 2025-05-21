@@ -18,10 +18,10 @@ int main(int argc, char *argv[])
     // Crear colas y listas
     colaNew = queue_create();
     colaReady = queue_create();
-    colaExec = queue_create();
+    colaBlocked = queue_create();
     lista_dispositivos_io = list_create();
     lista_cpus = list_create();
-
+    lista_procesos_espera_entrada_salida = list_create();
     // Inicializar logger y config
     logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
     t_config* config = iniciar_config("./kernel.config");

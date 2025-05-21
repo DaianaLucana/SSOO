@@ -1,23 +1,26 @@
 #include <interfaz.h>
 
 
-const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT" };
+const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT","SUSP.READY","SUSP.BLOCKED" };
 const int CANT_ESTADOS = 5;
 t_queue * colaNew ;
 t_queue * colaReady;
-t_queue * colaExec ;
+t_list* listaExec ;
+t_queue * colaBlocked;
 uint32_t pid = 1;
 pthread_mutex_t MUTEX_COLA_READY;
 pthread_mutex_t MUTEX_COLA_NEW;
-pthread_mutex_t MUTEX_COLA_EXEC;
+pthread_mutex_t MUTEX_EXEC;
 pthread_mutex_t MUTEX_LISTA_ENTRADAS_SALIDAS;
 pthread_mutex_t MUTEX_LISTA_CPUS;
 pthread_mutex_t MUTEX_PID;
+pthread_mutex_t MUTEX_COLA_BLOCKED;
 sem_t sem_nuevo_proceso;
 sem_t sem_ready; //Indica que hay un proceso listo
 sem_t sem_cpu_libre; //se activa cuando una CPU termina y queda disponible
 t_list* lista_dispositivos_io;
 t_list* lista_cpus;
+t_list* lista_procesos_espera_entrada_salida;
 
 void planificador_corto_plazo(){
 
@@ -31,7 +34,7 @@ void planificador_corto_plazo(){
         cpu_datos* cpu = seleccionar_cpu_libre();
 
         enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid,proceso->pc);
-        push_cola_exec(proceso);
+        add_cola_exec(proceso);
 		
         log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
     }
@@ -102,10 +105,11 @@ pcb* crear_pcb(uint32_t pid,char* nombre_archivo,uint32_t tamanio_bytes) {
 void iniciar_semaforos() {
     pthread_mutex_init(&MUTEX_COLA_READY, NULL);
     pthread_mutex_init(&MUTEX_COLA_NEW, NULL);
-	pthread_mutex_init(&MUTEX_COLA_EXEC, NULL);
+	pthread_mutex_init(&MUTEX_EXEC, NULL);
     pthread_mutex_init(&MUTEX_LISTA_ENTRADAS_SALIDAS,NULL);
     pthread_mutex_init(&MUTEX_LISTA_CPUS,NULL);
 	pthread_mutex_init(&MUTEX_PID,NULL);
+	pthread_mutex_init(&MUTEX_COLA_BLOCKED,NULL);
 	sem_init(&sem_nuevo_proceso, 0, 0);
 	sem_init(&sem_ready, 0, 0);
 	sem_init(&sem_cpu_libre, 0, 0);
@@ -114,10 +118,11 @@ void iniciar_semaforos() {
 void finalizar_semaforos() {
     pthread_mutex_destroy(&MUTEX_COLA_READY);
     pthread_mutex_destroy(&MUTEX_COLA_NEW);
-	pthread_mutex_destroy(&MUTEX_COLA_EXEC);
+	pthread_mutex_destroy(&MUTEX_EXEC);
     pthread_mutex_destroy(&MUTEX_LISTA_ENTRADAS_SALIDAS);
     pthread_mutex_destroy(&MUTEX_LISTA_CPUS);
 	pthread_mutex_destroy(&MUTEX_PID);
+	pthread_mutex_destroy(&MUTEX_COLA_BLOCKED);
 	sem_destroy(&sem_nuevo_proceso);
 	sem_destroy(&sem_ready);
 	sem_destroy(&sem_cpu_libre);
@@ -191,17 +196,18 @@ pcb* pop_cola_ready() {
 }
 
 
-void push_cola_exec(pcb* pcb_proceso) {
-    pthread_mutex_lock(&MUTEX_COLA_EXEC); 
-    queue_push(colaExec, pcb_proceso);
-    pthread_mutex_unlock(&MUTEX_COLA_EXEC);
+void add_cola_exec(pcb* pcb_proceso) {
+    pthread_mutex_lock(&MUTEX_EXEC); 
+    list_add(listaExec, pcb_proceso);
+    pthread_mutex_unlock(&MUTEX_EXEC);
 }
 
-pcb* pop_cola_exec() {
-    pthread_mutex_lock(&MUTEX_COLA_EXEC);
-    pcb* p = queue_pop(colaExec);
-    pthread_mutex_unlock(&MUTEX_COLA_EXEC);
-    return p;
+
+
+void push_cola_blocked(pcb* pcb_proceso) {
+    pthread_mutex_lock(&MUTEX_COLA_BLOCKED); 
+    queue_push(colaBlocked, pcb_proceso);
+    pthread_mutex_unlock(&MUTEX_COLA_BLOCKED);
 }
 
 void planificador_largo_plazo_fifo(char* puerto_memoria,char* ip_memoria){
@@ -492,7 +498,9 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		case IO:
 			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
 			log_info(logger,"## %d - Solicitó syscall: IO",dt->pid);
-			syscall_io(dt->tiempo,dt->dispositivo);
+			syscall_io(dt->dispositivo,dt->tiempo,dt->pid);
+
+
 
 
 			//bloquea , cpu un mensaje dispositivo | tiempo | pid
@@ -535,7 +543,8 @@ dispositivo_io* recibir_io(int socket_cliente){
 	char *buffer = recibir_buffer(&size, socket_cliente);
 	d_io->dispositivo = buffer;
 	d_io->fd_conexion = socket_cliente;
-	d_io->estado = "Liberado";
+	d_io->estado = 'L';
+	d_io->proceso_actual = 0;
 
 	return d_io;
 }
@@ -570,35 +579,39 @@ cpu_datos* buscar_cpu_por_id(char* id_cpu) {
 
 uint32_t obtener_pid() {
     pthread_mutex_lock(&MUTEX_PID);
-    uint32_t nuevo_pid = ++pid;
+    uint32_t nuevo_pid = pid++;
     pthread_mutex_unlock(&MUTEX_PID);
     return nuevo_pid;
 }
 
 
-/* dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
+dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
+	
 
-	dispositivo_tiempo* cpu = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
+	dispositivo_tiempo* dt = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
 
 	uint32_t size;
 
+	uint32_t desplazamiento = 0;
+
 	void *buffer = recibir_buffer(&size, fd_conexion); //recibo el tamaño en size y el buffer en buffer
 
-	//des_serializo el buffer que contiene los datos
-	int desplazamiento = 0;
-	memcpy(&(cpu->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+
+	memcpy(&(dt->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
 	desplazamiento += sizeof(uint32_t);
-	memcpy(&(cpu->tiempo), buffer + desplazamiento, sizeof(uint32_t)); 
+	memcpy(&(dt->tiempo), buffer + desplazamiento, sizeof(uint32_t)); 
 	desplazamiento += sizeof(uint32_t);
-	memcpy(&(cpu->tamanio_nombre_dispositivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del nombre del archivo
+	memcpy(&(dt->tamanio_nombre_dispositivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del nombre del dispositivo
 	desplazamiento += sizeof(uint32_t);	
-	cpu->dispositivo = malloc(cpu->tamanio_nombre_dispositivo); //DEBO LIBERAR DESPUES <-------------------
-	memcpy(cpu->dispositivo, buffer + desplazamiento, cpu->tamanio_nombre_archivo); //recibo el nombre del archivo
-	desplazamiento += info_proceso->tamanio_nombre_archivo;
+	dt->dispositivo = malloc(dt->tamanio_nombre_dispositivo); //DEBO LIBERAR DESPUES <-------------------
+	memcpy(dt->dispositivo, buffer + desplazamiento, dt->tamanio_nombre_dispositivo); //recibo el nombre del archivo
+	desplazamiento += dt->tamanio_nombre_dispositivo;
 
 	free(buffer);
-	return cpu;
-} */
+	return dt;
+
+}
+
 
 
 
@@ -607,37 +620,90 @@ void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid){
       dispositivo_io* dispositivoIO = seleccionar_io_libre();
 
 	  if(dispositivoIO == NULL){
+		// COMO NO ENCONTRE NINGUN DISPOSITIVO SALGO
 		//syscall_exit()
 	  }
 	  else{
 		bloqueo_proceso(pid);
-
-		if(ioOcupada)
+		log_info(logger,"## %d Pasa del estado EXEC al estado BLOCKED",pid);
+		log_info(logger,"## %d - Bloqueado por IO: %s",pid,dispositivo);
+		if(dispositivoIO->estado == 'L')
 		{
-			//bloqueo proceso en lista
-
+			dispositivoIO->estado = 'O';
+			enviar_tiempo_sleep_io(pid,tiempo,dispositivoIO->fd_conexion);
+			dispositivoIO->proceso_actual = pid;
 		}
 		else{
-			//asigno los valores a la estructura
+			//aca como tengo la lista de cuales esperan mi proceso las entradas
+			//aca creo un dato nuevo para guardar en esa estructura lista_procesos_espera_entrada_salida
+			procesos_espera_entrada_salida* procesoEnEsperaNuevo = malloc(sizeof(procesos_espera_entrada_salida));
+			
+			list_add(lista_procesos_espera_entrada_salida,procesoEnEsperaNuevo); //liberar
 		}
 	  }
-//encontrar dispositivo
-//si no encuentro io , EXIT schauuu
-//
-//si la encuentro
-//de todas formas se va a bloquear proceso
-
-//malloc
-//reserva estructura
-//asigna los valores
-//send 
-
-
-//la io ocupada
-//meto pcb_ocupado 
+}
 
 
 
 
+dispositivo_io* seleccionar_io_libre(){
+	pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+    for (int i = 0; i < list_size(lista_dispositivos_io); i++) {
+        dispositivo_io* io = list_get(lista_dispositivos_io, i);
+        if (io->estado == 'L') {
+            io->estado = 'O';
+            pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+            return io;
+        }
+		if(list_size(lista_dispositivos_io) == i){
+			return io;
+		}
+    }
+    pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+    return NULL; 
+}
+
+void bloqueo_proceso(uint32_t pid){
+	pcb* pcb_proceso = sacar_proceso_ejecutando(pid);
+	//poner metrica
+	push_cola_blocked(pcb_proceso);
+}
+
+
+pcb* sacar_proceso_ejecutando(uint32_t pid){
+
+	bool coincide_pid(void* elemento) {
+		return ((pcb*)elemento)->pid == pid;
+	}
+
+    pthread_mutex_lock(&MUTEX_EXEC);
+    pcb* proceso = list_remove_by_condition(listaExec, coincide_pid);
+    pthread_mutex_unlock(&MUTEX_EXEC);
+
+	return proceso;
+}
+
+
+
+void enviar_tiempo_sleep_io(uint32_t pid,uint32_t tiempo,int fd_conexion){
+
+t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)USAR_IO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*2;
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+//	op_code | size buffer | pid | tiempo
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &tiempo, sizeof(uint32_t));
+	
+	enviar_paquete(paquete, fd_conexion);
+	eliminar_paquete(paquete);
 
 }

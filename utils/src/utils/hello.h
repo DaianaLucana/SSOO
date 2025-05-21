@@ -109,10 +109,8 @@ typedef struct{ //esto debe ir en hello.h
 typedef struct{
 	int fd_conexion;
 	char* dispositivo;
-	char* estado; 
-	uint32_t pid;
-
-
+	char estado; 
+	uint32_t proceso_actual;
 }dispositivo_io;
 
 
