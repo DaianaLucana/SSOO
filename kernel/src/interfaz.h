@@ -3,17 +3,15 @@
 
 
 #include <utils/hello.h>
+#include <syscall.h>
 
 extern const char* ESTADOS_PROCESO[];
 extern const int CANT_ESTADOS;
 extern t_queue * colaNew;
 extern t_queue * colaReady;
 extern t_queue * colaExec;
-<<<<<<< HEAD
 extern t_queue * colaBlocked;
-=======
 extern t_queue * colaSuspReady;
->>>>>>> a58d04034acce37d7975d3a5dda24a0409d16e96
 extern uint32_t pid;
 extern pthread_mutex_t MUTEX_COLA_READY;
 extern pthread_mutex_t MUTEX_COLA_NEW;

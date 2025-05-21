@@ -16,7 +16,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc);
 void imprimir_diccionario_instrucciones(t_dictionary*);
 
 //RECIBIR COSAS
-//t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);
+
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
 
 //DES_SERIALIZAR COSAS

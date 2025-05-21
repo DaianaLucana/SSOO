@@ -1,6 +1,6 @@
 #include "syscalls.h"
 
-void init_proc(char*archivo, uint32_t tamanio_archivo){
+void syscall_init_proc(char*archivo, uint32_t tamanio_archivo){
     uint32_t pid_nuevo = obtener_pid();
     
     push_cola_new(crear_pcb(pid_nuevo,archivo,tamanio_archivo));
