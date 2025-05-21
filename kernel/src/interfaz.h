@@ -16,7 +16,7 @@ extern pthread_mutex_t MUTEX_COLA_NEW;
 extern pthread_mutex_t MUTEX_COLA_EXEC;
 extern pthread_mutex_t MUTEX_LISTA_CPUS;
 extern pthread_mutex_t MUTEX_PID;
-extern datos_para_planificador *datos_planificador; 
+
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_ready;
 extern sem_t sem_cpu_libre; 
@@ -28,7 +28,9 @@ typedef struct {
 	char* algoritmo_corto_plazo;
 	char * ip_memoria;
 	char* puerto_memoria;
-} datos_para_planificador;
+}datos_para_planificador;
+extern datos_para_planificador*datos_planificador; 
+
 
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
 
@@ -47,7 +49,7 @@ void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
 
 char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
-void incrementar_veces_en(pcb_t* pcb,int estado);
+void incrementar_veces_en(pcb* pcb,int estado);
 void push_cola_new(pcb* pcb_proceso);
 pcb* pop_cola_new();
 
@@ -78,7 +80,7 @@ void agregar_io(dispositivo_io* );
 
 void esperar_multiples_conexiones_io(int server_fd, char *servidor);
 
-void esperar_multiples_conexiones_de_cpu(int , char *);
+void esperar_multiples_conexiones_cpu(int , char *);
 
 
 dispositivo_io* recibir_io(int);
@@ -95,5 +97,5 @@ uint32_t obtener_pid();
 
 dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion);
 
-void syscall_io(char* dispositivo,uint32_t tiempo);
+//void syscall_io(char* dispositivo,uint32_t tiempo);
 #endif

@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
     sem_post(&sem_nuevo_proceso); // avisamos que hay un nuevo proceso
 
     // Enviar datos a planificador largo plazo
-    datos_para_planificador *datos_planificador = malloc(sizeof(datos_para_planificador));
+    datos_planificador = malloc(sizeof(datos_para_planificador));
     datos_planificador->algoritmo_largo_plazo = largo_plazo;
     datos_planificador->algoritmo_corto_plazo = corto_plazo;
     datos_planificador->ip_memoria = ip_memoria;

@@ -8,7 +8,7 @@ void init_proc(char*archivo, uint32_t tamanio_archivo){
     //avisamos a CPU que terminamos asi ejecuta la sig instruccion en donde llamemos init_proc 
     //ya sea en atender cliente cpu o algo asi ya que aca no tenemos la conexion
 }
-void exit(pcb* pcb_a_finalizar){
+void syscall_exit(pcb* pcb_a_finalizar){
     
     //cuando cpu lee la syscalls EXIT lo manda aca o cuando hay desconexion io o memoria da error en DUMP
     //hago el log de metricas de estado o deberia hacerlo despues de liberarlo pero perderia el pcb?
@@ -27,13 +27,23 @@ void exit(pcb* pcb_a_finalizar){
 
 }
 void mostrar_metricas_finales(pcb* pcb_finalizado){
-    char* metricas = string_from_format("## (%d)- Metricas de estado: ",pcb_finalizado->pid);
+    char* metricas = string_new ();
+   
     for(int i = 0; i< CANT_ESTADOS; i++){
-        metrica_estado_tiempo* aux_metricas = pcb_finalizado -> listaMetricas[i]
-        char* aux = string_from_format("%s %d %d",aux_metricas->estado,aux_metricas->cantidadDeVecesQueEstuvo,aux_metricas->milisegundos);
-        string_append (metricas, aux);
+     metrica_estado_tiempo* aux_metricas = list_get(pcb_finalizado->listaMetricas, i);
+
+     char* aux = string_from_format("%s %d %d ,",
+                                   aux_metricas->estado,
+                                   aux_metricas->cantidadDeVecesQueEstuvo,
+                                   aux_metricas->milisegundos);
+
+     string_append(&metricas, aux);  
+
+    free(aux);  
     }
-    log_info(logger, metricas);
+    
+    log_info(logger,"## (%d)- Metricas de estado: %s",pcb_finalizado->pid, metricas);
+    free(metricas);
 }
 void destruir_metrica(void* metrica) {
     free(metrica);  // Cada métrica fue malloc'd

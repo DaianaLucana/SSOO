@@ -155,7 +155,7 @@ void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char*
     datos->tipoDePuerto = tipoDePuerto;
 }
 //incrementa un el contador de estados
-void incrementar_veces_en(pcb_t* pcb,int estado){
+void incrementar_veces_en(pcb* pcb,int estado){
     metrica_estado_tiempo* elem = list_get(pcb->listaMetricas,estado);
     elem->cantidadDeVecesQueEstuvo +=1;
  }
@@ -497,7 +497,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		case IO:
 			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
 			log_info(logger,"## %d finalizó IO y pasa a READY",dt->pid);
-			syscall_io(dt->tiempo,dt->dispositivo);
+			//syscall_io(dt->tiempo,dt->dispositivo);
 
 			//bloquea , cpu un mensaje dispositivo | tiempo | pid
 			//proceso bloquearlo
@@ -583,34 +583,34 @@ uint32_t obtener_pid() {
 }
 
 
-dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
+// dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
-	dispositivo_tiempo* cpu = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
+// 	dispositivo_tiempo* cpu = malloc(sizeof(dispositivo_tiempo)); //LIBERAR
 
-	uint32_t size;
+// 	uint32_t size;
 
-	int desplazamiento = 0;
-	void *buffer = recibir_buffer(&size, fd_conexion); //recibo el tamaño en size y el buffer en buffer
+// 	int desplazamiento = 0;
+// 	void *buffer = recibir_buffer(&size, fd_conexion); //recibo el tamaño en size y el buffer en buffer
 
-	//des_serializo el buffer que contiene los datos
-	int desplazamiento = 0;
-	memcpy(&(cpu->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
-	desplazamiento += sizeof(uint32_t);
-	memcpy(&(cpu->tiempo), buffer + desplazamiento, sizeof(uint32_t)); 
-	desplazamiento += sizeof(uint32_t);
-	memcpy(&(cpu->tamanio_nombre_dispositivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del nombre del archivo
-	desplazamiento += sizeof(uint32_t);	
-	cpu->dispositivo = malloc(cpu->tamanio_nombre_dispositivo); //DEBO LIBERAR DESPUES <-------------------
-	memcpy(cpu->dispositivo, buffer + desplazamiento, cpu->tamanio_nombre_archivo); //recibo el nombre del archivo
-	desplazamiento += info_proceso->tamanio_nombre_archivo;
+// 	//des_serializo el buffer que contiene los datos
+// 	int desplazamiento = 0;
+// 	memcpy(&(cpu->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+// 	desplazamiento += sizeof(uint32_t);
+// 	memcpy(&(cpu->tiempo), buffer + desplazamiento, sizeof(uint32_t)); 
+// 	desplazamiento += sizeof(uint32_t);
+// 	memcpy(&(cpu->tamanio_nombre_dispositivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del nombre del archivo
+// 	desplazamiento += sizeof(uint32_t);	
+// 	cpu->dispositivo = malloc(cpu->tamanio_nombre_dispositivo); //DEBO LIBERAR DESPUES <-------------------
+// 	memcpy(cpu->dispositivo, buffer + desplazamiento, cpu->tamanio_nombre_archivo); //recibo el nombre del archivo
+// 	desplazamiento += info_proceso->tamanio_nombre_archivo;
 
-	free(buffer);
-	return cpu;
-}
+// 	free(buffer);
+// 	return cpu;
+// }
 
 
 
-void syscall_io(char* dispositivo,uint32_t tiempo){
+//void syscall_io(char* dispositivo,uint32_t tiempo){
 
 
 
@@ -635,4 +635,4 @@ void syscall_io(char* dispositivo,uint32_t tiempo){
 
 
 
-}
+//}

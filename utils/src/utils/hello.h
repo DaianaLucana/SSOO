@@ -100,8 +100,8 @@ typedef struct{
 	int fd_conexion;
 	char* dispositivo;
 	char* estado;
-	uint32_t pid;
-	pcb_espera
+//	uint32_t pid;
+//	pcb_espera
 }dispositivo_io;
 
 // Lo usa cpu para enviarlo al kernel
