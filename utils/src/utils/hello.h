@@ -54,8 +54,8 @@ typedef struct {
 
 typedef struct
 {
-	int pid;
-	int tiempo;
+	uint32_t pid;
+	uint32_t tiempo;
 }t_usar_io;
 //podemos si no enviar el pid al kernel
 //cola de bloqueados 
