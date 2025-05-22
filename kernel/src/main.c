@@ -18,18 +18,20 @@ int main(int argc, char *argv[])
     // Crear colas y listas
     colaNew = queue_create();
     colaReady = queue_create();
-    colaExec = queue_create();
+    colaBlocked = queue_create();
+    colaSuspReady = queue_create();
+
     lista_dispositivos_io = list_create();
     lista_cpus = list_create();
-
+    lista_procesos_espera_entrada_salida = list_create();
     // Inicializar logger y config
     logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
     t_config* config = iniciar_config("./kernel.config");
 
-    // Obtener configuraciones
-    char *ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    char *puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
-    char *algoritmo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
+    char* ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+    char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    char *corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
+    char *largo_plazo = config_get_string_value(config,"ALGORITMO_INGRESO_A_READY");
 
     // Inicializar mutex y semáforos
     iniciar_semaforos();
@@ -43,15 +45,16 @@ int main(int argc, char *argv[])
     sem_post(&sem_nuevo_proceso); // avisamos que hay un nuevo proceso
 
     // Enviar datos a planificador largo plazo
-    datos_para_planificador *datos_planificador = malloc(sizeof(datos_para_planificador));
-    datos_planificador->algoritmo_largo_plazo = algoritmo;
+    datos_planificador = malloc(sizeof(datos_para_planificador));
+    datos_planificador->algoritmo_largo_plazo = largo_plazo;
+    datos_planificador->algoritmo_corto_plazo = corto_plazo;
     datos_planificador->ip_memoria = ip_memoria;
     datos_planificador->puerto_memoria = puerto_memoria;
 
     // Crear hilos de planificación
     pthread_t hiloPlanificadorLargoPlazo;
     pthread_t hiloPlanificadorCortoPlazo;
-    pthread_create(&hiloPlanificadorLargoPlazo, NULL, (void *)planificador_largo_plazo, (void *)datos_planificador);
+    pthread_create(&hiloPlanificadorLargoPlazo, NULL, (void *)planificador_largo_plazo,NULL);
     pthread_create(&hiloPlanificadorCortoPlazo, NULL, (void *)planificador_corto_plazo, NULL);
     pthread_detach(hiloPlanificadorLargoPlazo);
     pthread_detach(hiloPlanificadorCortoPlazo);

@@ -20,15 +20,15 @@ void *atender_cliente(void *datosSinTipo)
 		{
 		case MENSAJE:
 			recibir_mensaje(fd_conexion, servidor);
-			char* mensaje = "Hola desdeservidor";
+			char* mensaje = "Hola desde Memoria";
 			enviar_mensaje(mensaje,fd_conexion);									
 			break;
 		case PROCESO:
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
-			log_info(logger, "Recibi un proceso de fd=%d", fd_conexion);
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
 			enviar_mensaje(guardar_proceso(info_proceso,pathInstrucciones), fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
+			log_info(logger, "PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
 
 			free(info_proceso->nombre_archivo);
 			free(info_proceso);
@@ -65,12 +65,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	//Busco la instruccion en la lista de instrucciones
 	char* instruccion = list_get(instrucciones, pc);
 	
-	/* El tp no especifica como tratar este caso
-	if(instruccion == NULL){
-		log_error(logger, "No se encontro la instruccion para el PID %d y PC %d", pid, pc);
-		return "ERROR";
-	}
-	*/
+	log_info(logger, "PID: %d - Obtener instrucción: %d - Instrucción: %s",pid,pc,instruccion);
 
 	return instruccion;
 }
@@ -81,51 +76,6 @@ void iterator(char *value)
 	log_info(logger, "%s", value);
 }
 */
-t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente) 
-{											
-	/****************************************************************************************************************************
-	Aca, en un principio, memoria va a recibir datos para crear un proceso, por eso se llama recibir_nuevo_proceso
-	Solo espera su PID, nombre del archivo pseudocodigo y tamanio del archivo, pero para recibir el nombre, debo tener antes su tamanio...
-	... entonces agrego esa variable de tipo "int" al TAD "t_info_nuevo_proceso". 
-	
-	Previamente en el while se recibió el cod_op, por lo que ya se que es un proceso
-	Conclusion: X ahora pido TAMANIO DE BUFFER, luego PID, tamanio de nombre del archivo, luego nombre del archivo y luego el tamanio del archivo
-	*****************************************************************************************************************************/
-	t_info_nuevo_proceso* info_proceso = malloc(sizeof(t_info_nuevo_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
-	uint32_t size;
-	void *buffer = recibir_buffer(&size, socket_cliente); //recibo el tamaño en size y el buffer en buffer
-
-	//des_serializo el buffer que contiene el nuevo proceso
-	uint32_t desplazamiento = 0;
-	desplazamiento = des_serializar_buffer_nuevo_proceso(buffer, size, info_proceso);
-	
-	if(desplazamiento != size){
-		log_error(logger, "Error al recibir el proceso, tamanios no coinciden");
-		free(buffer);
-		free(info_proceso->nombre_archivo);
-		free(info_proceso);
-		return NULL;
-	}
-
-	free(buffer);
-	return info_proceso;
-}
-
-uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso)
-{
-	int desplazamiento = 0;
-	memcpy(&(info_proceso->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
-	desplazamiento += sizeof(uint32_t);
-	memcpy(&(info_proceso->tamanio_nombre_archivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del nombre del archivo
-	desplazamiento += sizeof(uint32_t);
-	info_proceso->nombre_archivo = malloc(info_proceso->tamanio_nombre_archivo); //DEBO LIBERAR DESPUES <-------------------
-	memcpy(info_proceso->nombre_archivo, buffer + desplazamiento, info_proceso->tamanio_nombre_archivo); //recibo el nombre del archivo
-	desplazamiento += info_proceso->tamanio_nombre_archivo;
-	memcpy(&(info_proceso->tamanio_bytes_archivo), buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio del archivo
-	desplazamiento += sizeof(uint32_t);
-
-	return desplazamiento; //devuelvo el desplazamiento para saber si se recibio todo el buffer (comparando con el size)
-}
 
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones){
     //Para guardar un proceso, guardo el pid y las instrucciones en el diccionario dicc_pids_con_instrucciones inicializado en memoria

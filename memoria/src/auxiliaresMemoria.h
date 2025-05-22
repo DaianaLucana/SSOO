@@ -16,11 +16,11 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc);
 void imprimir_diccionario_instrucciones(t_dictionary*);
 
 //RECIBIR COSAS
-t_info_nuevo_proceso* recibir_nuevo_proceso(int socket_cliente);
+
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
 
 //DES_SERIALIZAR COSAS
-uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso);
+//uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso);
 uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size, t_peticion_instruccion* info_peticion_instruccion);
 
 extern t_dictionary* dicc_pids_con_instrucciones; //su key es el pid y el valor es un puntero a la estructura pid_instrucciones_t
