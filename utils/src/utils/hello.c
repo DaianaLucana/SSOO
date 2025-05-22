@@ -109,7 +109,7 @@ void recibir_mensaje(int socket_cliente, char *nombreServidor)
 {
 	uint32_t size;
 	char *buffer = recibir_buffer(&size, socket_cliente);
-	log_info(logger, "Se conecto %s al servidor %s - FD del socket: %d", buffer,nombreServidor,socket_cliente);
+	log_info(logger, "## %s Conectado a %s - FD del socket: %d", buffer,nombreServidor,socket_cliente);
 	free(buffer);
 }
 

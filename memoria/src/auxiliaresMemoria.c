@@ -10,7 +10,7 @@ void *atender_cliente(void *datosSinTipo)
 	
 	free(datos->fd_conexion_ptr);
 	free(datos); // Liberamos memoria reservada
-
+	char* respuesta_operacion = NULL; // Para mensajes como "OK", "ERROR"
 
 	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
 	{
@@ -27,18 +27,37 @@ void *atender_cliente(void *datosSinTipo)
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
-			enviar_mensaje(guardar_proceso(info_proceso,pathInstrucciones), fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
-			log_info(logger, "PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
+			respuesta_operacion = guardar_proceso(info_proceso,pathInstrucciones);
+			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
+			
+			if (strcmp(respuesta_operacion, "OK") == 0)
+			log_info(logger, "## PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
 
 			free(info_proceso->nombre_archivo);
 			free(info_proceso);
+			break;
+		case DESTRUCCION_PROCESO:
+			uint32_t size;
+			char* pid = recibir_buffer(&size, fd_conexion); //Recibo el pid como string
+			//Destruyo el proceso y devuelvo "OK" o "ERROR"
+			respuesta_operacion = destruirProceso(pid);
+			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
+
+			if (strcmp(respuesta_operacion, "OK") == 0)
+				log_info(logger, "## PID: %s - Proceso Destruido", pid); //Despues se le agregaran las metricas
+			
+			free(pid); //libero el pid que recibi como string
 			break;
         case PETICION_INSTRUCCION:
             t_peticion_instruccion* info_instruccion = recibir_peticion_instruccion(fd_conexion); //recibo PID y PC del CPU
 			
 			//buscar_instruccion busca la instruccion en el diccionario y la devuelve como char*
-            enviar_mensaje(buscar_instruccion(info_instruccion->pid, info_instruccion->pc), fd_conexion);
-            
+			char* instr_a_enviar = buscar_instruccion(info_instruccion->pid, info_instruccion->pc); //busco la instruccion en el diccionario 
+			
+            enviar_mensaje(instr_a_enviar, fd_conexion);
+
+            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
+
 			free(info_instruccion);
             break;
 		case -1:
@@ -54,35 +73,47 @@ void *atender_cliente(void *datosSinTipo)
 	return NULL;
 }
 
+char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
+
+    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+
+    if (!dictionary_has_key(dicc_pids_con_instrucciones, pid)) {
+        pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+        log_warning(logger, "destruirProceso: PID '%s' no encontrado en diccionario.", pid);
+        return "ERROR_PROCESO_NO_EXISTE";
+    }
+
+    // dictionary_remove devuelve el VALOR (t_list*).
+    // Esa clave (pid) -> será liberada por destruir_diccionario_instrucciones() al final. IMPORTANTE
+	// Se liberará cuando se llame a destruir_diccionario_instrucciones() que itera
+    // y llama a liberar_instrucciones(char* key_interna_del_dic, t_list* value).
+    t_list* lista_instrucciones_a_liberar = dictionary_remove(dicc_pids_con_instrucciones, pid);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+
+    list_destroy_and_destroy_elements(lista_instrucciones_a_liberar, free);
+
+    return "OK";
+}
+
 char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	//Convierto el pid a string para usarlo como key en el diccionario
-	char key_pid[10]; //como maximo el pid, en formato string, tiene 10 digitos
+	char key_pid[11]; //como maximo el pid, en formato string, tiene 11 digitos
 	sprintf(key_pid, "%d", pid); //paso el pid a string
 
 	//Busco el pid en el diccionario
+	pthread_mutex_lock(&mutex_diccionario_instrucciones);
 	t_list* instrucciones = dictionary_get(dicc_pids_con_instrucciones, key_pid);
+	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
-	//Busco la instruccion en la lista de instrucciones
-	char* instruccion = list_get(instrucciones, pc);
-	
-	log_info(logger, "PID: %d - Obtener instrucción: %d - Instrucción: %s",pid,pc,instruccion);
-
-	return instruccion;
+	return list_get(instrucciones, pc); //retorna la instruccion en el indice indicado por pc
 }
-
-/* ???
-void iterator(char *value)
-{
-	log_info(logger, "%s", value);
-}
-*/
 
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones){
     //Para guardar un proceso, guardo el pid y las instrucciones en el diccionario dicc_pids_con_instrucciones inicializado en memoria
-	//{pid,listaInstrucciones}{pid,listaInstrucciones}{pid,listaInstrucciones}{pid,listaInstrucciones}
+	//{pid,[instruccion]}{pid,[instruccion]}{pid,[instruccion]}{pid,[instruccion]}
 
     //Convierto el pid a string para usarlo como key en el diccionario
-    char key_pid[10]; //como maximo el pid, en formato string, tiene 10 digitos
+    char key_pid[11]; //como maximo el pid, en formato string, tiene 11 digitos
     sprintf(key_pid, "%d", info_proceso->pid); //paso el pid a string
 
     //Genero el path para obtener instrucciones
@@ -117,7 +148,9 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     */
 
     //Agrego el pid y la lista de instrucciones al diccionario
+	pthread_mutex_lock(&mutex_diccionario_instrucciones);
     dictionary_put(dicc_pids_con_instrucciones, strdup(key_pid), instrucciones);
+	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
     //strdup transforma char[] a char*. DEBO LIBERAR MEMORIA DESPUES <-----------------------------------------
 
 	//Para chequear que anda
@@ -141,7 +174,9 @@ void imprimir_diccionario_instrucciones(t_dictionary* diccionario) {
 		}
 	}
 
-	dictionary_iterator(diccionario, _mostrar_elemento);
+	pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    dictionary_iterator(diccionario, _mostrar_elemento);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 }	
 
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente){
