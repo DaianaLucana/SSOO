@@ -5,6 +5,7 @@
 
 #define MAX_SIZE_CADENA 30
 
+// Estas estructuras contienen la tabla de instrucciones para usarse con bsearch
 typedef struct {
     char* cadena;
     t_instruccion operacion;
@@ -22,7 +23,7 @@ const t_tabla_instruccion tabla[] = {
     {"EXIT", INST_EXIT}
 };
 
-
+// Esta funcion compara la cadena con el contenido de la tabla
 int comparar_instrucciones(const void* a, const void* b) {
     const char* clave = (const char*)a; //Clave
     const t_tabla_instruccion* instruccion = (const t_tabla_instruccion*)b; //Valor
@@ -55,6 +56,7 @@ int obtener_entero(char* instruccion, char* inicio, int* index) {
 }
 
 
+// Funcion principal para decode, que deriva en execute segun la instruccion recibida
 void decode_execute(char* instruccion) { 
     t_instruccion operacion;
     char* cadena;
@@ -79,7 +81,7 @@ void decode_execute(char* instruccion) {
 
         case INST_WRITE: // WRITE <direccion[int]> <datos[string]>
             int direccion = 0;
-            char* datos   = malloc(size_cadena);
+            char* datos;
 
             inicio = instruccion + i; // se salta el espacio y se guarda la referencia del inicio de la cadena
             direccion = obtener_entero(instruccion, inicio, &i);

@@ -37,7 +37,7 @@ char* fetch(int fd_conexion, uint32_t pid, uint32_t pc) {
     char* instruccion = recibir_buffer(&cadenaSize, fd_conexion);
     
     // log_info(logger, "Instruccion recibida: %s", instruccion);
-    // Si la instruccion es NULL, significa que no hay mas instrucciones
+    // Si la instruccion es NULL,S significa que no hay mas instrucciones
 
 	return instruccion;
 }

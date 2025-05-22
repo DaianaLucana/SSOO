@@ -23,10 +23,4 @@ char* fetch(int fd_conexion, uint32_t pid, uint32_t pc);
 
 void decode_execute(char* instruccion);
 
-
-
-
-
-
-
 #endif
