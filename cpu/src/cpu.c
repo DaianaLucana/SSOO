@@ -82,9 +82,9 @@ int main(int argc, char* argv[]) {
     /* Handshake inicial -> Enviar primero id */
 
     // al servidor Kernel
-    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_dispatch,CPU);
+    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_dispatch, CPU);
 
-    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_interrupt,CPU);
+    enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_interrupt, CPU);
 
     // al servidor Swap
     enviar_mensaje(id_cpu,fd_conexion_swap);

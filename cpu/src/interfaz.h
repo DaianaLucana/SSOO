@@ -5,7 +5,6 @@
 #include <stdbool.h>
 
 typedef enum {
-    SIGUIENTE_INSTRUCCION,
     INST_NOOP,
     INST_WRITE,
     INST_READ,
