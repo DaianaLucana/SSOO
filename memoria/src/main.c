@@ -3,6 +3,7 @@
 #include <liberarRecursosMemoria.h>
 
 t_dictionary* dicc_pids_con_instrucciones; //para que pueda ser usada por distintos modulos, la declaro globalmente
+pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
 
 int main(int argc, char* argv[]){
     saludar("memoria");
@@ -10,6 +11,9 @@ int main(int argc, char* argv[]){
 	//Inicializo el diccionario para guardar los pids y las instrucciones
 	dicc_pids_con_instrucciones = dictionary_create();
 	
+	// Inicializo el mutex
+	pthread_mutex_init(&mutex_diccionario_instrucciones, NULL);
+
 	t_config* config;
 
     logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
@@ -45,8 +49,9 @@ int main(int argc, char* argv[]){
 	log_destroy(logger);
 	config_destroy(config);
 	destruir_diccionario_instrucciones();
+	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
 	return EXIT_SUCCESS;
 }
-//donde va el log "destruccion de proceso"?
+
 
 

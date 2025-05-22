@@ -454,6 +454,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			char* mensaje = "Hola desde servidor";
 			enviar_mensaje(mensaje,fd_conexion);										
 			break;
+
 		case CPU:
 		cpu_datos* cpu = recibir_cpu(fd_conexion);
 		 
@@ -478,7 +479,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				sem_post(&sem_cpu_libre); 
 			}
         } else {
-            // Ya existe, solo completamos el otro socket
+            // Ya existe, soSSlo completamos el otro socket
             if (strcmp(servidor, "DISPATCH(CPU)") == 0)
                 cpu_existente->dispatch = fd_conexion;
             else
