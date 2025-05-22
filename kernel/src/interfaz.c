@@ -1,5 +1,5 @@
 #include <interfaz.h>
-#include "syscalls.h"
+
 
 
 const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT","SUSP.READY","SUSP.BLOCKED" };

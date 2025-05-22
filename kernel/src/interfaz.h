@@ -3,7 +3,7 @@
 
 
 #include <utils/hello.h>
-#include <syscall.h>
+#include "syscalls.h"
 
 extern const char* ESTADOS_PROCESO[];
 extern const int CANT_ESTADOS;
