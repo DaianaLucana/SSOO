@@ -1,4 +1,5 @@
 #include <interfaz.h>
+#include "syscalls.h"
 
 
 const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT","SUSP.READY","SUSP.BLOCKED" };
@@ -510,7 +511,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
             //recibidos datos para realizar init_proc
             t_info_nuevo_proceso* proceso = recibir_nuevo_proceso(fd_conexion);
             log_info(logger,"## %d-Solicito syscall: INIT_PROC",proceso->pid);
-            syscall_init_proc(proceso->nombre_archivo,proceso->tamanio_bytes_archivo);
+            syscall_init_proc((proceso->nombre_archivo),(proceso->tamanio_bytes_archivo));
 			//el sem_post esta en init_proc
             enviar_mensaje("OK", fd_conexion);
 			//falta la parte del cpu que reciba el ok y siga ejecutando el mismo proceso
