@@ -164,6 +164,7 @@ uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info
 //////////////////////// INICIO SECCION ENVIAR ////////////
 void enviar_mensaje(char* mensaje, int socket_cliente);
 void enviar_paquete(t_paquete* paquete, int socket_cliente);
+void enviar_paquete_proceso_memoria(int conexion, uint32_t pid, char* nombreArchivo, uint32_t tamanio_bytes);
 //////////////////////// FIN SECCION INICIAR //////////////
 
 //////////////////////// INICIO SECCION CREAR /////////////////////////////////

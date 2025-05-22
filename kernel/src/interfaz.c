@@ -237,37 +237,6 @@ void planificador_largo_plazo_fifo(char* puerto_memoria,char* ip_memoria){
    }
 }
 
-
-void enviar_paquete_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes)
-{
-	t_paquete *paquete = malloc(sizeof(t_paquete));
-
-    uint32_t largo_nombre = strlen(nombreArchivo) + 1;
-
-	paquete->codigo_operacion = PROCESO;
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t)*3 + largo_nombre;  
-	
-//   op_code | size bufer | pid | strlen nombre_archivo | nombre_archivo | tamanio_bytes
-
-    paquete->buffer->stream = malloc(paquete->buffer->size);
-
-    int offset = 0;
-    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    memcpy(paquete->buffer->stream + offset, &largo_nombre, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    memcpy(paquete->buffer->stream + offset, nombreArchivo, largo_nombre);
-    offset += largo_nombre;
-
-    memcpy(paquete->buffer->stream + offset, &tamanio_bytes, sizeof(uint32_t));
-
-	enviar_paquete(paquete, conexion);
-	eliminar_paquete(paquete);
-}
-
 void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc){
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 

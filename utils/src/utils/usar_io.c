@@ -3,7 +3,7 @@
 
 //lo va a usar kernel e io
 t_buffer* usar_io_serializar(t_usar_io* usar_io){
-    t_buffer *buffer = crear_buffer_segun(sizeof(int) * 2 );
+    t_buffer *buffer = crear_buffer_segun(sizeof(uint32_t) * 2 );
     int offset = 0;
     void* inicio = buffer->stream;
     //aniadimos al buffer los datos de usar_io
@@ -49,7 +49,7 @@ void liberar_usar_io(t_usar_io* datos){
 
 //**SERIALIZAR**
 //crea un bufer listo para llenar segun un tipo de dato
-t_buffer* crear_buffer_segun(int tamanio_a_enviar)
+t_buffer* crear_buffer_segun(uint32_t tamanio_a_enviar)
 {
     t_buffer* buffer = malloc(sizeof(t_buffer));
 
@@ -72,17 +72,17 @@ void aniadir_int_a_buffer(t_buffer* buffer,uint32_t dato,int*valor){
 //empaquetar lo que hace es meter en a_enviar  el header con el payload
 //el header es el codigo_op y el payload es todo el contenido del buffer 
 //al final lo envia
-void empaquetar_y_enviar(int codigo_op,t_buffer* buffer,int un_socket){
+void empaquetar_y_enviar(uint32_t codigo_op,t_buffer* buffer,int un_socket){
     t_paquete* paquete = malloc(sizeof(t_paquete));
 
     paquete->codigo_operacion = codigo_op; // Podemos usar una constante por operación
     paquete->buffer = buffer; // Nuestro buffer de antes.
 
-    void* a_enviar = malloc(buffer->size + sizeof(int)*2);
+    void* a_enviar = malloc(buffer->size + sizeof(uint32_t)*2);
     int offset = 0;
 
-    memcpy(a_enviar + offset, &(paquete->codigo_operacion), sizeof(int));
-    offset += sizeof(int);
+    memcpy(a_enviar + offset, &(paquete->codigo_operacion), sizeof(uint32_t));
+    offset += sizeof(uint32_t);
     memcpy(a_enviar + offset, &(paquete->buffer->size), sizeof(uint32_t));
     offset += sizeof(uint32_t);
     memcpy(a_enviar + offset, paquete->buffer->stream, paquete->buffer->size);
