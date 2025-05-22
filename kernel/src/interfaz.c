@@ -465,8 +465,11 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		break;
 		case EXIT:
 		//signal cpu liberada
+		sem_post(&sem_cpu_libre);
 		//recibo de cpu el pid y motivo(COD OP) 
-		//debo enviarle a memoria el pid de que finalizo supongo que para "libere ese espacio"
+
+		//debo enviarle a memoria el pid del que finalizo supongo que para "libere ese espacio"
+		
 		//debo recibir de memoria la confirmacion(de que ya libero lo que tenia de este proceso)	 
 		//tengo que buscar el pcb con el pid en EXEC 
 		//exit(pcb_a_finalizar);
@@ -480,6 +483,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		case INIT_PROC:
             //recibidos datos para realizar init_proc
             t_info_nuevo_proceso* proceso = recibir_nuevo_proceso(fd_conexion);
+			//el pid recibido es el del proceso padre
             log_info(logger,"## %d-Solicito syscall: INIT_PROC",proceso->pid);
             syscall_init_proc((proceso->nombre_archivo),(proceso->tamanio_bytes_archivo));
 			//el sem_post esta en init_proc
