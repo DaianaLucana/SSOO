@@ -11,7 +11,7 @@ extern t_queue * colaNew;
 extern t_queue * colaReady;
 extern t_queue * colaExec;
 extern t_queue * colaBlocked;
-extern t_queue * colaSuspReady;
+extern t_list * listaSuspReady;
 extern uint32_t pid;
 extern pthread_mutex_t MUTEX_COLA_READY;
 extern pthread_mutex_t MUTEX_COLA_NEW;
@@ -41,7 +41,6 @@ typedef struct {
 } procesos_espera_entrada_salida;
 
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
-
 
 
 pcb* crear_pcb(uint32_t ,char*,uint32_t);

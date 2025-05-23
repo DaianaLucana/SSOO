@@ -59,10 +59,17 @@ t_buffer* crear_buffer_segun(uint32_t tamanio_a_enviar)
     return buffer;
 
 }
+
 void aniadir_int_a_buffer(t_buffer* buffer,uint32_t dato,int*valor){
 
     memcpy(buffer->stream + *valor, &dato, sizeof(uint32_t));
     *valor += sizeof(uint32_t);
+}
+
+void aniadir_string_a_buffer(t_buffer* buffer,uint32_t longitud_s,char*string,int*valor){
+    memcpy(buffer->stream + *valor, &longitud_s, sizeof(uint32_t));
+    *valor += sizeof(uint32_t);
+    memcpy(buffer->stream + *valor,string, longitud_s);
 }
 
 
