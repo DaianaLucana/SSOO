@@ -5,6 +5,9 @@
 t_dictionary* dicc_pids_con_instrucciones; //para que pueda ser usada por distintos modulos, la declaro globalmente
 pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
 
+//EL VALUE DEL DICCIONARIO VA A TENER QUE SER UN TAD CON LA LISTA Y EL PID (QUE ES EL PID).
+//Por ende termina siendo al pedo tener un diccionario me parece
+
 int main(int argc, char* argv[]){
     saludar("memoria");
 

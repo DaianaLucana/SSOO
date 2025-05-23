@@ -136,7 +136,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     size_t len = 0; //tamanio buffer al q apunte linea
     while (getline(&linea, &len, archivo) != -1) { //getline lee linea (en la var linea) hasta el \n o devuelve -1(EOF).
         linea[strcspn(linea, "\n")] = 0; //eliminamos el \n al final de la linea (si existe)
-        list_add(instrucciones, strdup(linea)); //agregamos la linea a la lista de instrucciones
+        list_add(instrucciones, strdup(linea)); //strdup es necesario para guardar la cadena en espacio dinamico
     }
     free(linea);
     fclose(archivo);
@@ -154,7 +154,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     //strdup transforma char[] a char*. DEBO LIBERAR MEMORIA DESPUES <-----------------------------------------
 
 	//Para chequear que anda
-	//imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
+	imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
 
     free(path_completo);
     log_info(logger, "Se guardaron las instrucciones del proceso %d en el diccionario", info_proceso->pid);
