@@ -19,7 +19,7 @@ int main(int argc, char *argv[])
     colaNew = queue_create();
     colaReady = queue_create();
     colaBlocked = queue_create();
-    colaSuspReady = queue_create();
+    listaSuspReady = list_create();
 
     lista_dispositivos_io = list_create();
     lista_cpus = list_create();

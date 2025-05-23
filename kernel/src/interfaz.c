@@ -6,9 +6,9 @@ const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT","SUS
 const int CANT_ESTADOS = 5;
 t_queue * colaNew ;
 t_queue * colaReady;
-t_list* listaExec ;
+t_list * listaExec ;
 t_queue * colaBlocked;
-t_queue * colaSuspReady;
+t_list * listaSuspReady;
 uint32_t pid = 1;
 datos_para_planificador *datos_planificador; 
 pthread_mutex_t MUTEX_COLA_READY;
@@ -466,13 +466,12 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		case EXIT:
 		//signal cpu liberada
 		sem_post(&sem_cpu_libre);
+		//debo cambiarle el estado a cpu
 		//recibo de cpu el pid y motivo(COD OP) 
-
-		//debo enviarle a memoria el pid del que finalizo supongo que para "libere ese espacio"
+		uint32_t pid_a_finalizar;
+		log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
+		syscall_exit(pid_a_finalizar);
 		
-		//debo recibir de memoria la confirmacion(de que ya libero lo que tenia de este proceso)	 
-		//tengo que buscar el pcb con el pid en EXEC 
-		//exit(pcb_a_finalizar);
 		break;
 		case IO:
 			dispositivo_tiempo* dt = recibir_tiempo_dispositivo(fd_conexion);
@@ -487,7 +486,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
             log_info(logger,"## %d-Solicito syscall: INIT_PROC",proceso->pid);
             syscall_init_proc((proceso->nombre_archivo),(proceso->tamanio_bytes_archivo));
 			//el sem_post esta en init_proc
-            enviar_mensaje("OK", fd_conexion);
+            enviar_mensaje("OK", fd_conexion);//tengo que cambiarlo ya que el codigo de operacion seria MENSAJE 
 			//falta la parte del cpu que reciba el ok y siga ejecutando el mismo proceso
 		break;
 		case -1:

@@ -5,25 +5,35 @@ void syscall_init_proc(char*archivo, uint32_t tamanio_archivo){
     
     push_cola_new(crear_pcb(pid_nuevo,archivo,tamanio_archivo));
     sem_post(&sem_nuevo_proceso);
-    //avisamos a CPU que terminamos asi ejecuta la sig instruccion en donde llamemos init_proc 
-    //ya sea en atender cliente cpu o algo asi ya que aca no tenemos la conexion
+    
 }
-void syscall_exit(pcb* pcb_a_finalizar){
+
+//libera el pcb del proceso con el pid recibido 
+void syscall_exit(uint32_t pid){
     
     //cuando cpu lee la syscalls EXIT lo manda aca o cuando hay desconexion io o memoria da error en DUMP
-    //hago el log de metricas de estado o deberia hacerlo despues de liberarlo pero perderia el pcb?
-    log_info(logger, "## (%d)- Finaliza el proceso",pcb_a_finalizar->pid);
-    mostrar_metricas_finales(pcb_a_finalizar);
-    //libero pcb del proceso recibido
-    liberar_pcb(pcb_a_finalizar);
-    if(	!queue_is_empty (colaSuspReady)){
-        //trato de que uno o mas  procesos puedan pasar de SUSP/READY A READY
-    }else{
+    
+    int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
+    char* pid_string = string_itoa(pid);
+    enviar_destruccion_proceso(pid_string,conexion_memoria);
+    uint32_t tamanio_buff;
+    char* respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
+
+    if(strcmp(respuesta, "OK") == 0){
+        pcb* pcb_a_finalizar = sacar_proceso_ejecutando(pid);
+     //hago el log de metricas de estado 
+        mostrar_metricas_finales(pcb_a_finalizar);
+     //libero pcb del proceso recibido
+        liberar_pcb(pcb_a_finalizar);
+
+        if(	!list_is_empty (listaSuspReady)){
+            //trato de que uno o mas  procesos puedan pasar de SUSP/READY A READY
+        }else{
         //si SUSP/READY esta vacio paso uno o mas  de NEW a READY
-        planificador_largo_plazo();
+            planificador_largo_plazo();
+        }
+    
     }
-    
-    
 
 }
 void mostrar_metricas_finales(pcb* pcb_finalizado){
@@ -64,5 +74,25 @@ void liberar_pcb(pcb* proceso_a_finalizar){
     // Finalmente, liberar el PCB
     free(proceso_a_finalizar);
 }    
-    //si kernel recibe que una syscall io o sjf con desalojo o dumpmemoria 
-    //debe mandarle la interrupcion por la conexion  interrup ?
+
+void enviar_destruccion_proceso(char* pid_string,int conexion_memoria){
+    int offset = 0;
+    
+    uint32_t longitud_pid = string_length(pid_string);
+
+    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t) + longitud_pid + 1);
+    void* inicio = buff->stream;
+
+    aniadir_string_a_buffer(buff, longitud_pid, pid_string,&offset);
+
+    buff->stream = inicio;
+
+    empaquetar_y_enviar(DESTRUCCION_PROCESO,buff,conexion_memoria);
+
+    liberar_buffer(buff);
+    
+}
+
+
+//    si kernel recibe que una syscall io o sjf con desalojo o dumpmemoria 
+//debe mandarle la interrupcion por la conexion  interrup ?
