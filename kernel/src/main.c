@@ -24,6 +24,7 @@ int main(int argc, char *argv[])
     lista_dispositivos_io = list_create();
     lista_cpus = list_create();
     lista_procesos_espera_entrada_salida = list_create();
+    listaExec = list_create();
     // Inicializar logger y config
     logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
     t_config* config = iniciar_config("./kernel.config");

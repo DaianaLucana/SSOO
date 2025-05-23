@@ -9,7 +9,7 @@ extern const char* ESTADOS_PROCESO[];
 extern const int CANT_ESTADOS;
 extern t_queue * colaNew;
 extern t_queue * colaReady;
-extern t_queue * colaExec;
+extern t_list * listaExec;
 extern t_queue * colaBlocked;
 extern t_queue * colaSuspReady;
 extern uint32_t pid;

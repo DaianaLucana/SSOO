@@ -32,11 +32,14 @@ char* fetch(int fd_conexion, uint32_t pid, uint32_t pc) {
     // Envia la solicitud a memoria a traves de un paquete -> Por cada solicitud SIEMPRE SE ENVIA PID Y PC
     enviar_solicitud_a_memoria(fd_conexion, pid, pc);
 
-
-    // Recibe respuesta de la memoria: una linea de instruccion
-    char* instruccion = recibir_buffer(&cadenaSize, fd_conexion);
-    
-    // log_info(logger, "Instruccion recibida: %s", instruccion);
+    char* instruccion;
+    int codOperacion = recibir_operacion(fd_conexion);
+    if (codOperacion == MENSAJE) {
+        // Recibe respuesta de la memoria: una linea de instruccion
+        instruccion = recibir_buffer(&cadenaSize, fd_conexion);
+    }
+     
+    log_info(logger, "Instruccion recibida: %s", instruccion);
     // Si la instruccion es NULL,S significa que no hay mas instrucciones
 
 	return instruccion;

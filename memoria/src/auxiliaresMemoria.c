@@ -135,7 +135,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     char* linea = NULL; //Para que getline asigne memoria para la linea que lee
     size_t len = 0; //tamanio buffer al q apunte linea
     while (getline(&linea, &len, archivo) != -1) { //getline lee linea (en la var linea) hasta el \n o devuelve -1(EOF).
-        linea[strcspn(linea, "\n")] = 0; //eliminamos el \n al final de la linea (si existe)
+        linea[strcspn(linea, "\n")] = '\0'; //eliminamos el \n al final de la linea (si existe)
         list_add(instrucciones, strdup(linea)); //strdup es necesario para guardar la cadena en espacio dinamico
     }
     free(linea);
