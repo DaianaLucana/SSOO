@@ -1,3 +1,40 @@
+#include "ejecucion.h"
+
+void ejecutar_write(uint32_t direccion, char* datos) {
+    
+    log_info(logger, "Ejecutando WRITE en dirección: %d con datos: %s", direccion, datos);
+}
+
+void ejecutar_read(uint32_t direccion, uint32_t tamanio) {
+    
+    log_info(logger, "Ejecutando READ en dirección: %d con tamaño: %d", direccion, tamanio);
+}
+
+void ejecutar_goto(uint32_t valor) {
+    
+    log_info(logger, "Ejecutando GOTO a valor: %d", valor);
+}
+
+void ejecutar_io(char* dispositivo, uint32_t tiempo) {
+    
+    log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
+}
+
+void ejecutar_init_proc(char* archivo, uint32_t tamanio) {
+    
+    log_info(logger, "Ejecutando INIT_PROC con archivo: %s y tamaño: %d", archivo, tamanio);
+}
+
+void ejecutar_dump_memory(){
+    
+    log_info(logger, "Ejecutando DUMP_MEMORY");
+}
+
+void ejecutar_exit() {
+    
+    log_info(logger, "Ejecutando EXIT");
+}
+
 /* para IO */
 
 // Estructura a utilizar -> enviar_paquete_proceso_memoria o empaquetar_y_enviar
