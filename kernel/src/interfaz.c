@@ -569,7 +569,6 @@ cpu_datos* buscar_cpu_por_id(char* id_cpu) {
 }
 
 
-
 uint32_t obtener_pid() {
     pthread_mutex_lock(&MUTEX_PID);
     uint32_t nuevo_pid = pid++;
