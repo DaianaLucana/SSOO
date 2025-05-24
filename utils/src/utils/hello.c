@@ -89,8 +89,8 @@ void *recibir_buffer(uint32_t *size, int socket_cliente)
 {
 	void *buffer;
 
-	recv(socket_cliente, size, sizeof(uint32_t), MSG_WAITALL); // recv en este caso es bloqueante por waitall, xq espera a que llegue por socket la cant de bytes del 3er param
-	//y como sabe que lo que viene el size, justamente en size pone el valor del tamaño del buffer, y en buffer el buffer entero
+	recv(socket_cliente, size, sizeof(uint32_t), MSG_WAITALL); 
+	//recv devuelve nro de bytes recibidos, y en el seg param recibe los bytes indicados en el 3er parametro
 	buffer = malloc(*size);
 	recv(socket_cliente, buffer, *size, MSG_WAITALL);
 

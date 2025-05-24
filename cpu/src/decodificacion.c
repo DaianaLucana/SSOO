@@ -36,13 +36,13 @@ char* obtener_cadena(char* instruccion, char* inicio, int* index) {
 
     printf("instruccion: %s\n", instruccion);
 
-    while(isalpha(instruccion[*index]) || instruccion[*index] == "_") {
+    while(isalpha(instruccion[*index]) || instruccion[*index] == '_') {
         (*index)++;
     }
     // [WRITE 300 hola]
 
     strncpy(cadena, inicio, (*index)); // strncpy copia en cadena desde inicio hasta tam_cadena
-    cadena[*index] = "\0"; 
+    cadena[*index] = '\0'; 
 
     return cadena;
 }
@@ -65,15 +65,15 @@ int obtener_entero(char* instruccion, char* inicio, int* index) {
 void decode_execute(char* instruccion) { 
 
     // Lee la cadena MIENTRAS sean digitos y la guarda en cadena
-    int i = 0;
-    char* inicio = instruccion;
+    // int i = 0;
+    // char* inicio = instruccion;
     // char* cadena = obtener_cadena(instruccion, inicio, &i);
     // i++;
 
     // log_info(logger, "Instruccion: %s", cadena);
     // t_tabla_instruccion* instruccionEncontrada = bsearch(cadena, tabla, sizeof(tabla)/sizeof(t_tabla_instruccion), sizeof(t_tabla_instruccion), comparar_instrucciones);
 
-    // Bsearch devuelve NULL si no encuentra la instruccion, pero como no habra errores lexicos ni sintacticos no se verifica
+    // //Bsearch devuelve NULL si no encuentra la instruccion, pero como no habra errores lexicos ni sintacticos no se verifica
     // t_instruccion operacion = instruccionEncontrada->operacion;
 
     // // Dada la operacion obtenida

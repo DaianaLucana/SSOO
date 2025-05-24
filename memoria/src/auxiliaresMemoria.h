@@ -15,6 +15,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
 char* buscar_instruccion(uint32_t pid, uint32_t pc);
 void imprimir_diccionario_instrucciones(t_dictionary*);
 char* destruirProceso(char* pid);
+void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
 
 //RECIBIR COSAS
 

@@ -132,13 +132,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     t_list* instrucciones = list_create(); //creo lista
     
     //Leo lineas
-    char* linea = NULL; //Para que getline asigne memoria para la linea que lee
-    size_t len = 0; //tamanio buffer al q apunte linea
-    while (getline(&linea, &len, archivo) != -1) { //getline lee linea (en la var linea) hasta el \n o devuelve -1(EOF).
-        linea[strcspn(linea, "\n")] = 0; //eliminamos el \n al final de la linea (si existe)
-        list_add(instrucciones, strdup(linea)); //agregamos la linea a la lista de instrucciones
-    }
-    free(linea);
+	leer_lineas_archivo(archivo, instrucciones); //lee el archivo y guarda las lineas en la lista de instrucciones
     fclose(archivo);
     
     /* Si en algun momento se necesita el tamanio de bytes del archivo, tal vez necesite hacer esto y guardar esto como valor en el diccionario
@@ -149,17 +143,34 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
 
     //Agrego el pid y la lista de instrucciones al diccionario
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
-    dictionary_put(dicc_pids_con_instrucciones, strdup(key_pid), instrucciones);
+    dictionary_put(dicc_pids_con_instrucciones, key_pid, instrucciones);
 	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
     //strdup transforma char[] a char*. DEBO LIBERAR MEMORIA DESPUES <-----------------------------------------
 
-	//Para chequear que anda
-	//imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
+	/*//Para chequear que anda la destruccion de un proceso, agrego un segundo proceso
+	t_list* instrucciones2 = list_create();
+	instrucciones2 = list_duplicate(instrucciones);
+	dictionary_put(dicc_pids_con_instrucciones, "2", instrucciones2);
+	imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
+	destruirProceso("1");
+	*/
+	imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
 
     free(path_completo);
     log_info(logger, "Se guardaron las instrucciones del proceso %d en el diccionario", info_proceso->pid);
 
     return "OK";
+}
+
+void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {
+	char* linea = NULL; //Para que getline asigne memoria para la linea que lee
+    size_t len = 0; //tamanio buffer al q apunte linea
+
+    while (getline(&linea, &len, archivo) != -1) { //getline lee linea (en la var linea) hasta el \n o devuelve -1(EOF).
+        linea[strcspn(linea, "\n")] = '\0'; //eliminamos el \n al final de la linea (si existe)
+        list_add(instrucciones, strdup(linea)); //strdup es necesario para guardar la cadena en espacio dinamico
+    }
+    free(linea);
 }
 
 void imprimir_diccionario_instrucciones(t_dictionary* diccionario) {
