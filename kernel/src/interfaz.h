@@ -2,8 +2,9 @@
 #define INTERFAZ_H_
 
 
-#include <utils/hello.h>
+#include "utils/hello.h"
 #include "syscalls.h"
+
 
 extern const char* ESTADOS_PROCESO[];
 extern const int CANT_ESTADOS;
@@ -82,6 +83,10 @@ void *atender_cliente_kernel(void *datosSinTipo);
 void atenderConexion_io(void* datosServidorSinTipo);
 
 void atenderConexion_de_cpu(void* datosServidorSinTipo);
+
+void cambiar_estado_cpu(int conexion,char nuevo_estado);
+
+cpu_datos* buscar_cpu_por_conexion(int conexion);
 
 void agregar_io(dispositivo_io* );
 
