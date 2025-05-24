@@ -16,9 +16,9 @@ void syscall_exit(uint32_t pid){
     int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
     char* pid_string = string_itoa(pid);
     enviar_destruccion_proceso(pid_string,conexion_memoria);
-    int codigo_operacion = recibir_operacion(conexion_memoria);
+    uint32_t codigo_operacion = recibir_operacion(conexion_memoria);
     char* respuesta;
-    if(codigo_operacion = MENSAJE){
+    if(codigo_operacion == MENSAJE){
          uint32_t tamanio_buff;
          respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
     }
