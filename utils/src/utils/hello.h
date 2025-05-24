@@ -111,8 +111,6 @@ typedef struct{
 	uint32_t proceso_actual;
 }dispositivo_io;
 
-
-
 // typedef struct{
 // 	char* dispositivo;
 // 	lista_ pcb_proceso;

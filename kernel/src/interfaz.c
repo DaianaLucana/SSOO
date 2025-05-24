@@ -1,6 +1,4 @@
-#include <interfaz.h>
-
-
+#include "interfaz.h"
 
 const char* ESTADOS_PROCESO[] = { "NEW", "READY", "EXEC", "BLOCKED", "EXIT","SUSP.READY","SUSP.BLOCKED" };
 const int CANT_ESTADOS = 5;
@@ -467,8 +465,10 @@ void *atender_cliente_cpu(void *datosSinTipo)
 		//signal cpu liberada
 		sem_post(&sem_cpu_libre);
 		//debo cambiarle el estado a cpu
-		//recibo de cpu el pid y motivo(COD OP) 
-		uint32_t pid_a_finalizar;
+		cambiar_estado_cpu(fd_conexion,'L');
+		//recibo de cpu el pid 
+		uint32_t size_pid; 
+		uint32_t pid_a_finalizar = *(uint32_t*)recibir_buffer(&size_pid,fd_conexion);
 		log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
 		syscall_exit(pid_a_finalizar);
 		
@@ -484,7 +484,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
             t_info_nuevo_proceso* proceso = recibir_nuevo_proceso(fd_conexion);
 			//el pid recibido es el del proceso padre
             log_info(logger,"## %d-Solicito syscall: INIT_PROC",proceso->pid);
-            syscall_init_proc((proceso->nombre_archivo),(proceso->tamanio_bytes_archivo));
+            syscall_init_proc(proceso->nombre_archivo,proceso->tamanio_bytes_archivo);
 			//el sem_post esta en init_proc
             enviar_mensaje("OK", fd_conexion);//tengo que cambiarlo ya que el codigo de operacion seria MENSAJE 
 			//falta la parte del cpu que reciba el ok y siga ejecutando el mismo proceso
@@ -500,6 +500,25 @@ void *atender_cliente_cpu(void *datosSinTipo)
 	}
 
 	return NULL;
+}
+
+void cambiar_estado_cpu(int conexion,char nuevo_estado){
+	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+	cpu_datos* cpu_a_cambiar = buscar_cpu_por_conexion(conexion);
+
+	cpu_a_cambiar->estado = nuevo_estado;
+	pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+}
+
+
+cpu_datos* buscar_cpu_por_conexion(int conexion){
+	
+	bool cpu_contiene_conexion(void* ptr){
+		cpu_datos* cpu = (cpu_datos*)ptr;
+		return (cpu->dispatch == conexion );
+	}
+
+	return list_find(lista_cpus,cpu_contiene_conexion);
 }
 
 void agregar_io(dispositivo_io* d_io){
@@ -683,4 +702,5 @@ t_paquete *paquete = malloc(sizeof(t_paquete));
 	eliminar_paquete(paquete);
 
 }
+
 
