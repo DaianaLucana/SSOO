@@ -5,6 +5,8 @@
 #include <stdbool.h>
 
 typedef enum {
+    INICIO,
+    EN_ESPERA,
     INST_NOOP,
     INST_WRITE,
     INST_READ,

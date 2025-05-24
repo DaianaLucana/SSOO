@@ -94,47 +94,50 @@ int main(int argc, char* argv[]) {
         recibir_mensaje_desde_cliente(fd_conexion_swap);
     }
 
-    // Recibir pid y pc desde el kernel
-    t_peticion_instruccion* proceso = recibir_paquete_proceso_cpu(fd_conexion_dispatch);
-
-
-    /* Ciclo de instruccion */
-
-    uint32_t pid = proceso->pid; // Proceso a ejecutar
-    uint32_t pc = proceso->pc; // Contador
+    /* Ciclo de peticion de procesos */
 
     while(1) {
+        // Recibir pid y pc desde el kernel
+        t_peticion_instruccion* proceso = recibir_paquete_proceso_cpu(fd_conexion_dispatch);
 
-        // [Fetch] -> Obtener la instrucción desde memoria
-        char* instruccion = fetch(fd_conexion_swap, pid, pc);
-        if(instruccion == NULL) {
-            log_info(logger, "No se encontraron mas instrucciones para procesar");
-            break; // Corta si no obtiene mas instrucciones
-        }
+        /* Ciclo de instruccion */
 
-        // [Decode -> Execute] -> Decodificar la instrucción y ejecutarla
-        t_instruccion operacion = decode_execute(instruccion);
+        uint32_t pid = proceso->pid;        // Proceso a ejecutar
+        uint32_t pc = proceso->pc;          // Contador
+        t_instruccion operacion = INICIO;   // Setea la operacion en INICIO antes de correr el ciclo
+        
+        while(operacion != INST_EXIT) {
 
-        // [Check interrupt] -> Verificar si hay interrupciones
-        /* if(checkInterrupt(fd_conexion_interrupt)) {
-            log_info(logger, "Interrupcion recibida para el PID %d", pid);
-            break; // Corta si checkInterrupt devuelve true
-            
-            // Falta implementar la logica cuando se recibe una interrupcion
-        } */
-
-        // Verificar si la instrucción es EXIT
-        if(operacion == INST_EXIT) {
-            log_info(logger, "El proceso %d ha terminado su ejecución", pid);
-            break; // Corta si la instruccion es EXIT
-        }
-
-        // Por cada ciclo se incrementa el PC
-        pc++; 
-    }
+            // [Fetch] -> Obtener la instrucción desde memoria
+            char* instruccion = fetch(fd_conexion_swap, pid, pc);
+            if(instruccion == NULL) {
+                log_info(logger, "No se encontraron mas instrucciones para procesar");
+                break; // Corta si no obtiene mas instrucciones
+            }
     
+            // [Decode -> Execute] -> Decodificar la instrucción y ejecutarla
+            operacion = decode_execute(instruccion);
+    
+            // [Check interrupt] -> Verificar si hay interrupciones
+            /* if(checkInterrupt(fd_conexion_interrupt)) {
+                log_info(logger, "Interrupcion recibida para el PID %d", pid);
+                break; // Corta si checkInterrupt devuelve true
+                
+                // Falta implementar la logica cuando se recibe una interrupcion
+            } */
+    
+            // Por cada ciclo se incrementa el PC
+            pc++; 
+        }
+
+        // Informa que se terminaron de ejecutar todas las instrucciones asociadas al proceso
+        log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", pid);
+
+        pid = 0; // Reinicia pid y pc para la proxima iteracion
+        pc = 0;
+    }
+ 
     // Una vez ejecutadas todas las instrucciones, se envía un mensaje de finalización al kernel
-    enviar_mensaje("FINALIZACION", fd_conexion_dispatch);
     log_info(logger, "La CPU %s ha finalizado su ejecucion", id_cpu);
 
     /* Termina el programa y liberar recursos */

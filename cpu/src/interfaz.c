@@ -4,17 +4,14 @@
 t_peticion_instruccion* recibir_paquete_proceso_cpu(int fd_conexion) {
     t_peticion_instruccion* proceso = malloc(sizeof(t_peticion_instruccion)); 
     
-    uint32_t codOp = recibir_operacion(fd_conexion);
+    uint32_t codOp = EN_ESPERA;
+    
+    while(codOp != PROCESO_A_EJECUTAR) {
+        codOp = recibir_operacion(fd_conexion);
+    }
 
     uint32_t size;
     void *buffer = recibir_buffer(&size, fd_conexion);
-
-    if (codOp != PROCESO_A_EJECUTAR) {
-        log_error(logger, "Se esperaba el codigo de operacion PROCESO_A_EJECUTAR, pero se recibio %d", codOp);
-        free(buffer);
-        free(proceso);
-        return NULL;
-    }
 
     int desplazamiento = 0;
     memcpy(&(proceso->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
