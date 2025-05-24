@@ -1,4 +1,5 @@
 #include "interfaz.h"
+#include "ejecucion.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -62,7 +63,7 @@ int obtener_entero(char* instruccion, char* ptr, int* index) {
 
 
 // Funcion principal para decode, que deriva en execute segun la instruccion recibida
-void decode_execute(char* instruccion) { 
+t_instruccion decode_execute(char* instruccion) { 
 
     //Lee la cadena MIENTRAS sean digitos y la guarda en cadena
     int i = 0;
@@ -84,7 +85,7 @@ void decode_execute(char* instruccion) {
             break;
 
         case INST_WRITE: { // WRITE <direccion[int]> <datos[string]>
-            int direccion = 0;
+            uint32_t direccion = 0;
             char* datos;
 
             ptr = instruccion + i; // se salta el espacio y se guarda la referencia del ptr de la cadena
@@ -94,14 +95,13 @@ void decode_execute(char* instruccion) {
             ptr = instruccion + i;
             datos = obtener_cadena(instruccion, ptr, &i);
             
-            log_info(logger, "direccion: %d, datos: %s", direccion, datos);
-            //ejecutar_write(direccion, datos);   
+            ejecutar_write(direccion, datos);   
             break;
         }
             
         case INST_READ: { // READ <direccion[int]> <tamanio[int]>
-            int direccion = 0;
-            int tamanio   = 0;    
+            uint32_t direccion = 0;
+            uint32_t tamanio   = 0;    
 
             ptr = instruccion + i;
             direccion = obtener_entero(instruccion, ptr, &i);
@@ -110,19 +110,17 @@ void decode_execute(char* instruccion) {
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
-            log_info(logger, "direccion: %d, tamanio: %d", direccion, tamanio);
-            //ejecutar_read(direccion, tamanio);
+            ejecutar_read(direccion, tamanio);
             break;
         }
             
         case INST_GOTO: { // GOTO <valor[int]>
-            int valor = 0;
+            uint32_t valor = 0;
 
             ptr = instruccion + i;
             valor = obtener_entero(instruccion, ptr, &i);
 
-            log_info(logger, "valor: %d", valor);
-            //ejecutar_goto(valor);
+            ejecutar_goto(valor);
             break;
         }
 
@@ -137,8 +135,7 @@ void decode_execute(char* instruccion) {
             ptr = instruccion + i;
             tiempo = obtener_entero(instruccion, ptr, &i);
 
-            log_info(logger, "dispositivo: %s, tiempo: %d", dispositivo, tiempo);
-            //ejecutar_io(dispositivo, tiempo);
+            ejecutar_io(dispositivo, tiempo);
             break;
         }
             
@@ -153,19 +150,16 @@ void decode_execute(char* instruccion) {
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
-            log_info(logger, "archivo: %s, tamanio: %d", archivo, tamanio);
-            //ejecutar_init_proc(archivo, tamanio);
+            ejecutar_init_proc(archivo, tamanio);
             break;
         }
 
         case INST_DUMP_MEMORY: // NO TIENE ARGUMENTOS
-            log_info(logger, "Llego DUMP_MEMORY");
-            //ejecutar_dump_memory();
+            ejecutar_dump_memory();
             break;
 
         case INST_EXIT: // FINALIZA EL PROCESO 
-            log_info(logger, "Llego EXIT");
-            //ejecutar_exit();
+            ejecutar_exit();
             break;
 
         default:
@@ -176,4 +170,5 @@ void decode_execute(char* instruccion) {
     }
 
     // si todo se ejecuto correctamente, termina la funcion y prosigue a la siguiente etapa
+    return operacion; // se retorna la operacion para verificar si debe terminarse el ciclo
 }

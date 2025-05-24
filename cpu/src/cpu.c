@@ -113,7 +113,7 @@ int main(int argc, char* argv[]) {
         }
 
         // [Decode -> Execute] -> Decodificar la instrucción y ejecutarla
-        decode_execute(instruccion);
+        t_instruccion operacion = decode_execute(instruccion);
 
         // [Check interrupt] -> Verificar si hay interrupciones
         /* if(checkInterrupt(fd_conexion_interrupt)) {
@@ -123,16 +123,21 @@ int main(int argc, char* argv[]) {
             // Falta implementar la logica cuando se recibe una interrupcion
         } */
 
+        // Verificar si la instrucción es EXIT
+        if(operacion == INST_EXIT) {
+            log_info(logger, "El proceso %d ha terminado su ejecución", pid);
+            break; // Corta si la instruccion es EXIT
+        }
+
         // Por cada ciclo se incrementa el PC
         pc++; 
     }
     
     // Una vez ejecutadas todas las instrucciones, se envía un mensaje de finalización al kernel
-    // El mensaje puede ser un codigo de operacion 
     enviar_mensaje("FINALIZACION", fd_conexion_dispatch);
-    log_info(logger, "Finalizacion del proceso %d", pid);
+    log_info(logger, "La CPU %s ha finalizado su ejecucion", id_cpu);
 
-    /* Terminar el programa y liberar recursos */
+    /* Termina el programa y liberar recursos */
 
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
