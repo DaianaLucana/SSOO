@@ -4,14 +4,14 @@
 
 #include "utils/hello.h"
 #include "syscalls.h"
-
+#include <time.h>
 
 extern const char* ESTADOS_PROCESO[];
 extern const int CANT_ESTADOS;
 extern t_queue * colaNew;
 extern t_queue * colaReady;
 extern t_list * listaExec;
-extern t_queue * colaBlocked;
+extern t_list * listaBlocked;
 extern t_list * listaSuspReady;
 extern uint32_t pid;
 extern pthread_mutex_t MUTEX_COLA_READY;
@@ -20,13 +20,14 @@ extern pthread_mutex_t MUTEX_EXEC;
 extern pthread_mutex_t MUTEX_LISTA_CPUS;
 extern pthread_mutex_t MUTEX_PID;
 extern pthread_mutex_t MUTEX_COLA_BLOCKED;
+extern pthread_mutex_t MUTEX_COLA_PIDS_PROCESOS_ESPERA;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_ready;
 extern sem_t sem_cpu_libre; 
 extern t_list* lista_dispositivos_io;
 extern t_list* lista_cpus;
 extern t_list* lista_procesos_espera_entrada_salida;
-
+extern bool Ingresar_tiempo;
 typedef struct {
 	char* algoritmo_largo_plazo;
 	char* algoritmo_corto_plazo;
@@ -38,7 +39,8 @@ extern datos_para_planificador*datos_planificador;
 
 typedef struct {
 	char* dispositivo;
-	t_queue* pcb_proceso; //tendra los pcb que esperan a tal dispositivo
+	uint32_t tiempo;
+	t_queue* pids; //tendra los pids que esperan a tal dispositivo
 } procesos_espera_entrada_salida;
 
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
@@ -59,7 +61,7 @@ void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
 
 char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
-void incrementar_veces_en(pcb* pcb,int estado);
+void actualizar_metrica(pcb* pcb,int estado);
 void push_cola_new(pcb* pcb_proceso);
 pcb* pop_cola_new();
 
@@ -67,9 +69,13 @@ void push_cola_ready(pcb* pcb_proceso);
 
 pcb* pop_cola_ready();
 
+
 void add_cola_exec(pcb* pcb_proceso);
 
 pcb* sacar_proceso_ejecutando(uint32_t pid);
+
+pcb* sacar_proceso_de_blocked(uint32_t pid);
+
 
 void planificador_largo_plazo_fifo(char*,char*);
 
@@ -116,5 +122,23 @@ void bloqueo_proceso(uint32_t pid);
 void enviar_tiempo_sleep_io(uint32_t pid,uint32_t tiempo,int fd_conexion);
 
 void *atender_cliente_cpu(void *datosSinTipo);
+
+
+uint64_t obtenerTiempoAhora();
+
+
+void actualizar_io(int );
+
+dispositivo_io* encuentro_dispositivo_io(int );
+
+procesos_espera_entrada_salida*  encontrar_proceso_en_espera(char* );
+
+void asignar_a_un_proceso(dispositivo_io* );
+
+void push_cola_pids_procesos_espera(t_queue* pids,uint32_t pid);
+
+dispositivo_io* encontrar_io_por_fd_conexion(int fd_conexion);
+
+void proceso_blocked_a_ready(uint32_t pid);
 
 #endif

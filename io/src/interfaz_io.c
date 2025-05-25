@@ -21,7 +21,7 @@ void comenzar_uso(t_usar_io* datos){
 void finalizar_uso(t_usar_io* datos,int conexion){
     int codigo = FINALIZACION_IO;
 
-    send(conexion,&codigo,sizeof(int),0);
+    send(conexion,&codigo,sizeof(uint32_t),0);
 
     log_info(logger, "PID:%d - FIN DE IO", datos->pid);
 

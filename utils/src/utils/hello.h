@@ -77,15 +77,16 @@ typedef struct {
 typedef struct {
     char* estado;                  // Nombre del estado: "READY", "EXEC", etc.
     uint32_t cantidadDeVecesQueEstuvo; // Veces que el proceso estuvo en ese estado
-    uint32_t milisegundos;             // Tiempo total en milisegundos en ese estado
+    uint64_t milisegundos;             // Tiempo total en milisegundos en ese estado
 } metrica_estado_tiempo;
 
 typedef struct {
     uint32_t pid;               // Identificador único
     uint32_t pc;                // Program Counter
-    t_list* listaMetricas;
+    t_list* listaMetricas;	// Lista de MetricaEstadoTiempo*
 	char* nombre_archivo;
-	uint32_t tamanio_bytes; // Lista de MetricaEstadoTiempo*
+	uint32_t tamanio_bytes; 
+	uint64_t timestamp_inicio;
 } pcb;
 
 typedef struct {
