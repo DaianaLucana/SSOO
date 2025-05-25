@@ -4,6 +4,9 @@
 #include <utils/hello.h>
 #include <stdbool.h>
 
+extern uint32_t pid;
+extern uint32_t pc;
+
 typedef enum {
     INICIO,
     EN_ESPERA,
@@ -23,6 +26,6 @@ void enviar_solicitud_a_memoria(int conexion,uint32_t pid,uint32_t pc);
 
 char* fetch(int fd_conexion, uint32_t pid, uint32_t pc);
 
-t_instruccion decode_execute(char* instruccion);
+t_instruccion decode_execute(char* instruccion,int conexion_kernel,uint32_t pid);
 
 #endif

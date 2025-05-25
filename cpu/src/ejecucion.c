@@ -13,6 +13,7 @@ void ejecutar_read(uint32_t direccion, uint32_t tamanio) {
 void ejecutar_goto(uint32_t valor) {
     
     log_info(logger, "Ejecutando GOTO a valor: %d", valor);
+    pc = valor;//pc tiene que ser una variable global 
 }
 
 void ejecutar_io(char* dispositivo, uint32_t tiempo,uint32_t pid) {
@@ -46,9 +47,10 @@ void ejecutar_io(char* dispositivo, uint32_t tiempo,uint32_t pid) {
     log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
 }
 
-void ejecutar_init_proc(char* archivo, uint32_t tamanio) {
+void ejecutar_init_proc(char* archivo, uint32_t tamanio, int conexion_kernel) {
     
     log_info(logger, "Ejecutando INIT_PROC con archivo: %s y tamaño: %d", archivo, tamanio);
+    enviar_paquete_proceso_memoria(conexion_kernel,);
 }
 
 void ejecutar_dump_memory(){
