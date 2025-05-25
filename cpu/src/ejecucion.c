@@ -15,8 +15,34 @@ void ejecutar_goto(uint32_t valor) {
     log_info(logger, "Ejecutando GOTO a valor: %d", valor);
 }
 
-void ejecutar_io(char* dispositivo, uint32_t tiempo) {
+void ejecutar_io(char* dispositivo, uint32_t tiempo,uint32_t pid) {
     
+    //aca ejecutamos la consulta enviamos el mensaje a io
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)IO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*2;
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+//	op_code | size buffer | pid | pc
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
+	
+	enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
+
+
+
+    void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc);
+
+
+
     log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
 }
 
