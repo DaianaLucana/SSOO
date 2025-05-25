@@ -484,12 +484,12 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			break;
 
 		case CPU:
-		cpu_datos* cpu = recibir_cpu(fd_conexion);
+			cpu_datos* cpu = recibir_cpu(fd_conexion);
 		 
-        pthread_mutex_lock(&MUTEX_LISTA_CPUS);
-        cpu_datos* cpu_existente = buscar_cpu_por_id(cpu->identificador);
+        	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+        	cpu_datos* cpu_existente = buscar_cpu_por_id(cpu->identificador);
 
-        if (cpu_existente == NULL) {
+        	if (cpu_existente == NULL) {
             // No estaba, la creamos y agregamos
             cpu_datos* nueva_cpu = malloc(sizeof(cpu_datos));
             nueva_cpu->identificador = strdup(cpu->identificador);
@@ -506,35 +506,32 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			if (nueva_cpu->dispatch != 0 && nueva_cpu->interrupt != 0) {
 				sem_post(&sem_cpu_libre); 
 			}
-        } else {
-            // Ya existe, soSSlo completamos el otro socket
-            if (strcmp(servidor, "DISPATCH(CPU)") == 0)
-                cpu_existente->dispatch = fd_conexion;
-            else
-                cpu_existente->interrupt = fd_conexion;
+       		} else {
+            	// Ya existe, soSSlo completamos el otro socket
+           	 	if (strcmp(servidor, "DISPATCH(CPU)") == 0)
+                	cpu_existente->dispatch = fd_conexion;
+            	else
+                	cpu_existente->interrupt = fd_conexion;
 
-			if (cpu_existente->dispatch != 0 && cpu_existente->interrupt != 0) 
-			{
-        		sem_post(&sem_cpu_libre);
-   			}
-        }
-        pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
-		log_info(logger, "CPU %s conectada por %s", cpu->identificador, servidor);
+				if (cpu_existente->dispatch != 0 && cpu_existente->interrupt != 0) 
+				{
+        			sem_post(&sem_cpu_libre);
+   				}
+        	}
+        	pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+			log_info(logger, "CPU %s conectada por %s", cpu->identificador, servidor);
 
 		break;
 		case EXIT:
-		//log
-		//signal cpu liberada
-		sem_post(&sem_cpu_libre);
-		//debo cambiarle el estado a cpu
-		cambiar_estado_cpu(fd_conexion,'L');
-		//recibo de cpu el pid 
-		uint32_t size_pid; 
-		uint32_t pid_a_finalizar = *(uint32_t*)recibir_buffer(&size_pid,fd_conexion);
-		log_info(logger,"## %d - Solicitó syscall: IO",pid_a_finalizar);
-		
-		log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
-		syscall_exit(pid_a_finalizar);
+			//signal cpu liberada
+			sem_post(&sem_cpu_libre);
+			//debo cambiarle el estado a cpu
+			cambiar_estado_cpu(fd_conexion,'L');
+			//recibo de cpu el pid 
+			uint32_t size_pid; 
+			uint32_t pid_a_finalizar = *(uint32_t*)recibir_buffer(&size_pid,fd_conexion);
+			log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
+			syscall_exit(pid_a_finalizar);
 		
 		break;
 		case IO:
