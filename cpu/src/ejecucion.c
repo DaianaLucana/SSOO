@@ -1,13 +1,85 @@
 #include "ejecucion.h"
+#include "mmu.h"
 
-void ejecutar_write(uint32_t direccion, char* datos) {
-    
-    log_info(logger, "Ejecutando WRITE en dirección: %d con datos: %s", direccion, datos);
+void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos){
+
+	t_paquete *paquete = malloc(sizeof(t_paquete));
+    uint32_t tam_datos = strlen(datos) + 1; // +1 para el terminador \0
+
+	paquete->codigo_operacion = (uint32_t)PETICION_ESCRITURA;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*2 + tam_datos; // +1 para el terminador \0
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    //	op_code | size buffer | direccion | size datos | datos
+
+    int desplazamiento = 0;
+    memcpy(paquete->buffer->stream , &direccion, sizeof(uint32_t));
+
+    desplazamiento += sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + desplazamiento, &tam_datos, sizeof(uint32_t));
+	
+    desplazamiento += tam_datos;
+    memcpy(paquete->buffer->stream + desplazamiento, datos, tam_datos);
+
+	enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
 }
 
-void ejecutar_read(uint32_t direccion, uint32_t tamanio) {
+void enviar_solicitud_lectura(int conexion, uint32_t direccion, uint32_t tamanio){
     
-    log_info(logger, "Ejecutando READ en dirección: %d con tamaño: %d", direccion, tamanio);
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+
+    paquete->codigo_operacion = (uint32_t)PETICION_LECTURA;
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = sizeof(uint32_t)*2; // +1 para el terminador \0
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    //	op_code | size buffer | direccion | tamanio
+
+    int desplazamiento = 0;
+    memcpy(paquete->buffer->stream , &direccion, sizeof(uint32_t));
+
+    desplazamiento += sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + desplazamiento, &tamanio, sizeof(uint32_t));
+
+    enviar_paquete(paquete, conexion);
+    eliminar_paquete(paquete);
+}
+
+
+/* Funciones principales */
+
+void ejecutar_write(uint32_t pid, uint32_t direccion, char* datos, int conexion_memoria) {
+    uint32_t cadenaSize;
+    uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
+    enviar_solicitud_escritura(conexion_memoria, direccionFisica, datos);
+
+    char* respuesta;
+    int codOperacion = recibir_operacion(conexion_memoria);
+    if (codOperacion == MENSAJE) {
+        // Recibe respuesta de la memoria: una linea de instruccion
+        respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
+    }
+
+    log_info(logger, "PID: %d - Accion: ESCRIBIR - Direccion fisica: %d - valor: VALOR ESCRITO", pid, direccionFisica);
+}
+
+void ejecutar_read(uint32_t pid, uint32_t direccion, uint32_t tamanio, int conexion_memoria) {
+    uint32_t cadenaSize;
+    uint32_t direccionFisica = traducir_a_direccion_fisica(direccion); 
+    enviar_solicitud_lectura(conexion_memoria, direccionFisica, tamanio);
+
+    char* respuesta;
+    int codOperacion = recibir_operacion(conexion_memoria);
+    if (codOperacion == MENSAJE) {
+        // Recibe respuesta de la memoria: una linea de instruccion
+        respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
+    }
+
+    log_info(logger, "PID: %d - Accion: LEER - Direccion fisica: %d - valor: VALOR LEIDO", pid, direccionFisica);
 }
 
 void ejecutar_goto(uint32_t valor) {
@@ -18,23 +90,19 @@ void ejecutar_goto(uint32_t valor) {
 
 void ejecutar_io(char* dispositivo, uint32_t tiempo) {
     
-    log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
 }
 
 void ejecutar_init_proc(char* archivo, uint32_t tamanio, int conexion_kernel) {
     
-    log_info(logger, "Ejecutando INIT_PROC con archivo: %s y tamaño: %d", archivo, tamanio);
     enviar_paquete_proceso_memoria(conexion_kernel,);
 }
 
 void ejecutar_dump_memory(){
     
-    log_info(logger, "Ejecutando DUMP_MEMORY");
 }
 
 void ejecutar_exit() {
     
-    log_info(logger, "Ejecutando EXIT");
 }
 
 /* para IO */

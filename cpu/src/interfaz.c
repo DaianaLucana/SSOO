@@ -28,4 +28,3 @@ t_peticion_instruccion* recibir_paquete_proceso_cpu(int fd_conexion) {
 
 
 
-

@@ -3,8 +3,8 @@
 
 #include <utils/hello.h>
 
-void ejecutar_write(uint32_t direccion, char* datos);
-void ejecutar_read(uint32_t direccion, uint32_t tamanio);
+void ejecutar_write(uint32_t pid, uint32_t direccion, char* datos, int conexion_memoria);
+void ejecutar_read(uint32_t pid, uint32_t direccion, uint32_t tamanio, int conexion_memoria);
 void ejecutar_goto(uint32_t valor);
 void ejecutar_io(char* dispositivo, uint32_t tiempo);
 void ejecutar_init_proc(char* archivo, uint32_t tamanio);
