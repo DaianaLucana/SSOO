@@ -14,10 +14,40 @@ void ejecutar_goto(uint32_t valor,uint32_t* pc,uint32_t pid) {
     
     log_info(logger, "%d - Ejecutando GOTO a valor: %d",pid ,valor);
     *pc = valor-1; //le restamos uno porque al salir del switch se incrementara uno 
+
 }
 
-void ejecutar_io(char* dispositivo, uint32_t tiempo) {
+void ejecutar_io(char* dispositivo, uint32_t tiempo,uint32_t pid,int dispatch) {
     
+    //aca ejecutamos la consulta enviamos el mensaje a io
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)IO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*3
+                            +(strlen(dispositivo) + 1);
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+//	op_code | size buffer | pid | tiempo | tamanio_nombre_dispositivo | nombre_dispositiov
+
+	uint32_t tamanio_nombre_dispositivo = strlen(dispositivo) + 1;
+    
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &tiempo, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+
+   memcpy(paquete->buffer->stream + offset, &tamanio_nombre_dispositivo, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, dispositivo, tamanio_nombre_dispositivo);
+
+	enviar_paquete(paquete, dispatch);
+	eliminar_paquete(paquete);
+
     log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
 }
 

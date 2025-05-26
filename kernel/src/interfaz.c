@@ -669,7 +669,7 @@ dispositivo_tiempo* recibir_tiempo_dispositivo(int fd_conexion){
 
 void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid){
 
-      dispositivo_io* dispositivoIO = seleccionar_io_libre();
+      dispositivo_io* dispositivoIO = seleccionar_io_libre(dispositivo);
 
 	  if(dispositivoIO == NULL){
 		// COMO NO ENCONTRE NINGUN DISPOSITIVO SALGO
@@ -692,7 +692,7 @@ void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid){
 			//que pasa si ya esta creado? entonces deberia primero verificar eso 
 			procesos_espera_entrada_salida* procesosEnEspera = encontrar_proceso_en_espera(dispositivo);
 
-			if(procesosEnEspera != NULL){
+			if(procesosEnEspera == NULL){
 				pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
 				push_cola_pids_procesos_espera(procesosEnEspera->pids,pid);
 				pthread_mutex_unlock(&MUTEX_PROCESOS_ESPERA);
@@ -715,11 +715,11 @@ void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid){
 
 
 
-dispositivo_io* seleccionar_io_libre(){
+dispositivo_io* seleccionar_io_libre(char* dispositivo){
 	pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
     for (int i = 0; i < list_size(lista_dispositivos_io); i++) {
         dispositivo_io* io = list_get(lista_dispositivos_io, i);
-        if (io->estado == 'L') {
+        if (io->dispositivo == dispositivo) {
             io->estado = 'O';
             pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
             return io;
@@ -747,16 +747,17 @@ void bloqueo_proceso(uint32_t pid){
 
 pcb* sacar_proceso_ejecutando(uint32_t pid){
 
-	bool coincide_pid(void* elemento) {
-		return ((pcb*)elemento)->pid == pid;
-	};
-
     pthread_mutex_lock(&MUTEX_EXEC);
-    pcb* proceso = list_remove_by_condition(listaExec, coincide_pid);
-	proceso = 
+    for (int i = 0; i < list_size(listaExec); i++) {
+        pcb* proceso = list_get(listaExec, i);
+        if (proceso->pid == pid) {
+			list_remove(listaExec,i);
+			pthread_mutex_unlock(&MUTEX_EXEC);
+            return proceso;
+        }
+    }
     pthread_mutex_unlock(&MUTEX_EXEC);
-
-	return proceso;
+    return NULL; 
 }
 
 pcb* sacar_proceso_de_blocked(uint32_t pid){
