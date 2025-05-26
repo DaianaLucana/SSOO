@@ -135,7 +135,7 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             tiempo = obtener_entero(instruccion, ptr, &i);
 
-            ejecutar_io(dispositivo, tiempo);
+            ejecutar_io(dispositivo, tiempo,pid,conexion_kernel);
             break;
         }
             

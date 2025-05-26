@@ -18,7 +18,7 @@ void syscall_exit(uint32_t pid){
     enviar_destruccion_proceso(pid_string,conexion_memoria);
     int codigo_operacion = recibir_operacion(conexion_memoria);
     char* respuesta;
-    if(codigo_operacion = MENSAJE){
+    if(codigo_operacion == MENSAJE){
          uint32_t tamanio_buff;
          respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
     }
@@ -78,6 +78,8 @@ void liberar_pcb(pcb* proceso_a_finalizar){
 
     // Finalmente, liberar el PCB
     free(proceso_a_finalizar);
+
+    log_info(logger,"## %d - Finaliza el proceso",proceso_a_finalizar->pid);
 }    
 
 void enviar_destruccion_proceso(char* pid_string,int conexion_memoria){
@@ -94,7 +96,7 @@ void enviar_destruccion_proceso(char* pid_string,int conexion_memoria){
 
     empaquetar_y_enviar(DESTRUCCION_PROCESO,buff,conexion_memoria);
 
-    liberar_buffer(buff);
+    // liberar_buffer(buff);
     
 }
 
