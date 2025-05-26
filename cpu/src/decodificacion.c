@@ -63,7 +63,7 @@ int obtener_entero(char* instruccion, char* ptr, int* index) {
 
 
 // Funcion principal para decode, que deriva en execute segun la instruccion recibida
-t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pid) { 
+t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pid, uint32_t pc) { 
 
     //Lee la cadena MIENTRAS sean digitos y la guarda en cadena
     int i = 0;
@@ -120,7 +120,7 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             valor = obtener_entero(instruccion, ptr, &i);
 
-            ejecutar_goto(valor);
+            ejecutar_goto(valor,&pc,pid);
             break;
         }
 
@@ -150,7 +150,7 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
-            ejecutar_init_proc(archivo, tamanio,conexion_kernel);
+            ejecutar_init_proc(archivo,tamanio,conexion_kernel,pid);
             break;
         }
 
