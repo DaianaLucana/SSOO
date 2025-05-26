@@ -63,7 +63,11 @@ int obtener_entero(char* instruccion, char* ptr, int* index) {
 
 
 // Funcion principal para decode, que deriva en execute segun la instruccion recibida
+<<<<<<< HEAD
 t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pid, uint32_t pc) { 
+=======
+t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexion_memoria, uint32_t pid) { 
+>>>>>>> axel
 
     //Lee la cadena MIENTRAS sean digitos y la guarda en cadena
     int i = 0;
@@ -81,6 +85,7 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
     // se solicitan los argumentos segun se requiera
     switch(operacion) {
         case INST_NOOP:  // No hace nada
+            log_info(logger, "## PID: %d - Ejecutando INST_NOOP sin parametros", pid);
             free(cadena);
             break;
 
@@ -95,7 +100,12 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             datos = obtener_cadena(instruccion, ptr, &i);
             
+<<<<<<< HEAD
             ejecutar_write(direccion, datos,pid);   
+=======
+            log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
+            ejecutar_write(pid, direccion, datos, conexion_memoria);   
+>>>>>>> axel
             break;
         }
             
@@ -110,7 +120,8 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
-            ejecutar_read(direccion, tamanio);
+            log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
+            ejecutar_read(pid, direccion, tamanio, conexion_memoria);
             break;
         }
             
@@ -120,7 +131,12 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             valor = obtener_entero(instruccion, ptr, &i);
 
+<<<<<<< HEAD
             ejecutar_goto(valor,&pc,pid);
+=======
+            log_info(logger, "## PID: %d - Ejecutando INST_GOTO con parametro: valor=%d", pid, valor);
+            ejecutar_goto(valor);
+>>>>>>> axel
             break;
         }
 
@@ -135,7 +151,12 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             tiempo = obtener_entero(instruccion, ptr, &i);
 
+<<<<<<< HEAD
             ejecutar_io(dispositivo, tiempo,pid,conexion_kernel);
+=======
+            log_info(logger, "## PID: %d - Ejecutando INST_IO con parametros: dispositivo=%s, tiempo=%d", pid, dispositivo, tiempo);
+            ejecutar_io(dispositivo, tiempo);
+>>>>>>> axel
             break;
         }
             
@@ -150,16 +171,28 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
+<<<<<<< HEAD
             ejecutar_init_proc(archivo,tamanio,conexion_kernel,pid);
+=======
+            log_info(logger, "## PID: %d - Ejecutando INST_INIT_PROC con parametros: archivo=%s, tamanio=%d", pid, archivo, tamanio);
+            ejecutar_init_proc(archivo, tamanio,conexion_kernel);
+>>>>>>> axel
             break;
         }
 
         case INST_DUMP_MEMORY: // NO TIENE ARGUMENTOS
+            log_info(logger, "## PID: %d - Ejecutando INST_DUMP_MEMORY sin parametros", pid);
             ejecutar_dump_memory();
             break;
 
+<<<<<<< HEAD
         case INST_EXIT: // FINALIZA EL PROCESO 
             ejecutar_exit(conexion_kernel,pid);
+=======
+        case INST_EXIT: // FINALIZA EL PROCESO
+            log_info(logger, "## PID: %d - Ejecutando INST_EXIT", pid); 
+            ejecutar_exit();
+>>>>>>> axel
             break;
 
         default:

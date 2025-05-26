@@ -18,7 +18,9 @@ typedef enum {
     INST_IO,
     INST_INIT_PROC,
     INST_DUMP_MEMORY,    
-    INST_EXIT
+    INST_EXIT,
+    PETICION_ESCRITURA,
+    PETICION_LECTURA
 } t_instruccion;
 
 t_peticion_instruccion* recibir_paquete_proceso_cpu(int fd_conexion);
