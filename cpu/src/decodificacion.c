@@ -95,7 +95,7 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             datos = obtener_cadena(instruccion, ptr, &i);
             
-            ejecutar_write(direccion, datos);   
+            ejecutar_write(direccion, datos,pid);   
             break;
         }
             
