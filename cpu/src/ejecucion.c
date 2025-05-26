@@ -1,8 +1,8 @@
 #include "ejecucion.h"
 
-void ejecutar_write(uint32_t direccion, char* datos) {
+void ejecutar_write(uint32_t direccion, char* datos, uint32_t pid) {
     
-    log_info(logger, "Ejecutando WRITE en dirección: %d con datos: %s", direccion, datos);
+    log_info(logger, "%d - Ejecutando WRITE en dirección: %d con datos: %s", pid,direccion, datos);
 }
 
 void ejecutar_read(uint32_t direccion, uint32_t tamanio) {
