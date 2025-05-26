@@ -28,6 +28,9 @@ void *atender_cliente(void *datosSinTipo)
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
 			respuesta_operacion = guardar_proceso(info_proceso,pathInstrucciones);
+
+			imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones); //para ver que se guardo el proceso correctamente
+
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
 			if (strcmp(respuesta_operacion, "OK") == 0)
@@ -41,6 +44,7 @@ void *atender_cliente(void *datosSinTipo)
 			char* pid = recibir_buffer(&size, fd_conexion); //Recibo el pid como string
 			//Destruyo el proceso y devuelvo "OK" o "ERROR"
 			respuesta_operacion = destruirProceso(pid);
+			
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 
 			if (strcmp(respuesta_operacion, "OK") == 0)
@@ -60,6 +64,19 @@ void *atender_cliente(void *datosSinTipo)
 
 			free(info_instruccion);
             break;
+		case PETICION_LECTURA:
+			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
+			//char* direccion = recibir_buffer(fd_conexion); //recibo la direccion fisica como string
+			//char* instruccion = buscar_instruccion_con_direccion(direccion); //busco la instruccion en la direccion fisica del void
+
+			enviar_mensaje("001", fd_conexion); //Envia la instrucción leída al CPU
+			break;
+		case PETICION_ESCRITURA:
+			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
+			//char* respuesta_operacion = recibir_instruccion_a_agregar(fd_conexion); //Recibe la instrucción a agregar
+
+			enviar_mensaje("OK", fd_conexion); //Envia la instrucción leída al CPU
+			break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -153,8 +170,8 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
 	dictionary_put(dicc_pids_con_instrucciones, "2", instrucciones2);
 	imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
 	destruirProceso("1");
-	*/
 	imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones);
+	*/
 
     free(path_completo);
     log_info(logger, "Se guardaron las instrucciones del proceso %d en el diccionario", info_proceso->pid);
