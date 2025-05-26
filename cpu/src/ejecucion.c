@@ -10,10 +10,10 @@ void ejecutar_read(uint32_t direccion, uint32_t tamanio) {
     log_info(logger, "Ejecutando READ en dirección: %d con tamaño: %d", direccion, tamanio);
 }
 
-void ejecutar_goto(uint32_t valor) {
+void ejecutar_goto(uint32_t valor,uint32_t* pc,uint32_t pid) {
     
-    log_info(logger, "Ejecutando GOTO a valor: %d", valor);
-    pc = valor;//pc tiene que ser una variable global 
+    log_info(logger, "%d - Ejecutando GOTO a valor: %d",pid ,valor);
+    *pc = valor-1; //le restamos uno porque al salir del switch se incrementara uno 
 }
 
 void ejecutar_io(char* dispositivo, uint32_t tiempo) {
@@ -21,10 +21,10 @@ void ejecutar_io(char* dispositivo, uint32_t tiempo) {
     log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
 }
 
-void ejecutar_init_proc(char* archivo, uint32_t tamanio, int conexion_kernel) {
+void ejecutar_init_proc(char* archivo, uint32_t tamanio, int conexion_kernel,uint32_t pid) {
     
-    log_info(logger, "Ejecutando INIT_PROC con archivo: %s y tamaño: %d", archivo, tamanio);
-    enviar_paquete_proceso_memoria(conexion_kernel,);
+    log_info(logger, "%d - Ejecutando INIT_PROC con archivo: %s y tamaño: %d",pid ,archivo, tamanio);
+    enviar_init_proc(conexion_kernel ,pid ,archivo,tamanio);
 }
 
 void ejecutar_dump_memory(){
