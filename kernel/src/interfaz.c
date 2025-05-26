@@ -715,22 +715,24 @@ void syscall_io(char* dispositivo,uint32_t tiempo,uint32_t pid){
 
 
 
-dispositivo_io* seleccionar_io_libre(char* dispositivo){
-	pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+dispositivo_io* seleccionar_io_libre(char* dispositivo) {
+    pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+    dispositivo_io* dispositivoEncontrado = NULL;
+
     for (int i = 0; i < list_size(lista_dispositivos_io); i++) {
         dispositivo_io* io = list_get(lista_dispositivos_io, i);
-        if (io->dispositivo == dispositivo) {
-            io->estado = 'O';
-            pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
-            return io;
+        if (strcmp(io->dispositivo, dispositivo) == 0) {  // usa strcmp para comparar strings
+            if (io->estado == 'L') {
+                pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+                return io;  // si está libre, lo devuelves de inmediato
+            } else {
+                dispositivoEncontrado = io;  // guarda el ocupado por si no hay libre
+            }
         }
-		if(list_size(lista_dispositivos_io) == i){
-			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
-			return io;
-		}
     }
-    pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
-    return NULL; 
+
+    pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+    return dispositivoEncontrado;  // puede ser NULL si no encontró ninguno
 }
 
 void bloqueo_proceso(uint32_t pid){

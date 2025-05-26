@@ -1,19 +1,26 @@
 #include "interfaz_io.h"
 
 t_usar_io* recibir_usar_io(int conexion){
-    t_usar_io* datos;
     
-    t_buffer* buffer;
+	t_usar_io* dt = malloc(sizeof(t_usar_io)); //LIBERAR
+	uint32_t size;
 
-    buffer = leer_buffer(conexion); 
-    datos = usar_io_deserializar(buffer);
-    liberar_buffer(buffer);
-    return datos;
+	uint32_t desplazamiento = 0;
+
+	void *buffer = recibir_buffer(&size, conexion); 
+
+	memcpy(&(dt->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+	desplazamiento += sizeof(uint32_t);
+	memcpy(&(dt->tiempo), buffer + desplazamiento, sizeof(uint32_t)); 
+	desplazamiento += sizeof(uint32_t);
+
+	free(buffer);
+	return dt;
 }
 
 void comenzar_uso(t_usar_io* datos){
 
-	usleep(datos->tiempo);
+	usleep(datos->tiempo * 1000);
     log_info(logger, "PID:%d - INICIO DE IO - Tiempo: %d", datos->pid,datos->tiempo);
 
 }

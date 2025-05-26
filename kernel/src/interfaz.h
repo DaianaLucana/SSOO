@@ -55,7 +55,7 @@ void planificador_corto_plazo();
 void iniciar_semaforos();
 void finalizar_semaforos();
 cpu_datos* seleccionar_cpu_libre();
-dispositivo_io* seleccionar_io();
+dispositivo_io* seleccionar_io_libre(char* dispositivo);
 
 void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
