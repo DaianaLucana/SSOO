@@ -55,7 +55,7 @@ void ejecutar_init_proc(char* archivo, uint32_t tamanio, int conexion_kernel,uin
     
 
     log_info(logger, "%d - Ejecutando INIT_PROC con archivo: %s y tamaño: %d",pid ,archivo, tamanio);
-    enviar_init_proc(conexion_kernel ,pid ,archivo,tamanio);
+    // enviar_init_proc(conexion_kernel ,pid ,archivo,tamanio);
 
 }
 
@@ -64,8 +64,25 @@ void ejecutar_dump_memory(){
     log_info(logger, "Ejecutando DUMP_MEMORY");
 }
 
-void ejecutar_exit() {
-    
+void ejecutar_exit(int dispatch,uint32_t pid) {
+     t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)EXIT;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t);
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+//	op_code | size buffer | pid | pc
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+	
+	enviar_paquete(paquete, dispatch);
+	eliminar_paquete(paquete);
+
+
     log_info(logger, "Ejecutando EXIT");
 }
 

@@ -8,7 +8,7 @@ void syscall_exit(uint32_t pid_a_finalizar);
 void mostrar_metricas_finales(pcb* pcb_finalizado);
 void destruir_metrica(void* metrica);
 void liberar_pcb(pcb* proceso_a_finalizar);
-void enviar_destruccion_proceso(char* pid_string,int conexion_memoria);
+void enviar_destruccion_proceso(uint32_t pid_string,int conexion_memoria);
 
 
 

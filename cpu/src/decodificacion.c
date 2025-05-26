@@ -159,7 +159,7 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             break;
 
         case INST_EXIT: // FINALIZA EL PROCESO 
-            ejecutar_exit();
+            ejecutar_exit(conexion_kernel,pid);
             break;
 
         default:
