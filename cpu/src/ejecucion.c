@@ -1,8 +1,8 @@
 #include "ejecucion.h"
 
-void ejecutar_write(uint32_t direccion, char* datos) {
+void ejecutar_write(uint32_t direccion, char* datos, uint32_t pid) {
     
-    log_info(logger, "Ejecutando WRITE en dirección: %d con datos: %s", direccion, datos);
+    log_info(logger, "%d - Ejecutando WRITE en dirección: %d con datos: %s", pid,direccion, datos);
 }
 
 void ejecutar_read(uint32_t direccion, uint32_t tamanio) {
@@ -53,12 +53,8 @@ void ejecutar_io(char* dispositivo, uint32_t tiempo,uint32_t pid,int dispatch) {
 
 void ejecutar_init_proc(char* archivo, uint32_t tamanio, int conexion_kernel,uint32_t pid) {
     
-<<<<<<< HEAD
-    log_info(logger, "Ejecutando INIT_PROC con archivo: %s y tamaño: %d", archivo, tamanio);
-=======
     log_info(logger, "%d - Ejecutando INIT_PROC con archivo: %s y tamaño: %d",pid ,archivo, tamanio);
     enviar_init_proc(conexion_kernel ,pid ,archivo,tamanio);
->>>>>>> a33800385bff5e69c1019a6c64c70b2872647b2d
 }
 
 void ejecutar_dump_memory(){
