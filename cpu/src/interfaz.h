@@ -18,9 +18,7 @@ typedef enum {
     INST_IO,
     INST_INIT_PROC,
     INST_DUMP_MEMORY,    
-    INST_EXIT,
-    PETICION_ESCRITURA,
-    PETICION_LECTURA
+    INST_EXIT
 } t_instruccion;
 
 t_peticion_instruccion* recibir_paquete_proceso_cpu(int fd_conexion);
@@ -29,7 +27,7 @@ void enviar_solicitud_a_memoria(int conexion,uint32_t pid,uint32_t pc);
 
 char* fetch(int fd_conexion, uint32_t pid, uint32_t pc);
 
-t_instruccion decode_execute(char* instruccion,int conexion_kernel,uint32_t pid,uint32_t pc);
+t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexion_memoria, uint32_t pid,uint32_t pc);
 
 void enviar_init_proc(int conexion_kernel ,uint32_t pid ,char* archivo,uint32_t tamanio);
 
