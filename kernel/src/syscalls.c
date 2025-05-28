@@ -14,8 +14,8 @@ void syscall_exit(uint32_t pid){
     //cuando cpu lee la syscalls EXIT lo manda aca o cuando hay desconexion io o memoria da error en DUMP
     
     int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
-    char* pid_string = string_itoa(pid);
-    enviar_destruccion_proceso(pid_string,conexion_memoria);
+    // 
+    enviar_destruccion_proceso(pid,conexion_memoria);
     uint32_t codigo_operacion = recibir_operacion(conexion_memoria);
     char* respuesta;
     if(codigo_operacion == MENSAJE){
@@ -61,6 +61,8 @@ void mostrar_metricas_finales(pcb* pcb_finalizado){
     free(metricas);
 }
 void destruir_metrica(void* metrica) {
+    metrica_estado_tiempo* metrica_cas = (metrica_estado_tiempo*)metrica;
+    free(metrica_cas->estado); //cada estado fue strdup
     free(metrica);  // Cada métrica fue malloc'd
 }
 
@@ -82,21 +84,33 @@ void liberar_pcb(pcb* proceso_a_finalizar){
     log_info(logger,"## %d - Finaliza el proceso",proceso_a_finalizar->pid);
 }    
 
-void enviar_destruccion_proceso(char* pid_string,int conexion_memoria){
+
+void uint32_to_str(uint32_t num, char* buffer, size_t buffer_size) {
+    snprintf(buffer, buffer_size, "%u", num);
+}
+
+void enviar_destruccion_proceso(uint32_t pid ,int conexion_memoria){
+
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)DESTRUCCION_PROCESO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t);
+
+	paquete->codigo_operacion = (uint32_t)DESTRUCCION_PROCESO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t);
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+//	op_code | size buffer | pid |
+
     int offset = 0;
-    
-    uint32_t longitud_pid = string_length(pid_string) + 1;
-
-    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t) + longitud_pid );
-    void* inicio = buff->stream;
-
-    aniadir_string_a_buffer(buff, longitud_pid, pid_string,&offset);
-
-    buff->stream = inicio;
-
-    empaquetar_y_enviar(DESTRUCCION_PROCESO,buff,conexion_memoria);
-
-    // liberar_buffer(buff);
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+	
+	enviar_paquete(paquete, conexion_memoria);
+	eliminar_paquete(paquete);
     
 }
 

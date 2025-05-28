@@ -234,6 +234,24 @@ int esperar_cliente(int socket_servidor)
 	return socket_cliente;
 }
 
+
+uint32_t recibir_pid(int fd_conexion){
+
+	uint32_t size;
+
+	uint32_t* pid = malloc(sizeof(uint32_t)); //LIBERAR
+
+	uint32_t desplazamiento = 0;
+
+	void *buffer = recibir_buffer(&size, fd_conexion); 
+
+	memcpy(&(pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+	desplazamiento += sizeof(uint32_t);
+
+	free(buffer);
+	return pid;
+}
+
 void *serializar_paquete(t_paquete *paquete, uint32_t bytes)
 {
 	void *magic = malloc(bytes);

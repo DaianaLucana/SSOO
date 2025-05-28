@@ -41,8 +41,9 @@ void *atender_cliente(void *datosSinTipo)
 			break;
 		case DESTRUCCION_PROCESO:
 			uint32_t size;
-			char* pid = recibir_buffer(&size, fd_conexion); //Recibo el pid como string
-			printf("%s \n",pid);
+			uint32_t pid_entero = recibir_pid(fd_conexion);
+//Recibo el pid como string
+			char* pid = string_itoa(pid_entero);
 			//Destruyo el proceso y devuelvo "OK" o "ERROR"
 			respuesta_operacion = destruirProceso(pid);
 			
@@ -91,6 +92,7 @@ void *atender_cliente(void *datosSinTipo)
 
 	return NULL;
 }
+
 
 char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
 

@@ -45,4 +45,3 @@ void enviar_init_proc(int conexion_kernel ,uint32_t pid ,char* archivo,uint32_t 
 
 
 
-

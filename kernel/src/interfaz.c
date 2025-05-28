@@ -529,7 +529,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			cambiar_estado_cpu(fd_conexion,'L');
 			//recibo de cpu el pid 
 			uint32_t size_pid; 
-			uint32_t pid_a_finalizar = *(uint32_t*)recibir_buffer(&size_pid,fd_conexion);
+			uint32_t pid_a_finalizar = recibir_pid(fd_conexion);
 			log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar);
 		

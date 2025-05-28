@@ -117,7 +117,7 @@ int main(int argc, char* argv[]) {
             }
     
             // [Decode -> Execute] -> Decodificar la instrucción y ejecutarla
-            operacion = decode_execute(instruccion,fd_conexion_dispatch,pid,pc);
+            operacion = decode_execute(instruccion,fd_conexion_dispatch,fd_conexion_swap,pid,pc);
     
             // [Check interrupt] -> Verificar si hay interrupciones
             /* if(checkInterrupt(fd_conexion_interrupt)) {
