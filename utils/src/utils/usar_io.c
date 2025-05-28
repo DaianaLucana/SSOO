@@ -69,7 +69,8 @@ void aniadir_int_a_buffer(t_buffer* buffer,uint32_t dato,int*valor){
 void aniadir_string_a_buffer(t_buffer* buffer,uint32_t longitud_s,char*string,int*valor){
     memcpy(buffer->stream + *valor, &longitud_s, sizeof(uint32_t));
     *valor += sizeof(uint32_t);
-    memcpy(buffer->stream + *valor,string, longitud_s);
+    memcpy(buffer->stream + *valor,string, longitud_s );
+    *valor+=longitud_s;
 }
 
 

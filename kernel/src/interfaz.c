@@ -547,7 +547,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
             log_info(logger,"## %d-Solicito syscall: INIT_PROC",proceso->pid);
             syscall_init_proc(proceso->nombre_archivo,proceso->tamanio_bytes_archivo);
 			//el sem_post esta en init_proc
-            enviar_mensaje("OK", fd_conexion);//tengo que cambiarlo ya que el codigo de operacion seria MENSAJE 
+            //enviar_mensaje("OK", fd_conexion);//tengo que cambiarlo ya que el codigo de operacion seria MENSAJE 
 			//falta la parte del cpu que reciba el ok y siga ejecutando el mismo proceso
 		break;
 		case -1:

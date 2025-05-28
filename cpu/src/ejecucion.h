@@ -2,7 +2,7 @@
 #define EJECUCION_H
 
 #include <utils/hello.h>
-
+#include "interfaz.h"
 
 void ejecutar_write(uint32_t direccion, char* datos, uint32_t pid);
 void ejecutar_read(uint32_t direccion, uint32_t tamanio);

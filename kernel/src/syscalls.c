@@ -47,7 +47,7 @@ void mostrar_metricas_finales(pcb* pcb_finalizado){
     for(int i = 0; i< CANT_ESTADOS; i++){
      metrica_estado_tiempo* aux_metricas = list_get(pcb_finalizado->listaMetricas, i);
 
-     char* aux = string_from_format("%s %d %d ,",
+     char* aux = string_from_format("%s %d %ld ,",
                                    aux_metricas->estado,
                                    aux_metricas->cantidadDeVecesQueEstuvo,
                                    aux_metricas->milisegundos);
@@ -85,9 +85,9 @@ void liberar_pcb(pcb* proceso_a_finalizar){
 void enviar_destruccion_proceso(char* pid_string,int conexion_memoria){
     int offset = 0;
     
-    uint32_t longitud_pid = string_length(pid_string);
+    uint32_t longitud_pid = string_length(pid_string) + 1;
 
-    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t) + longitud_pid + 1);
+    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t) + longitud_pid );
     void* inicio = buff->stream;
 
     aniadir_string_a_buffer(buff, longitud_pid, pid_string,&offset);

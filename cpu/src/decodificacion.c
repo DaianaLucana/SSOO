@@ -146,7 +146,7 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             ptr = instruccion + i;
             archivo = obtener_cadena(instruccion, ptr, &i);
             i++; // se salta el espacio
-            
+            printf("%s \n",archivo);
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
@@ -166,7 +166,6 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, uint32_t pi
             // Si no se reconoce la operacion, se logea el error y sale de la funcion
             log_error(logger, "Instruccion no reconocida: %s", cadena);
             free(cadena);
-            return;
     }
 
     // si todo se ejecuto correctamente, termina la funcion y prosigue a la siguiente etapa

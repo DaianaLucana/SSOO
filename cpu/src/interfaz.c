@@ -27,9 +27,9 @@ t_peticion_instruccion* recibir_paquete_proceso_cpu(int fd_conexion) {
 void enviar_init_proc(int conexion_kernel ,uint32_t pid ,char* archivo,uint32_t tamanio){
     int offset = 0;
     
-    uint32_t longitud_archivo = string_length(archivo);
+    uint32_t longitud_archivo = string_length(archivo)+1 ;
 
-    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*3 + longitud_archivo + 1);
+    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*3 + longitud_archivo);//le saque el +1 porque no lo tiene recibir_proceso_nuevo
     void* inicio = buff->stream;
     aniadir_int_a_buffer(buff,pid,&offset);//agregoo pid|tamanionombrearchivo|nombre|tamaniobytesarchivo
     

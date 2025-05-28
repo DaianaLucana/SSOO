@@ -374,7 +374,7 @@ t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente)
 	desplazamiento = des_serializar_buffer_nuevo_proceso(buffer, size, info_proceso);
 	
 	if(desplazamiento != size){
-		log_error(logger, "Error al recibir el proceso, tamanios no coinciden");
+		log_error(logger, "Error al recibir el proceso, tamanios no coinciden %d ,size %d",desplazamiento,size);
 		free(buffer);
 		free(info_proceso->nombre_archivo);
 		free(info_proceso);

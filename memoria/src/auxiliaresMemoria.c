@@ -42,8 +42,10 @@ void *atender_cliente(void *datosSinTipo)
 		case DESTRUCCION_PROCESO:
 			uint32_t size;
 			char* pid = recibir_buffer(&size, fd_conexion); //Recibo el pid como string
+			printf("%s \n",pid);
 			//Destruyo el proceso y devuelvo "OK" o "ERROR"
 			respuesta_operacion = destruirProceso(pid);
+			
 			
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 
