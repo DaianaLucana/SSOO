@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include "interfaz.h"
+#include "cpu.h"         // importa
 
 // Esta funcion es similar a la que se encuentra en interfaz.c de kernel
 // La unica diferencia es el codigo de operacion
@@ -24,23 +24,26 @@ void enviar_solicitud_a_memoria(int conexion,uint32_t pid,uint32_t pc){
 	eliminar_paquete(paquete);
 }
 
-
 // Esta etapa solicita la instruccion a memoria y la recibe como cadena de caracteres
-char* fetch(int fd_conexion, uint32_t pid, uint32_t pc) {
+char* fetch(t_proceso_actual* proceso) {
     uint32_t cadenaSize;
+    uint32_t pid    = proceso->pid;                    // Proceso a ejecutar
+    uint32_t pc     = proceso->pc;                     // Contador
+    int fd_conexion = proceso->fd_conexion_memoria; // Conexion a memoria
 
     // Envia la solicitud a memoria a traves de un paquete -> Por cada solicitud SIEMPRE SE ENVIA PID Y PC
     enviar_solicitud_a_memoria(fd_conexion, pid, pc);
 
     char* instruccion;
-    int codOperacion = recibir_operacion(fd_conexion);
-    if (codOperacion == MENSAJE) {
+    int codOp = EN_ESPERA; // Inicializa el codigo de operacion
+
+    if (codOp != MENSAJE) {
         // Recibe respuesta de la memoria: una linea de instruccion
-        instruccion = recibir_buffer(&cadenaSize, fd_conexion);
+        codOp = recibir_operacion(fd_conexion);
     }
-     
+
+    instruccion = recibir_buffer(&cadenaSize, fd_conexion);
     log_info(logger, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
-    // Si la instruccion es NULL,S significa que no hay mas instrucciones
 
 	return instruccion;
 }

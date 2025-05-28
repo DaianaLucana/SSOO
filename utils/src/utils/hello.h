@@ -41,7 +41,8 @@ typedef enum {
 	PROCESO_A_EJECUTAR, //9
 	INIT_PROC,
 	IO,
-	EXIT
+	EXIT,
+	EN_ESPERA
 }op_code;
 
 typedef struct {
