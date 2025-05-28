@@ -1,5 +1,5 @@
-#include "interfaz.h"
-#include "ejecucion.h"
+#include "cpu.h"        // importa
+#include "decode.h"     // implementa
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -61,17 +61,53 @@ int obtener_entero(char* instruccion, char* ptr, int* index) {
     return atoi(cadena); // Se convierte la cadena a un entero
 }
 
+void recibir_mensaje_desde_memoria(int fd_conexion) {
+    uint32_t codOp = EN_ESPERA; 
+    
+    while(codOp != MENSAJE) {
+        codOp = recibir_operacion(fd_conexion);
+    }
 
-// Funcion principal para decode, que deriva en execute segun la instruccion recibida
-t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexion_memoria, uint32_t pid) { 
+    recibir_mensaje_desde_cliente(fd_conexion);
+}
 
+// Para recibir los datos de un proceso enviados por el kernel a traves de una estructura
+t_proceso_actual* recibir_paquete_proceso_cpu(int conexion_kernel) {
+    t_proceso_actual* proceso = malloc(sizeof(t_proceso_actual));
+    uint32_t codOp = EN_ESPERA;
+    
+    while(codOp != PROCESO_A_EJECUTAR) {
+        codOp = recibir_operacion(conexion_kernel);
+    }
+
+    uint32_t size;
+    void *buffer = recibir_buffer(&size, conexion_kernel);
+
+    int desplazamiento = 0;
+    memcpy(&(proceso->pid), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+
+    desplazamiento += sizeof(uint32_t);
+    memcpy(&(proceso->pc), buffer + desplazamiento, sizeof(uint32_t)); //recibo el pc
+
+    free(buffer);
+    return proceso;
+}
+
+
+t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
+
+    /* FETCH */
+    // Se recibe el pid y pc del proceso a ejecutar
+    char* instruccion = fetch(proceso); // Con los datos del proceso, se obtiene la instruccion desde memoria
+
+
+    /* DECODE */
     //Lee la cadena MIENTRAS sean digitos y la guarda en cadena
     int i = 0;
     char* ptr = instruccion;
     char* cadena = obtener_cadena(instruccion, ptr, &i);
     i++;
 
-    log_info(logger, "Instruccion: %s", cadena);
     t_tabla_instruccion* instruccionEncontrada = bsearch(cadena, tabla, sizeof(tabla)/sizeof(t_tabla_instruccion), sizeof(t_tabla_instruccion), comparar_instrucciones);
 
     //Bsearch devuelve NULL si no encuentra la instruccion, pero como no habra errores lexicos ni sintacticos no se verifica
@@ -79,8 +115,12 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexio
 
     // Dada la operacion obtenida
     // se solicitan los argumentos segun se requiera
+    uint32_t pid = proceso->pid; // para loguear el pid del proceso
+
     switch(operacion) {
         case INST_NOOP:  // No hace nada
+
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_NOOP sin parametros", pid);
             free(cadena);
             break;
@@ -96,8 +136,9 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexio
             ptr = instruccion + i;
             datos = obtener_cadena(instruccion, ptr, &i);
             
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
-            ejecutar_write(pid, direccion, datos, conexion_memoria);   
+            ejecutar_write(proceso, direccion, datos);   
             break;
         }
             
@@ -112,8 +153,9 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexio
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
-            ejecutar_read(pid, direccion, tamanio, conexion_memoria);
+            ejecutar_read(proceso, direccion, tamanio);
             break;
         }
             
@@ -123,8 +165,9 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexio
             ptr = instruccion + i;
             valor = obtener_entero(instruccion, ptr, &i);
 
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_GOTO con parametro: valor=%d", pid, valor);
-            ejecutar_goto(valor);
+            ejecutar_goto(proceso, valor);
             break;
         }
 
@@ -139,8 +182,9 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexio
             ptr = instruccion + i;
             tiempo = obtener_entero(instruccion, ptr, &i);
 
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_IO con parametros: dispositivo=%s, tiempo=%d", pid, dispositivo, tiempo);
-            ejecutar_io(dispositivo, tiempo);
+            ejecutar_io(proceso, dispositivo, tiempo);
             break;
         }
             
@@ -155,27 +199,34 @@ t_instruccion decode_execute(char* instruccion, int conexion_kernel, int conexio
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_INIT_PROC con parametros: archivo=%s, tamanio=%d", pid, archivo, tamanio);
-            ejecutar_init_proc(archivo, tamanio,conexion_kernel);
+            ejecutar_init_proc(proceso, archivo, tamanio);
             break;
         }
 
         case INST_DUMP_MEMORY: // NO TIENE ARGUMENTOS
+
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_DUMP_MEMORY sin parametros", pid);
             ejecutar_dump_memory();
             break;
 
-        case INST_EXIT: // FINALIZA EL PROCESO 
-            ejecutar_exit(conexion_kernel,pid);
+        case INST_EXIT: // FINALIZA EL PROCESO
+
+            /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_EXIT", pid); 
+            ejecutar_exit(proceso);
             break;
 
         default:
             // Si no se reconoce la operacion, se logea el error y sale de la funcion
             log_error(logger, "Instruccion no reconocida: %s", cadena);
             free(cadena);
-    }
+            return;
+    }    
 
     // si todo se ejecuto correctamente, termina la funcion y prosigue a la siguiente etapa
     return operacion; // se retorna la operacion para verificar si debe terminarse el ciclo
 }
+

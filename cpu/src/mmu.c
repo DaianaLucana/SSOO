@@ -1,4 +1,4 @@
-#include "mmu.h"
+#include "decode.h"    // importa
 
 uint32_t traducir_a_direccion_fisica(uint32_t direccion) {
 
