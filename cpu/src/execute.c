@@ -21,7 +21,7 @@ void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos){
     desplazamiento += sizeof(uint32_t);
     memcpy(paquete->buffer->stream + desplazamiento, &tam_datos, sizeof(uint32_t));
 	
-    desplazamiento += tam_datos;
+    desplazamiento += sizeof(uint32_t);
     memcpy(paquete->buffer->stream + desplazamiento, datos, tam_datos);
 
 	enviar_paquete(paquete, conexion);

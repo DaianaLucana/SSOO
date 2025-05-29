@@ -36,12 +36,13 @@ char* obtener_cadena(char* instruccion, char* ptr, int* index) {
     char* cadena = malloc(MAX_SIZE_CADENA);
     int indexInicial = *index;
 
-    while (isdigit(instruccion[*index]) || isalpha(instruccion[*index]) || instruccion[*index] == '_') {
+    while (/* isdigit(instruccion[*index]) || */ isalpha(instruccion[*index]) || instruccion[*index] == '_') {
         (*index)++;
     }
 
-    strncpy(cadena, ptr, *index - indexInicial);
-    cadena[*index] = '\0';
+    int tam_cadena = *index - indexInicial; 
+    strncpy(cadena, ptr, tam_cadena);
+    cadena[tam_cadena] = '\0';
 
     return cadena;
 }
@@ -55,8 +56,9 @@ int obtener_entero(char* instruccion, char* ptr, int* index) {
         (*index)++;
     }
 
-    strncpy(cadena, ptr, *index - indexInicial); // strncpy copia en cadena desde ptr hasta tam_cadena
-    cadena[*index] = '\0'; 
+    int tam_cadena = *index - indexInicial; 
+    strncpy(cadena, ptr, tam_cadena); // strncpy copia en cadena desde ptr hasta tam_cadena
+    cadena[tam_cadena] = '\0'; 
 
     return atoi(cadena); // Se convierte la cadena a un entero
 }
