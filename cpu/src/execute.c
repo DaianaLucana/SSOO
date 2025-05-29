@@ -132,14 +132,14 @@ void ejecutar_write(t_proceso_actual* proceso, uint32_t direccion, char* datos) 
     uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
     enviar_solicitud_escritura(conexion_memoria, direccionFisica, datos);
 
-    char* respuesta;
-    int codOp = EN_ESPERA;
+    uint32_t codOp = EN_ESPERA;
     
     while(codOp != MENSAJE) {
         codOp = recibir_operacion(conexion_memoria);
     }
-    respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
+    char* respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
 
+    free(respuesta); // Liberar el buffer recibido
     log_info(logger, "PID: %d - Accion: ESCRIBIR - Direccion fisica: %d - valor: VALOR ESCRITO", pid, direccionFisica);
 }
 
@@ -152,13 +152,14 @@ void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t taman
     enviar_solicitud_lectura(conexion_memoria, direccionFisica, tamanio);
 
     char* respuesta;
-    int codOp = EN_ESPERA;
+    uint32_t codOp = EN_ESPERA;
     
     while(codOp != MENSAJE) {
         codOp = recibir_operacion(conexion_memoria);
     }
     respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
 
+    free(respuesta); // Liberar el buffer recibido
     log_info(logger, "PID: %d - Accion: LEER - Direccion fisica: %d - valor: VALOR LEIDO", pid, direccionFisica);
 }
 

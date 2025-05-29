@@ -229,6 +229,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
     }    
 
     // si todo se ejecuto correctamente, termina la funcion y prosigue a la siguiente etapa
+    free(instruccion);
     return operacion; // se retorna la operacion para verificar si debe terminarse el ciclo
 }
 

@@ -60,7 +60,7 @@ void *atender_cliente(void *datosSinTipo)
 			//buscar_instruccion busca la instruccion en el diccionario y la devuelve como char*
 			char* instr_a_enviar = buscar_instruccion(info_instruccion->pid, info_instruccion->pc); //busco la instruccion en el diccionario 
 			
-            enviar_mensaje(instr_a_enviar, fd_conexion);
+            enviar_mensaje_codigo_operacion(instr_a_enviar, fd_conexion, LINEA_DE_INSTRUCCION); //Envia la instrucción leída al CPU
 
             log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
 
