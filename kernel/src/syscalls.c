@@ -90,27 +90,17 @@ void uint32_to_str(uint32_t num, char* buffer, size_t buffer_size) {
 }
 
 void enviar_destruccion_proceso(uint32_t pid ,int conexion_memoria){
-
-    t_paquete *paquete = malloc(sizeof(t_paquete));
-
-	paquete->codigo_operacion = (uint32_t)DESTRUCCION_PROCESO;
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t);
-
-	paquete->codigo_operacion = (uint32_t)DESTRUCCION_PROCESO;
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t);
-
-	paquete->buffer->stream = malloc(paquete->buffer->size);
-
-//	op_code | size buffer | pid |
-
+    t_buffer *buffer = crear_buffer_segun(sizeof(uint32_t) * 2 );
+    //lo que recibe crear buffer es el tamanio de lo que va en el stream
     int offset = 0;
-    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-	
-	enviar_paquete(paquete, conexion_memoria);
-	eliminar_paquete(paquete);
+    void* inicio = buffer->stream;
+    //aniadimos al buffer los datos de usar_io
+     aniadir_int_a_buffer(buffer,usar_io->pid,&offset);
+     aniadir_int_a_buffer(buffer, usar_io->tiempo,&offset);
+
+    buffer->stream = inicio;//ponerlo en otro lugar
+
+    return buffer;
     
 }
 

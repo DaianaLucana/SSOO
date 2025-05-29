@@ -1,5 +1,5 @@
 #include "cpu.h"         // importa
-
+#include "decode.h"
 /* Funciones auxiliares para READ y WRITE */
 
 void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos){
@@ -164,8 +164,8 @@ void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t taman
 
 void ejecutar_goto(t_proceso_actual* proceso, uint32_t valor) {
     uint32_t pid = proceso->pid;
-    uint32_t pc = &(proceso->pc); // Obtenemos el pc del proceso actual
-
+    //uint32_t pc = proceso->pc;  Obtenemos el pc del proceso actual
+    proceso->pc = valor - 1;
     log_info(logger, "%d - Ejecutando GOTO a valor: %d",pid ,valor);
     // *pc = valor-1; //le restamos uno porque al salir del switch se incrementara uno 
 }

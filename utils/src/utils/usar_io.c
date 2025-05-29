@@ -4,6 +4,7 @@
 //lo va a usar kernel e io
 t_buffer* usar_io_serializar(t_usar_io* usar_io){
     t_buffer *buffer = crear_buffer_segun(sizeof(uint32_t) * 2 );
+    //lo que recibe crear buffer es el tamanio de lo que va en el stream
     int offset = 0;
     void* inicio = buffer->stream;
     //aniadimos al buffer los datos de usar_io
