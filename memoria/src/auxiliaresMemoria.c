@@ -61,7 +61,7 @@ void *atender_cliente(void *datosSinTipo)
 			//buscar_instruccion busca la instruccion en el diccionario y la devuelve como char*
 			char* instr_a_enviar = buscar_instruccion(info_instruccion->pid, info_instruccion->pc); //busco la instruccion en el diccionario 
 			
-            enviar_mensaje(instr_a_enviar, fd_conexion);
+            enviar_mensaje_codigo_operacion(instr_a_enviar, fd_conexion, LINEA_DE_INSTRUCCION); //Envia la instrucción leída al CPU
 
             log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
 
@@ -71,12 +71,13 @@ void *atender_cliente(void *datosSinTipo)
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
 			//char* direccion = recibir_buffer(fd_conexion); //recibo la direccion fisica como string
 			//char* instruccion = buscar_instruccion_con_direccion(direccion); //busco la instruccion en la direccion fisica del void
+			recibir_instruccion_lectura(fd_conexion);
 
 			enviar_mensaje("001", fd_conexion); //Envia la instrucción leída al CPU
 			break;
 		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
-			//char* respuesta_operacion = recibir_instruccion_a_agregar(fd_conexion); //Recibe la instrucción a agregar
+			recibir_instruccion_escritura(fd_conexion); //Recibe la instrucción a agregar
 
 			enviar_mensaje("OK", fd_conexion); //Envia la instrucción leída al CPU
 			break;
@@ -239,4 +240,42 @@ uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size,
     desplazamiento += sizeof(uint32_t);
 
     return desplazamiento; //devuelvo el desplazamiento para saber si se recibio todo el buffer (comparando con el size)
+}
+
+void recibir_instruccion_escritura(int socket_cliente) {
+	uint32_t direccion;
+	uint32_t size;
+	uint32_t size_cadena;
+
+    void *buffer = recibir_buffer(&size, socket_cliente);
+
+    int desplazamiento = 0;
+    memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
+
+    desplazamiento += sizeof(uint32_t);
+    memcpy(&size_cadena, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
+
+	char* datos = malloc(size_cadena);
+	desplazamiento += sizeof(uint32_t);
+	memcpy(datos, buffer + desplazamiento, size_cadena); //recibo la cadena de datos
+
+    free(buffer);
+	free(datos); // Lo libera porque no hace nada
+}
+
+void recibir_instruccion_lectura(int socket_cliente) {
+	uint32_t direccion;
+	uint32_t tamanio;
+	uint32_t size;
+
+	void *buffer = recibir_buffer(&size, socket_cliente);
+
+	int desplazamiento = 0;
+	memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
+	
+	desplazamiento += sizeof(uint32_t);
+	memcpy(&tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio
+
+	free(buffer);
+	// No se hace nada con la direccion y el tamanio, solo se reciben
 }
