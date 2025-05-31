@@ -197,7 +197,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             ptr = instruccion + i;
             archivo = obtener_cadena(instruccion, ptr, &i);
             i++; // se salta el espacio
-            printf("%s \n",archivo);
+        
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 

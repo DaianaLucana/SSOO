@@ -129,7 +129,7 @@ t_buffer* leer_buffer(int un_socket) {
 int buffer_leer_int(t_buffer*buffer,int*valor){
     uint32_t dato_int;
     // Deserializamos los campos que tenemos en el buffer
-    memcpy(&dato_int, buffer->stream, sizeof(uint32_t));
+    memcpy(&dato_int, buffer->stream + (*valor), sizeof(uint32_t));
     *valor += sizeof(uint32_t);
     return dato_int;
 }

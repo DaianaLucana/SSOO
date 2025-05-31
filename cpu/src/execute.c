@@ -85,9 +85,9 @@ void enviar_syscall_io(int conexion, uint32_t pid, char* dispositivo, uint32_t t
 void enviar_init_proc(int conexion, uint32_t pid, char* archivo, uint32_t tamanio){
     int offset = 0;
     
-    uint32_t longitud_archivo = string_length(archivo);
+    uint32_t longitud_archivo = string_length(archivo)+1;
 
-    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*3 + longitud_archivo + 1);
+    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*3 + longitud_archivo);
     void* inicio = buff->stream;
     aniadir_int_a_buffer(buff, pid, &offset);//agregoo pid|tamanionombrearchivo|nombre|tamaniobytesarchivo
     

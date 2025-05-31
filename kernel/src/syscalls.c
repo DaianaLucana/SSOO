@@ -25,6 +25,7 @@ void syscall_exit(uint32_t pid){
    
     if(strcmp(respuesta, "OK") == 0){
         pcb* pcb_a_finalizar = sacar_proceso_ejecutando(pid);
+        actualizar_metrica(pcb_a_finalizar,4);
      //hago el log de metricas de estado 
         mostrar_metricas_finales(pcb_a_finalizar);
      //libero pcb del proceso recibido
@@ -74,14 +75,12 @@ void liberar_pcb(pcb* proceso_a_finalizar){
     if (proceso_a_finalizar->listaMetricas != NULL) {
         list_destroy_and_destroy_elements(proceso_a_finalizar->listaMetricas, destruir_metrica);
     }
-
-    // Liberar el string nombre_archivo
-    free(proceso_a_finalizar->nombre_archivo);
-
+    //no liberamos el nombre del archivo ya que no fue reservada memoria y daba error
+    log_info(logger,"## %d - Finaliza el proceso",proceso_a_finalizar->pid);
     // Finalmente, liberar el PCB
     free(proceso_a_finalizar);
 
-    log_info(logger,"## %d - Finaliza el proceso",proceso_a_finalizar->pid);
+    
 }    
 
 
@@ -94,13 +93,14 @@ void enviar_destruccion_proceso(uint32_t pid ,int conexion_memoria){
     //lo que recibe crear buffer es el tamanio de lo que va en el stream
     int offset = 0;
     void* inicio = buffer->stream;
-    //aniadimos al buffer los datos de usar_io
-     aniadir_int_a_buffer(buffer,usar_io->pid,&offset);
-     aniadir_int_a_buffer(buffer, usar_io->tiempo,&offset);
+    //aniadimos al buffer el pid
+     aniadir_int_a_buffer(buffer,pid,&offset);
 
     buffer->stream = inicio;//ponerlo en otro lugar
+    empaquetar_y_enviar(DESTRUCCION_PROCESO,buffer,conexion_memoria);
 
-    return buffer;
+    //liberar_buffer(buffer);
+
     
 }
 
