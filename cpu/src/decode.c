@@ -211,7 +211,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_DUMP_MEMORY sin parametros", pid);
-            ejecutar_dump_memory();
+            ejecutar_dump_memory(proceso);
             break;
 
         case INST_EXIT: // FINALIZA EL PROCESO

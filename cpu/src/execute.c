@@ -50,17 +50,18 @@ void enviar_solicitud_lectura(int conexion, uint32_t direccion, uint32_t tamanio
     eliminar_paquete(paquete);
 }
 
-void enviar_syscall_io(int conexion, uint32_t pid, char* dispositivo, uint32_t tiempo) {
+void enviar_syscall_io(int conexion, uint32_t pid, uint32_t pc, char* dispositivo, uint32_t tiempo) {
     //aca ejecutamos la consulta enviamos el mensaje a io
     t_paquete *paquete = malloc(sizeof(t_paquete));
 
 	paquete->codigo_operacion = (uint32_t)IO;
 	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t)*3
+	paquete->buffer->size = sizeof(uint32_t)*4
                             +(strlen(dispositivo) + 1);
 
 	paquete->buffer->stream = malloc(paquete->buffer->size);
-//	op_code | size buffer | pid | tiempo | tamanio_nombre_dispositivo | nombre_dispositiov
+
+//	op_code | size buffer | pid | pc | tiempo | tamanio_nombre_dispositivo | nombre_dispositivo
 
 	uint32_t tamanio_nombre_dispositivo = strlen(dispositivo) + 1;
     
@@ -68,11 +69,14 @@ void enviar_syscall_io(int conexion, uint32_t pid, char* dispositivo, uint32_t t
     memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
     offset += sizeof(uint32_t);
 
+    memcpy(paquete->buffer->stream , &pc, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
     memcpy(paquete->buffer->stream + offset, &tiempo, sizeof(uint32_t));
     offset += sizeof(uint32_t);
 
 
-   memcpy(paquete->buffer->stream + offset, &tamanio_nombre_dispositivo, sizeof(uint32_t));
+    memcpy(paquete->buffer->stream + offset, &tamanio_nombre_dispositivo, sizeof(uint32_t));
     offset += sizeof(uint32_t);
 
     memcpy(paquete->buffer->stream + offset, dispositivo, tamanio_nombre_dispositivo);
@@ -82,7 +86,7 @@ void enviar_syscall_io(int conexion, uint32_t pid, char* dispositivo, uint32_t t
 
 }
 
-void enviar_init_proc(int conexion, uint32_t pid, char* archivo, uint32_t tamanio){
+void enviar_init_proc(int conexion, uint32_t pid, uint32_t pc, char* archivo, uint32_t tamanio){
     int offset = 0;
     
     uint32_t longitud_archivo = string_length(archivo)+1;
@@ -101,7 +105,28 @@ void enviar_init_proc(int conexion, uint32_t pid, char* archivo, uint32_t tamani
    // liberar_buffer(buff);
 }
 
-void enviar_syscall_exit(int conexion, uint32_t pid){
+void enviar_dump_memory(int conexion, uint32_t pid, uint32_t pc) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+
+    paquete->codigo_operacion = (uint32_t)DUMP_MEMORY;
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = sizeof(uint32_t)*2;
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    //	op_code | size buffer | pid | pc
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
+	
+	enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
+}
+
+void enviar_syscall_exit(int conexion, uint32_t pid, uint32_t pc) {
     t_paquete *paquete = malloc(sizeof(t_paquete));
 
 	paquete->codigo_operacion = (uint32_t)EXIT;
@@ -115,6 +140,8 @@ void enviar_syscall_exit(int conexion, uint32_t pid){
     int offset = 0;
     memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
     offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
 	
 	enviar_paquete(paquete, conexion);
 	eliminar_paquete(paquete);
@@ -173,9 +200,10 @@ void ejecutar_goto(t_proceso_actual* proceso, uint32_t valor) {
 
 void ejecutar_io(t_proceso_actual* proceso, char* dispositivo, uint32_t tiempo) {
     uint32_t pid = proceso->pid;
+    uint32_t pc = proceso->pc; 
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
     
-    enviar_syscall_io(conexion_kernel, pid, dispositivo, tiempo);
+    enviar_syscall_io(conexion_kernel, pid, pc, dispositivo, tiempo);
     log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
 }
 
@@ -187,15 +215,21 @@ void ejecutar_init_proc(t_proceso_actual* proceso, char* archivo, uint32_t taman
     log_info(logger, "%d - Ejecutando INIT_PROC con archivo: %s y tamaño: %d",pid ,archivo, tamanio);
 }
 
-void ejecutar_dump_memory(){
-    
+void ejecutar_dump_memory(t_proceso_actual* proceso) {
+    uint32_t pid = proceso->pid;
+    uint32_t pc = proceso->pc;
+    int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
+
+    enviar_dump_memory(conexion_kernel, pid, pc);
+    log_info(logger, "Ejecutando DUMP_MEMORY");
 }
 
 void ejecutar_exit(t_proceso_actual* proceso) {
     uint32_t pid = proceso->pid;
+    uint32_t pc = proceso->pc;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
-    enviar_syscall_exit(conexion_kernel, pid);
+    enviar_syscall_exit(conexion_kernel, pid, pc);
     log_info(logger, "Ejecutando EXIT");
 }
 
