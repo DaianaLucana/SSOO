@@ -2,6 +2,7 @@
 #define CPU_H
 
 #include "utils/hello.h"
+#include "stdbool.h"
 
 // Lista de operaciones
 typedef enum {
@@ -28,9 +29,15 @@ void recibir_mensaje_desde_memoria(int fd_conexion);
 
 void enviar_solicitud_a_memoria(int conexion,uint32_t pid,uint32_t pc);
 
+int crear_conexion_segun(char* tipo, char* ip, char* puerto);
+
 t_proceso_actual* recibir_paquete_proceso_cpu(int conexion);
 
 t_instruccion fetch_decode_execute(t_proceso_actual* proceso);
+
+bool check_interrupt(int conexion);
+
+void enviar_paquete_proceso_kernel_segun(int conexion, uint32_t pid, uint32_t pc, uint32_t codOp);
 
 char* fetch(t_proceso_actual* proceso);
 

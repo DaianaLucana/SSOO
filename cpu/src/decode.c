@@ -138,9 +138,11 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             ptr = instruccion + i;
             datos = obtener_cadena(instruccion, ptr, &i);
             
+            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
+
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
-            ejecutar_write(proceso, direccion, datos);   
+            ejecutar_write(proceso, direccionFisica, datos);   
             break;
         }
             
@@ -155,9 +157,11 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
+            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
+
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
-            ejecutar_read(proceso, direccion, tamanio);
+            ejecutar_read(proceso, direccionFisica, tamanio);
             break;
         }
             
@@ -210,7 +214,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
         case INST_DUMP_MEMORY: // NO TIENE ARGUMENTOS
 
             /* EXECUTE */
-            log_info(logger, "## PID: %d - Ejecutando INST_DUMP_MEMORY sin parametros", pid);
+            log_info(logger, "## PID: %d - Ejecutando INST_DUMP_MEMORY", pid);
             ejecutar_dump_memory(proceso);
             break;
 

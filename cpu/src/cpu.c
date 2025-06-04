@@ -12,7 +12,6 @@ int main(int argc, char* argv[]) {
     char nombre_log[TAM_NOMBRE_LOG];
     char nombre_proceso[TAM_NOMBRE_PROCESO];
     t_config* config;
-
     //para conexiones
     char* ip_kernel;
     char* ip_memoria; //ips
@@ -40,7 +39,6 @@ int main(int argc, char* argv[]) {
     logger = iniciar_logger(nombre_log, nombre_proceso);
 	
     log_info(logger, "Hola soy un log de cpu %s que sirve para ver si esta inicializado",id_cpu);
-    
     //Iniciar config
     config = iniciar_config("./cpu.config");
 
@@ -51,7 +49,6 @@ int main(int argc, char* argv[]) {
     ip_kernel = config_get_string_value(config, "IP_KERNEL");
     puerto_kernel_dis = config_get_string_value(config,"PUERTO_KERNEL_DISPATCH");
     puerto_kernel_int = config_get_string_value(config,"PUERTO_KERNEL_INTERRUPT");
-
     //de MEMORIA:
     ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     puerto_memoria = config_get_string_value(config,"PUERTO_MEMORIA");
@@ -59,44 +56,23 @@ int main(int argc, char* argv[]) {
 
     /* CREAR LAS CONEXIONES */
 
-    //Crea y revisa conexiones con kernel
+    //kernel dispatch e interrupt, y memoria
+    int fd_conexion_dispatch  = crear_conexion_segun("KERNEL Dispatch", ip_kernel, puerto_kernel_dis);
+    int fd_conexion_interrupt = crear_conexion_segun("KERNEL Interrupt", ip_kernel, puerto_kernel_int);
+    int fd_conexion_memoria   = crear_conexion_segun("MEMORIA", ip_memoria, puerto_memoria);
 
-    int fd_conexion_dispatch = crear_conexion(ip_kernel,puerto_kernel_dis); // kernel: recibe procesos e instrucciones
-    if (fd_conexion_dispatch == -1) {                                       // Si no se pudo conectar al Kernel Dispatch
-        log_error(logger, "No se pudo conectar al Kernel dispatch en %s:%s", ip_kernel, puerto_kernel_dis);
-        return EXIT_FAILURE;
-    }
-    log_info(logger, "Conexión establecida con kernel dispatch en %s:%s", ip_kernel, puerto_kernel_dis);
-
-    int fd_conexion_interrupt = crear_conexion(ip_kernel, puerto_kernel_int); // kernel: recibe interrupciones del kernel
-    if (fd_conexion_interrupt == -1) { // Si no se pudo conectar al Kernel Interrupt
-        log_error(logger, "No se pudo conectar al kernel interrupt en %s:%s", ip_kernel, puerto_kernel_int);
-        return EXIT_FAILURE;
-    }
-    log_info(logger, "Conexión establecida con kernel interrupt en %s:%s", ip_kernel, puerto_kernel_int);
-
-    int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria); // memoria: recibe direcciones e instrucciones
-    if (fd_conexion_memoria == -1) { // Si no se pudo conectar a la memoria
-        log_error(logger, "No se pudo conectar a la memoria en %s:%s", ip_memoria, puerto_memoria);
-        return EXIT_FAILURE;
-    }
-    
 
     /* HANDSHAKE INICIAL */
 
     // al servidor Kernel -> envia el id de la CPU
     enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_dispatch, CPU);  // dispatch
     enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_interrupt, CPU); // interrupt
-
     // al servidor Memoria -> envia el id de la CPU
     enviar_mensaje(id_cpu,fd_conexion_memoria);
     recibir_mensaje_desde_memoria(fd_conexion_memoria);
 
 
     /* CICLO FETCH-DECODE-EXECUTE-CHECKINTERRUPT */
-    // Este ciclo se encarga de recibir los datos del proceso a ejecutar,
-    // obtener las instrucciones desde memoria, decodificarlas y ejecutarlas.
-
     while(1) {
         // Se crea una estructura para guardar y manejar el proceso actual
         t_proceso_actual* proceso = recibir_paquete_proceso_cpu(fd_conexion_dispatch);
@@ -106,23 +82,30 @@ int main(int argc, char* argv[]) {
         // Setea la operacion en INICIO antes de correr el ciclo
         t_instruccion operacion = INICIO;
         
-        while(operacion != INST_EXIT) {
+        while(operacion != INST_IO && operacion != INST_DUMP_MEMORY && operacion != INST_EXIT) {
 
-            operacion = fetch_decode_execute(proceso);
+            operacion = fetch_decode_execute(proceso);  // Obtiene la instruccion desde memoria, la decodifica y ejecuta
     
-            // [Check interrupt] -> Verificar si hay interrupciones
-    
-            // Por cada ciclo se incrementa el PC
-            proceso->pc++; 
+            if(check_interrupt(fd_conexion_interrupt)) {
+                log_info(logger, "## Llega interrupcion al puerto interrupt de la CPU %s", id_cpu);
+                enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, proceso->pid, proceso->pc, INTERRUPCION);
+                break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
+            }
+            
+            if(operacion != INST_GOTO) proceso->pc++; // GOTO no incrementa el pc
         }
-        // Informa que se terminaron de ejecutar todas las instrucciones asociadas al proceso
-        log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", proceso->pid);
+
+        // Informa que se terminaron de ejecutar todas las instrucciones asociadas al proceso si la operacion es INST_EXIT
+        if(operacion == INST_EXIT) {
+            log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", proceso->pid);
+        } else {
+            log_info(logger, "Syscall detectada, se espera un nuevo proceso a ejecutar");
+        }
 
         proceso->pid = 0; // Reinicia pid y pc para la proxima iteracion
         proceso->pc  = 0;
     }
-    // Una vez ejecutadas todas las instrucciones, se envía un mensaje de finalización al kernel
-    log_info(logger, "La CPU %s ha finalizado su ejecucion", id_cpu);
+    log_info(logger, "La CPU %s ha finalizado su ejecucion", id_cpu); // Mensaje de finalización de la CPU
 
 
     /* FINALIZACION DEL CPU */

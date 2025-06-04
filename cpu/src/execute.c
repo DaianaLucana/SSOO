@@ -91,9 +91,11 @@ void enviar_init_proc(int conexion, uint32_t pid, uint32_t pc, char* archivo, ui
     
     uint32_t longitud_archivo = string_length(archivo)+1;
 
-    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*3 + longitud_archivo);
+    //agrego pid | pc | tamanionombrearchivo | nombre | tamaniobytesarchivo
+    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*4 + longitud_archivo);
     void* inicio = buff->stream;
-    aniadir_int_a_buffer(buff, pid, &offset);//agregoo pid|tamanionombrearchivo|nombre|tamaniobytesarchivo
+    aniadir_int_a_buffer(buff, pid, &offset);
+    aniadir_int_a_buffer(buff, pc, &offset); 
     
     aniadir_string_a_buffer(buff, longitud_archivo, archivo, &offset);
     aniadir_int_a_buffer(buff, tamanio, &offset);
@@ -105,48 +107,6 @@ void enviar_init_proc(int conexion, uint32_t pid, uint32_t pc, char* archivo, ui
    // liberar_buffer(buff);
 }
 
-void enviar_dump_memory(int conexion, uint32_t pid, uint32_t pc) {
-    t_paquete *paquete = malloc(sizeof(t_paquete));
-
-    paquete->codigo_operacion = (uint32_t)DUMP_MEMORY;
-    paquete->buffer = malloc(sizeof(t_buffer));
-    paquete->buffer->size = sizeof(uint32_t)*2;
-
-    paquete->buffer->stream = malloc(paquete->buffer->size);
-
-    //	op_code | size buffer | pid | pc
-
-    int offset = 0;
-    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
-	
-	enviar_paquete(paquete, conexion);
-	eliminar_paquete(paquete);
-}
-
-void enviar_syscall_exit(int conexion, uint32_t pid, uint32_t pc) {
-    t_paquete *paquete = malloc(sizeof(t_paquete));
-
-	paquete->codigo_operacion = (uint32_t)EXIT;
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t);
-
-	paquete->buffer->stream = malloc(paquete->buffer->size);
-
-//	op_code | size buffer | pid | pc
-
-    int offset = 0;
-    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
-	
-	enviar_paquete(paquete, conexion);
-	eliminar_paquete(paquete);
-}
-
 
 /* Funciones principales */
 
@@ -155,9 +115,7 @@ void ejecutar_write(t_proceso_actual* proceso, uint32_t direccion, char* datos) 
     uint32_t pid = proceso->pid;
     int conexion_memoria = proceso->fd_conexion_memoria; // Se obtiene el fd de conexion de memoria
 
-    // Traducir la direccion logica a fisica
-    uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
-    enviar_solicitud_escritura(conexion_memoria, direccionFisica, datos);
+    enviar_solicitud_escritura(conexion_memoria, direccion, datos);
 
     uint32_t codOp = EN_ESPERA;
     
@@ -167,7 +125,6 @@ void ejecutar_write(t_proceso_actual* proceso, uint32_t direccion, char* datos) 
     char* respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
 
     free(respuesta); // Liberar el buffer recibido
-    log_info(logger, "PID: %d - Accion: ESCRIBIR - Direccion fisica: %d - valor: VALOR ESCRITO", pid, direccionFisica);
 }
 
 void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t tamanio) {
@@ -175,8 +132,7 @@ void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t taman
     uint32_t pid = proceso->pid;
     int conexion_memoria = proceso->fd_conexion_memoria; // Se obtiene el fd de conexion de memoria
 
-    uint32_t direccionFisica = traducir_a_direccion_fisica(direccion); 
-    enviar_solicitud_lectura(conexion_memoria, direccionFisica, tamanio);
+    enviar_solicitud_lectura(conexion_memoria, direccion, tamanio);
 
     char* respuesta;
     uint32_t codOp = EN_ESPERA;
@@ -187,15 +143,11 @@ void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t taman
     respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
 
     free(respuesta); // Liberar el buffer recibido
-    log_info(logger, "PID: %d - Accion: LEER - Direccion fisica: %d - valor: VALOR LEIDO", pid, direccionFisica);
 }
 
 void ejecutar_goto(t_proceso_actual* proceso, uint32_t valor) {
-    uint32_t pid = proceso->pid;
-    //uint32_t pc = proceso->pc;  Obtenemos el pc del proceso actual
-    proceso->pc = valor - 1;
-    log_info(logger, "%d - Ejecutando GOTO a valor: %d",pid ,valor);
-    // *pc = valor-1; //le restamos uno porque al salir del switch se incrementara uno 
+    // Modificar valor del pc 
+    proceso->pc = valor;
 }
 
 void ejecutar_io(t_proceso_actual* proceso, char* dispositivo, uint32_t tiempo) {
@@ -204,15 +156,14 @@ void ejecutar_io(t_proceso_actual* proceso, char* dispositivo, uint32_t tiempo) 
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
     
     enviar_syscall_io(conexion_kernel, pid, pc, dispositivo, tiempo);
-    log_info(logger, "Ejecutando IO en dispositivo: %s con tiempo: %d", dispositivo, tiempo);
 }
 
 void ejecutar_init_proc(t_proceso_actual* proceso, char* archivo, uint32_t tamanio) {
     uint32_t pid = proceso->pid;
+    uint32_t pc = proceso->pc;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
-    enviar_init_proc(conexion_kernel, pid, archivo, tamanio);
-    log_info(logger, "%d - Ejecutando INIT_PROC con archivo: %s y tamaño: %d",pid ,archivo, tamanio);
+    enviar_init_proc(conexion_kernel, pid, pc, archivo, tamanio);
 }
 
 void ejecutar_dump_memory(t_proceso_actual* proceso) {
@@ -220,8 +171,7 @@ void ejecutar_dump_memory(t_proceso_actual* proceso) {
     uint32_t pc = proceso->pc;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
-    enviar_dump_memory(conexion_kernel, pid, pc);
-    log_info(logger, "Ejecutando DUMP_MEMORY");
+    enviar_paquete_proceso_kernel_segun(conexion_kernel, pid, pc, DUMP_MEMORY);
 }
 
 void ejecutar_exit(t_proceso_actual* proceso) {
@@ -229,8 +179,7 @@ void ejecutar_exit(t_proceso_actual* proceso) {
     uint32_t pc = proceso->pc;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
-    enviar_syscall_exit(conexion_kernel, pid, pc);
-    log_info(logger, "Ejecutando EXIT");
+    enviar_paquete_proceso_kernel_segun(conexion_kernel, pid, pc, EXIT);
 }
 
 
