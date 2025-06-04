@@ -173,7 +173,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_GOTO con parametro: valor=%d", pid, valor);
-            ejecutar_goto(proceso, valor);
+            //ejecutar_goto(proceso, valor); -> anda pero les puedo quemar la maquina jeje
             break;
         }
 
