@@ -81,9 +81,9 @@ int main(int argc, char *argv[])
     llenarDatosParaThread(datosDispatch, config, "PUERTO_ESCUCHA_DISPATCH", "dispatch", "DISPATCH(CPU)");
     llenarDatosParaThread(datosInterrupt, config, "PUERTO_ESCUCHA_INTERRUPT", "interrupt", "INTERRUPT(CPU)");
 
-    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexion_io, (void *)datosIO);
-    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion_de_cpu, (void *)datosDispatch);
-    pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion_de_cpu, (void *)datosInterrupt);
+    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexion, (void *)datosIO);
+    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion, (void *)datosDispatch);
+    pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion, (void *)datosInterrupt);
 
     // Esperar hilos de conexión (los otros ya están detached)
     pthread_join(hiloServidorIO, NULL);

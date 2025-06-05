@@ -24,7 +24,7 @@ void syscall_exit(uint32_t pid){
     }
    
     if(strcmp(respuesta, "OK") == 0){
-        pcb* pcb_a_finalizar = sacar_proceso_ejecutando(pid);
+        pcb* pcb_a_finalizar = sacar_proceso_de_lista(pid,&MUTEX_EXEC,listaExec);
         actualizar_metrica(pcb_a_finalizar,4);
      //hago el log de metricas de estado 
         mostrar_metricas_finales(pcb_a_finalizar);

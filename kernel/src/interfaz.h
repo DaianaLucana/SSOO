@@ -19,7 +19,7 @@ extern pthread_mutex_t MUTEX_COLA_NEW;
 extern pthread_mutex_t MUTEX_EXEC;
 extern pthread_mutex_t MUTEX_LISTA_CPUS;
 extern pthread_mutex_t MUTEX_PID;
-extern pthread_mutex_t MUTEX_COLA_BLOCKED;
+extern pthread_mutex_t MUTEX_BLOCKED;
 extern pthread_mutex_t MUTEX_COLA_PIDS_PROCESOS_ESPERA;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_ready;
@@ -72,9 +72,8 @@ pcb* pop_cola_ready();
 
 void add_cola_exec(pcb* pcb_proceso);
 
-pcb* sacar_proceso_ejecutando(uint32_t pid);
 
-pcb* sacar_proceso_de_blocked(uint32_t pid);
+pcb* sacar_proceso_de_lista(uint32_t pid,pthread_mutex_t* mutex,t_list* listaASacar);
 
 
 void planificador_largo_plazo_fifo(char*,char*);
@@ -86,9 +85,7 @@ char* recibir_mensaje_desde_cliente_memoria_kernel(int);
 void *atender_cliente_kernel(void *datosSinTipo);
 
 
-void atenderConexion_io(void* datosServidorSinTipo);
-
-void atenderConexion_de_cpu(void* datosServidorSinTipo);
+void atenderConexion(void* datosServidorSinTipo);
 
 void cambiar_estado_cpu(int conexion,char nuevo_estado);
 
@@ -140,5 +137,7 @@ void push_cola_pids_procesos_espera(t_queue* pids,uint32_t pid);
 dispositivo_io* encontrar_io_por_fd_conexion(int fd_conexion);
 
 void proceso_blocked_a_ready(uint32_t pid);
+
+void actualizar_pc_en_lista(uint32_t pid, uint32_t nuevo_pc, pthread_mutex_t* mutex, t_list* lista);
 
 #endif

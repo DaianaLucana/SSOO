@@ -69,7 +69,7 @@ void enviar_syscall_io(int conexion, uint32_t pid, uint32_t pc, char* dispositiv
     memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
     offset += sizeof(uint32_t);
 
-    memcpy(paquete->buffer->stream , &pc, sizeof(uint32_t));
+    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
     offset += sizeof(uint32_t);
 
     memcpy(paquete->buffer->stream + offset, &tiempo, sizeof(uint32_t));
