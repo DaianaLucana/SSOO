@@ -140,4 +140,24 @@ void proceso_blocked_a_ready(uint32_t pid);
 
 void actualizar_pc_en_lista(uint32_t pid, uint32_t nuevo_pc, pthread_mutex_t* mutex, t_list* lista);
 
+void inicializo_datos();
+
+void esperar_enter();
+
+void planificador_corto_plazo_fifo();
+
+void planificador_largo_plazo_pmcp(char *puerto_memoria, char *ip_memoria);
+
+pcb * obtener_pcb_lista(t_list *, pthread_mutex_t * mutex);
+
+void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
+
+
+void  crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso);
+
+
+void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex);
+
+
+
 #endif

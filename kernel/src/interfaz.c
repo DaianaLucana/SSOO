@@ -1,16 +1,16 @@
 #include "interfaz.h"
 
 const char *ESTADOS_PROCESO[] = {"NEW", "READY", "EXEC", "BLOCKED", "EXIT", "SUSP.READY", "SUSP.BLOCKED"};
-const int CANT_ESTADOS = 5;
-t_queue *colaNew;
+const int CANT_ESTADOS = 7;
+t_list *listaNew;
 t_queue *colaReady;
 t_list *listaExec;
 t_list *listaBlocked;
 t_list *listaSuspReady;
-uint32_t pid = 1;
+uint32_t pid = 0;
 datos_para_planificador *datos_planificador;
 pthread_mutex_t MUTEX_COLA_READY;
-pthread_mutex_t MUTEX_COLA_NEW;
+pthread_mutex_t MUTEX_NEW;
 pthread_mutex_t MUTEX_EXEC;
 pthread_mutex_t MUTEX_LISTA_ENTRADAS_SALIDAS;
 pthread_mutex_t MUTEX_LISTA_CPUS;
@@ -28,6 +28,19 @@ bool Ingresar_tiempo = true;
 void planificador_corto_plazo()
 {
 
+	if (strcmp(datos_planificador->algoritmo_largo_plazo, "FIFO") == 0)
+	{
+		planificador_corto_plazo_fifo();
+	}
+	else
+	{
+		// otro algoritmo todavia no implementado
+		
+	}
+}
+
+void planificador_corto_plazo_fifo()
+{
 	while (1)
 	{
 		// todo esto funciona con FIFO
@@ -72,12 +85,15 @@ void planificador_largo_plazo()
 	else
 	{
 		// otro algoritmo todavia no implementado
+		planificador_largo_plazo_pmcp(datos_planificador->puerto_memoria, datos_planificador->ip_memoria);
 	}
 }
 
 pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 {
 	pcb *nuevo_pcb = malloc(sizeof(pcb));
+	
+	pthread_mutex_lock(&MUTEX_PID);
 	nuevo_pcb->pid = pid;
 	nuevo_pcb->pc = 0;
 	nuevo_pcb->listaMetricas = list_create();
@@ -99,7 +115,7 @@ pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 void iniciar_semaforos()
 {
 	pthread_mutex_init(&MUTEX_COLA_READY, NULL);
-	pthread_mutex_init(&MUTEX_COLA_NEW, NULL);
+	pthread_mutex_init(&MUTEX_NEW, NULL);
 	pthread_mutex_init(&MUTEX_EXEC, NULL);
 	pthread_mutex_init(&MUTEX_LISTA_ENTRADAS_SALIDAS, NULL);
 	pthread_mutex_init(&MUTEX_LISTA_CPUS, NULL);
@@ -114,7 +130,7 @@ void iniciar_semaforos()
 void finalizar_semaforos()
 {
 	pthread_mutex_destroy(&MUTEX_COLA_READY);
-	pthread_mutex_destroy(&MUTEX_COLA_NEW);
+	pthread_mutex_destroy(&MUTEX_NEW);
 	pthread_mutex_destroy(&MUTEX_EXEC);
 	pthread_mutex_destroy(&MUTEX_LISTA_ENTRADAS_SALIDAS);
 	pthread_mutex_destroy(&MUTEX_LISTA_CPUS);
@@ -184,19 +200,19 @@ uint64_t obtenerTiempoAhora()
 
 void push_cola_new(pcb *pcb_proceso)
 {
-	pthread_mutex_lock(&MUTEX_COLA_NEW);
+	pthread_mutex_lock(&MUTEX_NEW);
 	actualizar_metrica(pcb_proceso, 0);
-	queue_push(colaNew, pcb_proceso);
+	queue_push(listaNew, pcb_proceso);
 	log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pcb_proceso->pid);
-	pthread_mutex_unlock(&MUTEX_COLA_NEW);
+	pthread_mutex_unlock(&MUTEX_NEW);
 }
 
 pcb *pop_cola_new()
 {
-	pthread_mutex_lock(&MUTEX_COLA_NEW);
-	pcb *p = queue_pop(colaNew);
+	pthread_mutex_lock(&MUTEX_NEW);
+	pcb *p = queue_pop(listaNew);
 	actualizar_tiempo(p, 0);
-	pthread_mutex_unlock(&MUTEX_COLA_NEW);
+	pthread_mutex_unlock(&MUTEX_NEW);
 	return p;
 }
 
@@ -253,16 +269,20 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 	while (1)
 	{
 		sem_wait(&sem_nuevo_proceso);
-
-		pcb *pcb_proceso = pop_cola_new();
+		//primero pregunto si memoria puede hcerlo , no lo saco todavia
+		pcb* pcb_proceso = obtener_pcb_lista(listaNew,&MUTEX_NEW);
+		// pcb *pcb_proceso = pop_cola_new();
 
 		char *memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo, pcb_proceso->tamanio_bytes, pcb_proceso->pid, puerto_memoria, ip_memoria);
 		if (strcmp(memoriaConEspacio, "OK") == 0)
 		{ // si devuelve 0 es que no hay espacio entonces no entra al if
 			// printf("Llego el OK\n");
-			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
+			remover_pcb_de_lista(pcb_proceso,listaNew,&MUTEX_NEW);
 
 			push_cola_ready(pcb_proceso);
+
+			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
+
 			sem_post(&sem_ready);
 		}
 		else
@@ -273,6 +293,12 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 		}
 		free(memoriaConEspacio);
 	}
+}
+
+void planificador_largo_plazo_pmcp(char *puerto_memoria, char *ip_memoria)
+{
+
+
 }
 
 void enviar_paquete_proceso_cpu(int conexion, uint32_t pid, uint32_t pc)
@@ -885,3 +911,91 @@ void actualizar_pc_en_lista(uint32_t pid, uint32_t nuevo_pc, pthread_mutex_t* mu
 
     pthread_mutex_unlock(mutex);
 }
+
+
+void iniciar_colas_y_listas(){
+	
+    colaReady = queue_create();
+    listaSuspReady = list_create();
+	listaNew = list_create();
+    lista_dispositivos_io = list_create();
+    lista_cpus = list_create();
+    lista_procesos_espera_entrada_salida = list_create();
+    listaExec = list_create();
+    listaBlocked = list_create();
+}
+
+
+void inicializo_datos(){
+
+  iniciar_colas_y_listas();
+  iniciar_semaforos();
+
+}
+
+
+
+void esperar_enter()
+{
+	char* leido;
+
+	// La primera te la dejo de yapa
+	leido = readline("> ");
+
+	// El resto, las vamos leyendo y logueando hasta recibir un string vacío
+	while(leido != NULL && strcmp(leido, "") != 0){
+		leido = readline("> ");
+	}
+
+	free(leido);
+
+	// ¡No te olvides de liberar las lineas antes de regresar!
+
+}
+
+
+pcb* obtener_pcb_lista(t_list* lista, pthread_mutex_t * mutex){
+
+	pthread_mutex_lock(mutex);
+		
+	if (list_size(lista) > 0 )
+	{
+		//busco el primero ya que es el siguiente que sigue 
+		pcb *proceso = list_get(lista, 0);
+		printf(" PCB en %p\n", proceso);
+		pthread_mutex_unlock(mutex);
+		return proceso;
+	}
+		
+	pthread_mutex_unlock(mutex);
+	return NULL;
+
+}
+
+//esta funcion sirve para remover el pcb cuando ya lo obtuvimos de alguna forma.
+void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex){
+		pthread_mutex_lock(mutex);
+		list_remove_element(lista,proceso);
+		pthread_mutex_unlock(mutex);
+}
+
+
+
+void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
+
+	uint32_t nuevo_pid = obtener_pid();
+    pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
+    agregar_pcb_lista(pcb_inicial,listaNew,&MUTEX_NEW);
+    sem_post(&sem_nuevo_proceso); 
+}
+
+void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex){
+
+	pthread_mutex_lock(mutex);
+	printf(" PCB en %p\n", pcb);
+	list_add (lista, pcb);
+	pthread_mutex_unlock(mutex);
+
+}
+
+

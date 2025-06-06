@@ -1,10 +1,8 @@
 #include "syscalls.h"
 
 void syscall_init_proc(char*archivo, uint32_t tamanio_archivo){
-    uint32_t pid_nuevo = obtener_pid();
-    
-    push_cola_new(crear_pcb(pid_nuevo,archivo,tamanio_archivo));
-    sem_post(&sem_nuevo_proceso);
+  //falta la parte de elegir a quien poner en este caso si es fifo da bien pero los demas no 
+   crear_proceso(archivo,tamanio_archivo);
     
 }
 

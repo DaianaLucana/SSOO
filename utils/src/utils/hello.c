@@ -354,23 +354,6 @@ void liberar_conexion(int socket_cliente)
 	close(socket_cliente);
 }
 
-void leer_consola()
-{
-	char* leido;
-
-	// La primera te la dejo de yapa
-	leido = readline("> ");
-
-	// El resto, las vamos leyendo y logueando hasta recibir un string vacío
-	while(leido != NULL && strcmp(leido, "") != 0){
-		leido = readline("> ");
-	}
-
-	free(leido);
-
-	// ¡No te olvides de liberar las lineas antes de regresar!
-
-}
 
 
 
