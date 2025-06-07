@@ -15,16 +15,8 @@ int main(int argc, char *argv[])
     char *proceso_pseudocodigo = argv[1];
     uint32_t tamanio_proceso = atoi(argv[2]);
 
-    // Crear colas y listas
-    colaNew = queue_create();
-    colaReady = queue_create();
-    listaSuspReady = list_create();
-
-    lista_dispositivos_io = list_create();
-    lista_cpus = list_create();
-    lista_procesos_espera_entrada_salida = list_create();
-    listaExec = list_create();
-    listaBlocked = list_create();
+    inicializo_datos();
+  
     // Inicializar logger y config
     logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
     t_config* config = iniciar_config("./kernel.config");
@@ -34,16 +26,13 @@ int main(int argc, char *argv[])
     char *corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
     char *largo_plazo = config_get_string_value(config,"ALGORITMO_INGRESO_A_READY");
 
-    // Inicializar mutex y semáforos
-    iniciar_semaforos();
 
-    leer_consola();
+    esperar_enter();
     
     // Crear proceso inicial
-    uint32_t nuevo_pid = obtener_pid();
-    pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
-    push_cola_new(pcb_inicial);
-    sem_post(&sem_nuevo_proceso); // avisamos que hay un nuevo proceso
+    crear_proceso(proceso_pseudocodigo,tamanio_proceso);
+
+  
 
     // Enviar datos a planificador largo plazo
     datos_planificador = malloc(sizeof(datos_para_planificador));
@@ -81,9 +70,9 @@ int main(int argc, char *argv[])
     llenarDatosParaThread(datosDispatch, config, "PUERTO_ESCUCHA_DISPATCH", "dispatch", "DISPATCH(CPU)");
     llenarDatosParaThread(datosInterrupt, config, "PUERTO_ESCUCHA_INTERRUPT", "interrupt", "INTERRUPT(CPU)");
 
-    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexion_io, (void *)datosIO);
-    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion_de_cpu, (void *)datosDispatch);
-    pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion_de_cpu, (void *)datosInterrupt);
+    pthread_create(&hiloServidorIO, NULL, (void *)atenderConexion, (void *)datosIO);
+    pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion, (void *)datosDispatch);
+    pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion, (void *)datosInterrupt);
 
     // Esperar hilos de conexión (los otros ya están detached)
     pthread_join(hiloServidorIO, NULL);

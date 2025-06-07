@@ -129,6 +129,7 @@ typedef struct{
 	uint32_t pid;
 	char* dispositivo;
 	uint32_t tamanio_nombre_dispositivo;
+	uint32_t pc;
 }dispositivo_tiempo;
 
 typedef struct{
