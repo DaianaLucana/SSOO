@@ -2,6 +2,35 @@
 #define AUXILIARES_MEMORIA_H
 #include <utils/hello.h>
 
+// La entrada final, la que apunta a memoria de verdad
+typedef struct {
+    t_list* entradas; //es de 4 elementos (xq tiene 4 entradas cada tabla)
+    //estos elementos pueden ser de tipo t_entrada o t_entrada_ult_tabla
+} t_tabla_de_pagina;
+
+/*
+Pag 1 -> entradas = [ptrProxTabla,ptrProxTabla,ptrProxTabla,ptrProxTabla] ¿Serian t_tabla_de_pagina* estos ptr?
+Pag 2 -> entradas = [ptrProxTabla,ptrProxTabla,ptrProxTabla,ptrProxTabla] ¿Serian t_tabla_de_pagina* estos ptr?
+...
+Ultima pag -> entradas = [ptrFrame,ptrFrame,ptrFrame,ptrFrame] ¿Serian void* estos ptr?
+*/
+
+typedef struct {
+    uint32_t cant_accesos_a_TTDPP; //TTDPP = tablas de paginas
+    uint32_t cant_instruccs_solicitadas;
+    uint32_t cant_bajadas_swap;
+    uint32_t cant_subidas_memoria;
+    uint32_t cant_lecturas_memoria;
+    uint32_t cant_escrituras_memoria;
+} t_metricas_proceso;
+
+typedef struct {
+    uint32_t tamanio_proceso;
+    t_list* instrucciones;
+    t_tabla_de_pagina* tabla_primer_nvl;
+    t_metricas_proceso* metricas;
+} t_value_proceso;
+
 /* Tal vez lo use cuando sea necesario el tamanio de bytes
 typedef struct {
     t_list* listaInstrucciones; // Lista de instrucciones
@@ -18,8 +47,9 @@ char* destruirProceso(char* pid);
 void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
 
 //RECIBIR COSAS
-
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
+void recibir_instruccion_escritura(int socket_cliente);
+void recibir_instruccion_lectura(int socket_cliente);
 
 //DES_SERIALIZAR COSAS
 //uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso);

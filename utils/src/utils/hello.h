@@ -104,10 +104,10 @@ typedef struct {
 } t_datos_thread_servidor;
 
 typedef struct{ //esto debe ir en hello.h
-    int pid;
-	int tamanio_nombre_archivo;
+    uint32_t pid;
+	uint32_t tamanio_nombre_archivo;
     char* nombre_archivo;
-    int tamanio_bytes_archivo;
+    uint32_t tamanio_bytes_archivo;
 } t_info_nuevo_proceso;
 
 

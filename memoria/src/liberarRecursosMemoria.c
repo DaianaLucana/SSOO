@@ -11,5 +11,5 @@ void liberar_instrucciones(char* key, t_list* instrucciones) {
 	// Itero la lista y libero cada instrucción
 	list_destroy_and_destroy_elements(instrucciones, free);
 	
-	free(key); // porque se hizo strdup de key_pid
+	//free(key); // porque se hizo strdup de key_pid --> ahora no
 }

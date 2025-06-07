@@ -40,9 +40,8 @@ void *atender_cliente(void *datosSinTipo)
 			free(info_proceso);
 			break;
 		case DESTRUCCION_PROCESO:
-			uint32_t size;
 			uint32_t pid_entero = recibir_pid(fd_conexion);
-//Recibo el pid como string
+			//Recibo el pid como string
 			char* pid = string_itoa(pid_entero);
 			//Destruyo el proceso y devuelvo "OK" o "ERROR"
 			respuesta_operacion = destruirProceso(pid);

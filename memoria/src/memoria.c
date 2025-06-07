@@ -53,6 +53,8 @@ int main(int argc, char* argv[]){
 	config_destroy(config);
 	destruir_diccionario_instrucciones();
 	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
+	//terminar_programa(NULL, logger, config); Es necesario hacer algo de esto?
+
 	return EXIT_SUCCESS;
 }
 
