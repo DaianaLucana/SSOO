@@ -29,7 +29,7 @@ void *atender_cliente(void *datosSinTipo)
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
 			respuesta_operacion = guardar_proceso(info_proceso,pathInstrucciones);
 
-			imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones); //para ver que se guardo el proceso correctamente
+			//imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones); //para ver que se guardo el proceso correctamente
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
@@ -104,13 +104,13 @@ char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
         return "ERROR_PROCESO_NO_EXISTE";
     }
 
-    // dictionary_remove devuelve el VALOR (t_list*).
-    // Esa clave (pid) -> será liberada por destruir_diccionario_instrucciones() al final. IMPORTANTE
-	// Se liberará cuando se llame a destruir_diccionario_instrucciones() que itera
-    // y llama a liberar_instrucciones(char* key_interna_del_dic, t_list* value).
-    t_list* lista_instrucciones_a_liberar = dictionary_remove(dicc_pids_con_instrucciones, pid);
+    t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
     pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
+	t_list* lista_instrucciones_a_liberar = value->instrucciones;
+	//falta destruir tabla_primer_nvl Y TODAS las de los demas niveles
+	
+	free(value->metricas); // Liberar las metricas del proceso
     list_destroy_and_destroy_elements(lista_instrucciones_a_liberar, free);
 
     return "OK";
@@ -123,17 +123,17 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 
 	//Busco el pid en el diccionario
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
-	t_list* instrucciones = dictionary_get(dicc_pids_con_instrucciones, key_pid);
+	t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
 	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+
+	t_list* instrucciones = value->instrucciones;
 
 	return list_get(instrucciones, pc); //retorna la instruccion en el indice indicado por pc
 }
 
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones){
-    //Para guardar un proceso, guardo el pid y las instrucciones en el diccionario dicc_pids_con_instrucciones inicializado en memoria
-	//{pid,[instruccion]}{pid,[instruccion]}{pid,[instruccion]}{pid,[instruccion]}
-
-    //Convierto el pid a string para usarlo como key en el diccionario
+   
+    //Convierto el pid a string
     char key_pid[11]; //como maximo el pid, en formato string, tiene 11 digitos
     sprintf(key_pid, "%d", info_proceso->pid); //paso el pid a string
 
@@ -149,22 +149,28 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
         return "ERROR";
     }
 
-    //Ahora que tengo el pid y el path, me falta la lista de instrucciones para guardarlas
-    t_list* instrucciones = list_create(); //creo lista
-    
-    //Leo lineas
+	
+	//guardo las instrucciones en una lista
+    t_list* instrucciones = list_create(); 
 	leer_lineas_archivo(archivo, instrucciones); //lee el archivo y guarda las lineas en la lista de instrucciones
     fclose(archivo);
-    
-    /* Si en algun momento se necesita el tamanio de bytes del archivo, tal vez necesite hacer esto y guardar esto como valor en el diccionario
-    instrucciones_y_tamanio_archivo_t* pid_instr = malloc(sizeof(instrucciones_y_tamanio_archivo_t));
-    pid_instr->listaInstrucciones = instrucciones;
-    pid_instr->tamanio_bytes = info_proceso->tamanio_bytes_archivo; //NO SE PARA QUE VOY A USAR ESTO, SUPONGO PARA MEMORIA DE USUARIO
-    */
+	
+	//llenar_value(info_proceso, value_proceso, instrucciones); //IMPLEMENTAR ESTO
+    t_value_proceso* value_proceso = malloc(sizeof(t_value_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
+	value_proceso->tamanio_proceso = info_proceso->tamanio_bytes_archivo; //tamanio del proceso
+	value_proceso->instrucciones = instrucciones; //asigno la lista de instrucciones al value_proceso
+	value_proceso->tabla_primer_nvl = NULL; //inicializo tabla_primer_nvl como NULL, se asignara mas adelante
+	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
+	value_proceso->metricas->cant_accesos_a_TTDPP = 0; //inicializo las metricas
+	value_proceso->metricas->cant_instruccs_solicitadas = 0; //inicializo las metricas
+	value_proceso->metricas->cant_bajadas_swap = 0; //inicializo las metricas
+	value_proceso->metricas->cant_subidas_memoria = 0; //inicializo las metricas
+	value_proceso->metricas->cant_lecturas_memoria = 0; //inicializo las metricas
+	value_proceso->metricas->cant_escrituras_memoria = 0; //inicializo las metricas
 
     //Agrego el pid y la lista de instrucciones al diccionario
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
-    dictionary_put(dicc_pids_con_instrucciones, key_pid, instrucciones);
+    dictionary_put(dicc_pids_con_instrucciones, key_pid, value_proceso);
 	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
     //strdup transforma char[] a char*. DEBO LIBERAR MEMORIA DESPUES <-----------------------------------------
 
