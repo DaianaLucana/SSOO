@@ -16,15 +16,13 @@ void enviar_paquete_proceso_kernel_segun(int conexion, uint32_t pid, uint32_t pc
     
     paquete->codigo_operacion = codOp;
     paquete->buffer = malloc(sizeof(t_buffer));
-    paquete->buffer->size = sizeof(uint32_t) * 2; // pid y pc
+    paquete->buffer->size = sizeof(uint32_t) * 1; // pid y pc ... EL PC NO HACE FALTA
 
     paquete->buffer->stream = malloc(paquete->buffer->size);
 
-    // op_code | size buffer | pid | pc
+    // op_code | size buffer | pid | pc .... EL PC NO HACE FALTA SERIA SOLO PID
     int offset = 0;
     memcpy(paquete->buffer->stream + offset, &pid, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
 
     enviar_paquete(paquete, conexion);
     eliminar_paquete(paquete);

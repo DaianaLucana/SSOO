@@ -17,6 +17,7 @@ pthread_mutex_t MUTEX_LISTA_CPUS;
 pthread_mutex_t MUTEX_PID;
 pthread_mutex_t MUTEX_BLOCKED;
 pthread_mutex_t MUTEX_PROCESOS_ESPERA;
+pthread_mutex_t MUTEX_SUSPD_READY;
 sem_t sem_nuevo_proceso;
 sem_t sem_ready;							  // Indica que hay un proceso listo
 sem_t sem_cpu_libre;						  // se activa cuando una CPU termina y queda disponible
@@ -248,10 +249,9 @@ void push_cola_blocked(pcb *pcb_proceso)
 	list_add(listaBlocked, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_BLOCKED);
 }
-
+//no tiene mutex porque lo invoco cuando la llamo 
 void push_cola_pids_procesos_espera(t_queue *pids, uint32_t pid)
 {
-
 	queue_push(pids, pid);
 }
 
@@ -269,8 +269,18 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 	while (1)
 	{
 		sem_wait(&sem_nuevo_proceso);
-		//primero pregunto si memoria puede hcerlo , no lo saco todavia
-		pcb* pcb_proceso = obtener_pcb_lista(listaNew,&MUTEX_NEW);
+		pcb* pcb_proceso ;
+		//antes verifrico en la lista de suspendidoReady
+		if(hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
+			//saco de suspd.ready
+			pcb_proceso = obtener_pcb_lista(listaSuspReady,&MUTEX_SUSPD_READY);
+
+		}else{
+			//primero pregunto si memoria puede hcerlo , no lo saco todavia
+			pcb_proceso = obtener_pcb_lista(listaNew,&MUTEX_NEW);
+		}
+
+	
 		// pcb *pcb_proceso = pop_cola_new();
 
 		char *memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo, pcb_proceso->tamanio_bytes, pcb_proceso->pid, puerto_memoria, ip_memoria);
@@ -445,7 +455,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			dispositivo_io *dispositivio_io = encuentro_dispositivo_io(fd_conexion);
 			log_info(logger, "## %d finalizó IO y pasa a READY", dispositivio_io->proceso_actual);
 			proceso_blocked_a_ready(dispositivio_io->proceso_actual);
-
+			
 			dispositivio_io->estado = 'L';
 			dispositivio_io->proceso_actual = 0;
 			// Aca entonces deberiamos ver que IO quedan pendiente y asignarselas
@@ -560,7 +570,6 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			log_info(logger, "## %d - Solicitó syscall: IO", dt->pid);
 			//la cpu paso de ocupada a libre
 			cambiar_estado_cpu(fd_conexion,'L');
-
 			// aca se libera la CPU entonces la puedo usar podria mandar una señal
 			sem_post(&sem_cpu_libre);
 			// actualizo pc
@@ -731,7 +740,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 			// que pasa si ya esta creado? entonces deberia primero verificar eso
 			procesos_espera_entrada_salida *procesosEnEspera = encontrar_proceso_en_espera(dispositivo);
 
-			if (procesosEnEspera == NULL)
+			if (procesosEnEspera != NULL)
 			{
 				pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
 				push_cola_pids_procesos_espera(procesosEnEspera->pids, pid);
@@ -742,6 +751,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 				pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
 				procesos_espera_entrada_salida *procesoEnEsperaNuevo = malloc(sizeof(procesos_espera_entrada_salida));
 				procesoEnEsperaNuevo->tiempo = tiempo;
+				procesoEnEsperaNuevo->pids = queue_create();
 				push_cola_pids_procesos_espera(procesoEnEsperaNuevo->pids, pid);
 				procesoEnEsperaNuevo->dispositivo = dispositivo;
 
@@ -853,14 +863,25 @@ void asignar_a_un_proceso(dispositivo_io *d_io)
 	procesos_espera_entrada_salida *procesoEntrada = encontrar_proceso_en_espera(d_io->dispositivo);
 	// si hay entonces hay que verificar si hay procesos todavia
 	if (procesoEntrada != NULL)
-	{
-		if (queue_size(procesoEntrada->pids) > 0)
+	{	
+		uint32_t pids = cantidadPids(procesoEntrada->pids);
+		if(pids > 0)
 		{
 			uint32_t pid = pop_cola_pids_procesos_espera(procesoEntrada->pids);
 			// ejecuto IO ya que la cpu mando procesos pero estan en espera.
+			//como removi uno y si no queda ninguno entonces puedo eliminar esa estructura
+			if(pids - 1 == 0){
+				remover_proceso_entrada_salida(procesoEntrada,lista_procesos_espera_entrada_salida,&MUTEX_PROCESOS_ESPERA);
+				libero_procesos_en_espera(procesoEntrada);
+			}
+
 			d_io->estado = 'O';
 			enviar_tiempo_sleep_io(pid, procesoEntrada->tiempo, d_io->fd_conexion);
 			d_io->proceso_actual = pid;
+		}
+		else{
+			remover_proceso_entrada_salida(procesoEntrada,lista_procesos_espera_entrada_salida,&MUTEX_PROCESOS_ESPERA);
+			libero_procesos_en_espera(procesoEntrada);
 		}
 	}
 }
@@ -979,6 +1000,13 @@ void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex){
 		pthread_mutex_unlock(mutex);
 }
 
+void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_list* lista,pthread_mutex_t* mutex){
+		pthread_mutex_lock(mutex);
+		list_remove_element(lista,proceso);
+		pthread_mutex_unlock(mutex);
+}
+
+
 
 
 void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
@@ -992,10 +1020,33 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex){
 
 	pthread_mutex_lock(mutex);
-	printf(" PCB en %p\n", pcb);
 	list_add (lista, pcb);
 	pthread_mutex_unlock(mutex);
 
 }
 
 
+bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex){
+		pthread_mutex_lock(mutex);
+		bool hayElementos = list_size(lista);
+		pthread_mutex_unlock(mutex);
+
+		return hayElementos;
+}
+
+
+uint32_t cantidadPids(t_queue * pids){
+
+	pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
+	uint32_t cantidadProcesosEnEspera = queue_size(pids);
+	pthread_mutex_unlock(&MUTEX_PROCESOS_ESPERA);
+
+	return cantidadProcesosEnEspera;
+}
+
+
+void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada){
+	queue_destroy(procesoEntrada->pids);
+	free(procesoEntrada->dispositivo);
+	free(procesoEntrada);
+}

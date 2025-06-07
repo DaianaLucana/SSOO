@@ -158,6 +158,11 @@ void  crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso);
 
 void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex);
 
+bool hayProcesosEnEspera(t_queue * pids);
 
+void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada);
 
+uint32_t cantidadPids(t_queue * pids);
+
+bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex);
 #endif

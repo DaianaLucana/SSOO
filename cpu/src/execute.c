@@ -92,10 +92,11 @@ void enviar_init_proc(int conexion, uint32_t pid, uint32_t pc, char* archivo, ui
     uint32_t longitud_archivo = string_length(archivo)+1;
 
     //agrego pid | pc | tamanionombrearchivo | nombre | tamaniobytesarchivo
-    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*4 + longitud_archivo);
+    //porque se envia el PC?
+    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*3 + longitud_archivo);
     void* inicio = buff->stream;
     aniadir_int_a_buffer(buff, pid, &offset);
-    aniadir_int_a_buffer(buff, pc, &offset); 
+    // aniadir_int_a_buffer(buff, pc, &offset); 
     
     aniadir_string_a_buffer(buff, longitud_archivo, archivo, &offset);
     aniadir_int_a_buffer(buff, tamanio, &offset);
@@ -153,6 +154,7 @@ void ejecutar_goto(t_proceso_actual* proceso, uint32_t valor) {
 void ejecutar_io(t_proceso_actual* proceso, char* dispositivo, uint32_t tiempo) {
     uint32_t pid = proceso->pid;
     uint32_t pc = proceso->pc; 
+    pc++;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
     
     enviar_syscall_io(conexion_kernel, pid, pc, dispositivo, tiempo);
@@ -169,6 +171,7 @@ void ejecutar_init_proc(t_proceso_actual* proceso, char* archivo, uint32_t taman
 void ejecutar_dump_memory(t_proceso_actual* proceso) {
     uint32_t pid = proceso->pid;
     uint32_t pc = proceso->pc;
+    pc++;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
     enviar_paquete_proceso_kernel_segun(conexion_kernel, pid, pc, DUMP_MEMORY);
