@@ -47,6 +47,22 @@ char* obtener_cadena(char* instruccion, char* ptr, int* index) {
     return cadena;
 }
 
+// Dado una cadena de chars, el ptr de la cadena y un index devuelve una cadena hasta un espacio
+char* obtener_alfanumerico(char* instruccion, char* ptr, int* index) {
+    char* cadena = malloc(MAX_SIZE_CADENA);
+    int indexInicial = *index;
+
+    while (isdigit(instruccion[*index]) || isalpha(instruccion[*index]) || instruccion[*index] == '_') {
+        (*index)++;
+    }
+
+    int tam_cadena = *index - indexInicial; 
+    strncpy(cadena, ptr, tam_cadena);
+    cadena[tam_cadena] = '\0';
+
+    return cadena;
+}
+
 // Dado una cadena de chars, el ptr de la cadena y un index devuelve un entero
 int obtener_entero(char* instruccion, char* ptr, int* index) {
     char* cadena = malloc(MAX_SIZE_CADENA);
@@ -136,7 +152,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             i++; // se salta el espacio
 
             ptr = instruccion + i;
-            datos = obtener_cadena(instruccion, ptr, &i);
+            datos = obtener_alfanumerico(instruccion, ptr, &i);
             
             uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
 
@@ -199,7 +215,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             uint32_t tamanio = 0;
             
             ptr = instruccion + i;
-            archivo = obtener_cadena(instruccion, ptr, &i);
+            archivo = obtener_alfanumerico(instruccion, ptr, &i);
             i++; // se salta el espacio
         
             ptr = instruccion + i;

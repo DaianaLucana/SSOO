@@ -93,8 +93,6 @@ void planificador_largo_plazo()
 pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 {
 	pcb *nuevo_pcb = malloc(sizeof(pcb));
-	
-	pthread_mutex_lock(&MUTEX_PID);
 	nuevo_pcb->pid = pid;
 	nuevo_pcb->pc = 0;
 	nuevo_pcb->listaMetricas = list_create();
@@ -570,6 +568,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			log_info(logger, "## %d - Solicitó syscall: IO", dt->pid);
 			//la cpu paso de ocupada a libre
 			cambiar_estado_cpu(fd_conexion,'L');
+			
 			// aca se libera la CPU entonces la puedo usar podria mandar una señal
 			sem_post(&sem_cpu_libre);
 			// actualizo pc
