@@ -5,7 +5,9 @@ void *atender_cliente(void *datosSinTipo)
 	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
 	int fd_conexion = *(datos->fd_conexion_ptr);
 	char *servidor = datos->servidor;
-	char *pathInstrucciones = datos->path; // path de instrucciones (lo necesita memoria)
+	char *pathInstrucciones = datos->path;
+
+
 	// (*datos).fd_conexion_ptr == datos->fd_conexion_ptr   (RECORDANDO UN POCO LA SINTAXIS)
 	
 	free(datos->fd_conexion_ptr);
@@ -40,8 +42,9 @@ void *atender_cliente(void *datosSinTipo)
 			free(info_proceso);
 			break;
 		case DESTRUCCION_PROCESO:
+			//Recibo el pid del proceso a destruir
 			uint32_t pid_entero = recibir_pid(fd_conexion);
-			//Recibo el pid como string
+			//Transformo el pid a string
 			char* pid = string_itoa(pid_entero);
 			//Destruyo el proceso y devuelvo "OK" o "ERROR"
 			respuesta_operacion = destruirProceso(pid);
@@ -132,7 +135,8 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 }
 
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones){
-   
+	//El proceso se guarda en un diccionario, donde la key es el pid y el value es un t_value_proceso
+
     //Convierto el pid a string
     char key_pid[11]; //como maximo el pid, en formato string, tiene 11 digitos
     sprintf(key_pid, "%d", info_proceso->pid); //paso el pid a string
@@ -155,18 +159,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
 	leer_lineas_archivo(archivo, instrucciones); //lee el archivo y guarda las lineas en la lista de instrucciones
     fclose(archivo);
 	
-	//llenar_value(info_proceso, value_proceso, instrucciones); //IMPLEMENTAR ESTO
-    t_value_proceso* value_proceso = malloc(sizeof(t_value_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
-	value_proceso->tamanio_proceso = info_proceso->tamanio_bytes_archivo; //tamanio del proceso
-	value_proceso->instrucciones = instrucciones; //asigno la lista de instrucciones al value_proceso
-	value_proceso->tabla_primer_nvl = NULL; //inicializo tabla_primer_nvl como NULL, se asignara mas adelante
-	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
-	value_proceso->metricas->cant_accesos_a_TTDPP = 0; //inicializo las metricas
-	value_proceso->metricas->cant_instruccs_solicitadas = 0; //inicializo las metricas
-	value_proceso->metricas->cant_bajadas_swap = 0; //inicializo las metricas
-	value_proceso->metricas->cant_subidas_memoria = 0; //inicializo las metricas
-	value_proceso->metricas->cant_lecturas_memoria = 0; //inicializo las metricas
-	value_proceso->metricas->cant_escrituras_memoria = 0; //inicializo las metricas
+	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones); //IMPLEMENTAR ESTO
 
     //Agrego el pid y la lista de instrucciones al diccionario
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
@@ -187,6 +180,66 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
     log_info(logger, "Se guardaron las instrucciones del proceso %d en el diccionario", info_proceso->pid);
 
     return "OK";
+}
+
+t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones) {
+	//Creo Value del diccionario, que es un t_value_proceso
+	t_value_proceso* value_proceso = malloc(sizeof(t_value_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
+	
+	//Tamanio del proceso
+	value_proceso->tamanio_proceso = info_proceso->tamanio_bytes_archivo; //tamanio del proceso
+
+	//Instrucciones del proceso
+	value_proceso->instrucciones = instrucciones; //asigno la lista de instrucciones al value_proceso
+
+	//Tabla de paginas del proceso
+	t_tabla_de_pagina* tabla_nvl_1 = crear_tabla_de_nivel(value_proceso,1);
+	t_tabla_de_pagina* tabla_nvl_2 = crear_tabla_de_nivel(value_proceso,2);
+	t_tabla_de_pagina* tabla_nvl_3 = crear_tabla_de_nivel(value_proceso,3);
+	value_proceso->tabla_primer_nvl = tabla_nvl_1; //asigno la tabla de nivel 1 al value_proceso
+	list_add_in_index(tabla_nvl_1->entradas, 0, tabla_nvl_2); //asigno la tabla de nivel 2 a la tabla de nivel 1
+	list_add_in_index(tabla_nvl_2->entradas, 0, tabla_nvl_3); //asigno la tabla de nivel 3 a la tabla de nivel 2
+	//MODIFICAR ESTO PARA QUE SEA DINAMICO
+
+	//Asigno frame al proceso
+	//HACER
+	
+	//Metricas del proceso
+	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <----------------- 	
+	value_proceso->metricas->cant_accesos_a_TTDPP = 0; //inicializo las metricas 	
+	value_proceso->metricas->cant_instruccs_solicitadas = 0; //inicializo las metricas 	
+	value_proceso->metricas->cant_bajadas_swap = 0; //inicializo las metricas 	
+	value_proceso->metricas->cant_subidas_memoria = 0; //inicializo las metricas 	
+	value_proceso->metricas->cant_lecturas_memoria = 0; //inicializo las metricas 	
+	value_proceso->metricas->cant_escrituras_memoria = 0; //inicializo las metricas
+
+	return value_proceso;
+}
+
+t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t nivelTabla) {
+	t_tabla_de_pagina* tabla = malloc(sizeof(t_tabla_de_pagina)); //LIBERAR MEMORIA DESPUES <-----------------
+	tabla->nivel = nivelTabla; //asigno el nivel de la tabla
+	tabla->entradas = list_create(); //creo la lista de entradas de la tabla
+
+	//Creo las entradas de la tabla
+	if(nivelTabla!=3){ //MODIFICAR 3 CON EL VALOR DEL CONFIG DE CANT DE NIVELES <-----------------
+		for (int i = 0; i < configs->entradas_por_tabla; i++) { //MODIFICAR 4 CON EL VALOR DEL CONFIG DE CANT_ENTRADAS <-----------------
+			t_entrada* entrada = malloc(sizeof(t_entrada)); //LIBERAR MEMORIA DESPUES <-----------------
+			entrada->ptrTabla = NULL;
+			entrada->validez = 0;
+			list_add(tabla->entradas, entrada);
+		}
+	}
+	if(nivelTabla==3){ //MODIFICAR 3 CON EL VALOR DEL CONFIG DE CANT DE NIVELES <-----------------
+		for (int i = 0; i < configs->entradas_por_tabla; i++) { //MODIFICAR 4 CON EL VALOR DEL CONFIG DE CANT_ENTRADAS <-----------------
+			t_entrada_ult_tabla* entrada = malloc(sizeof(t_entrada)); //LIBERAR MEMORIA DESPUES <-----------------
+			entrada->ptrFrame = NULL;
+			entrada->validez = 0; 
+			list_add(tabla->entradas, entrada);
+		}
+	}
+
+	return tabla; //retorno por valor, no es necesario liberar memoria porque ya se libero en el malloc	
 }
 
 void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {

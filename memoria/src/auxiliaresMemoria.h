@@ -4,15 +4,28 @@
 
 // La entrada final, la que apunta a memoria de verdad
 typedef struct {
+    uint32_t nivel;
     t_list* entradas; //es de 4 elementos (xq tiene 4 entradas cada tabla)
     //estos elementos pueden ser de tipo t_entrada o t_entrada_ult_tabla
 } t_tabla_de_pagina;
 
+// Entradas para tablas de paginas que no son la ultima
+typedef struct {
+    t_tabla_de_pagina* ptrTabla;
+    uint32_t validez; //0 si no es valida, 1 si es valida
+} t_entrada;
+
+// Entrada para la ultima tabla de paginas, que apunta a memoria real
+typedef struct {
+    void* ptrFrame;
+    uint32_t validez; //0 si no es valida, 1 si es valida
+} t_entrada_ult_tabla;
+
 /*
-Pag 1 -> entradas = [ptrProxTabla,ptrProxTabla,ptrProxTabla,ptrProxTabla] ¿Serian t_tabla_de_pagina* estos ptr?
-Pag 2 -> entradas = [ptrProxTabla,ptrProxTabla,ptrProxTabla,ptrProxTabla] ¿Serian t_tabla_de_pagina* estos ptr?
+Pag 1 -> entradas = [(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez)] ¿Serian t_tabla_de_pagina* estos ptr?
+Pag 2 -> entradas = [(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez)] ¿Serian t_tabla_de_pagina* estos ptr?
 ...
-Ultima pag -> entradas = [ptrFrame,ptrFrame,ptrFrame,ptrFrame] ¿Serian void* estos ptr?
+Ultima pag -> entradas = [(ptrFrame,validez),(ptrFrame,validez),(ptrFrame,validez),(ptrFrame,validez)] ¿Serian void* estos ptr?
 */
 
 typedef struct {
@@ -38,6 +51,19 @@ typedef struct {
 } instrucciones_y_tamanio_archivo_t;
 */
 
+typedef struct {
+    char* puertoEscucha;
+    uint32_t tamanio_memoria;
+    uint32_t tamanio_pagina;
+    uint32_t entradas_por_tabla;
+    uint32_t cant_niveles;
+    uint32_t retardo_memoria;
+    char* pathSwapfile;
+    uint32_t retardo_swap;
+    char* dump_path;
+    char* pathInstrucciones; // Path donde se encuentran las instrucciones de los procesos
+} memoria_configs;
+
 //GENERICOS
 void* atender_cliente(void* datos_cliente);
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones);
@@ -45,6 +71,9 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc);
 void imprimir_diccionario_instrucciones(t_dictionary*);
 char* destruirProceso(char* pid);
 void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
+t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones);
+t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t nivelTabla);
+void guardar_configs(t_config* config);
 
 //RECIBIR COSAS
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
@@ -55,7 +84,10 @@ void recibir_instruccion_lectura(int socket_cliente);
 //uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso);
 uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size, t_peticion_instruccion* info_peticion_instruccion);
 
+//Variables globales
 extern t_dictionary* dicc_pids_con_instrucciones; //su key es el pid y el valor es un puntero a la estructura pid_instrucciones_t
 extern pthread_mutex_t mutex_diccionario_instrucciones;
+extern void* memoria_usuario;
+extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
 
 #endif

@@ -5,11 +5,13 @@
 t_dictionary* dicc_pids_con_instrucciones; //para que pueda ser usada por distintos modulos, la declaro globalmente
 pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
 
-//EL VALUE DEL DICCIONARIO VA A TENER QUE SER UN TAD CON LA LISTA Y EL PID (QUE ES EL PID).
-//Por ende termina siendo al pedo tener un diccionario me parece
+//Creo memoria de usuario
+void* memoria_usuario;
+memoria_configs* configs;
 
 int main(int argc, char* argv[]){
     saludar("memoria");
+
 
 	//Inicializo el diccionario para guardar los pids y las instrucciones
 	dicc_pids_con_instrucciones = dictionary_create();
@@ -17,19 +19,23 @@ int main(int argc, char* argv[]){
 	// Inicializo el mutex
 	pthread_mutex_init(&mutex_diccionario_instrucciones, NULL);
 
-	t_config* config;
-
+	// Inicializo logger
     logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
 	log_info(logger, "Hola soy el server de memoria");
     
 	//Inicializo config
+	t_config* config;
     config = iniciar_config("./memoria.config");
+	
+    //Obtengo valores del config (sin LOG_LEVEL)
+	guardar_configs(config);
 
-    //Obtengo valores del config
-    char* puertoEscucha = config_get_string_value(config,"PUERTO_ESCUCHA");
-	char* pathInstrucciones = config_get_string_value(config,"PATH_INSTRUCCIONES");
+	// inicio memoria de usuario
+	memoria_usuario = malloc(configs->tamanio_memoria);
+	uint32_t cantidad_frames = configs->tamanio_memoria / configs->tamanio_pagina; //tamaño frame = tamanio_pagina
+	log_info(logger, "Memoria de usuario inicializada con tamaño de %d bytes y %d frames de %d bytes", configs->tamanio_memoria, cantidad_frames, configs->tamanio_pagina);
 
-	int server_fd = iniciar_servidor(puertoEscucha,"memoria");
+	int server_fd = iniciar_servidor(configs->puertoEscucha,"memoria");
 	log_info(logger, "Servidor memoria listo para recibir al cliente");
 
 	while (1) {
@@ -41,7 +47,7 @@ int main(int argc, char* argv[]){
 		datos_cliente_t* datosCliente = malloc(sizeof(datos_cliente_t));
 		datosCliente->fd_conexion_ptr=fd_conexion_ptr;
 		datosCliente->servidor="MEMORIA";
-		datosCliente->path = pathInstrucciones;
+		datosCliente->path = configs->pathInstrucciones; // ESTO YA NO ES NECESARIO
 		// free para fd_conexion_ptr en "enviar_mensaje", y para servidor en "recibir_mensaje" (en atender_cliente)
 		
 		// Creamos el hilo para atender al cliente
@@ -58,5 +64,21 @@ int main(int argc, char* argv[]){
 	return EXIT_SUCCESS;
 }
 
+void guardar_configs(t_config* config) {
+	// Reservamos memoria para la estructura de configuración
+	configs = malloc(sizeof(memoria_configs));
+	
+	// Asignamos los valores desde el config a la estructura global
+	configs->puertoEscucha = config_get_string_value(config, "PUERTO_ESCUCHA");
+	configs->tamanio_memoria = config_get_int_value(config, "TAM_MEMORIA");
+	configs->tamanio_pagina = config_get_int_value(config, "TAM_PAGINA");
+	configs->entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
+	configs->cant_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
+	configs->retardo_memoria = config_get_int_value(config, "RETARDO_MEMORIA");
+	configs->pathSwapfile = strdup(config_get_string_value(config, "PATH_SWAPFILE"));
+	configs->retardo_swap = config_get_int_value(config, "RETARDO_SWAP");
+	configs->dump_path = strdup(config_get_string_value(config, "DUMP_PATH"));
+	configs->pathInstrucciones = strdup(config_get_string_value(config, "PATH_INSTRUCCIONES"));
+}
 
 
