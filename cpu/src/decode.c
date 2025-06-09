@@ -36,7 +36,7 @@ char* obtener_cadena(char* instruccion, char* ptr, int* index) {
     char* cadena = malloc(MAX_SIZE_CADENA);
     int indexInicial = *index;
 
-    while (/* isdigit(instruccion[*index]) || */ isalpha(instruccion[*index]) || instruccion[*index] == '_') {
+    while (isalpha(instruccion[*index]) || instruccion[*index] == '_') {
         (*index)++;
     }
 
@@ -189,7 +189,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_GOTO con parametro: valor=%d", pid, valor);
-            //ejecutar_goto(proceso, valor); -> anda pero les puedo quemar la maquina jeje
+            ejecutar_goto(proceso, valor); // -> manejar con precaucion
             break;
         }
 

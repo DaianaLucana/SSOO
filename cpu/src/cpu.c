@@ -91,9 +91,8 @@ int main(int argc, char* argv[]) {
                 enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, proceso->pid, proceso->pc, INTERRUPCION);
                 break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
             }
-            //comente esto porque si no , no avanza y no ejecuta nada
-            // if(operacion != INST_GOTO)
-            proceso->pc++; // GOTO no incrementa el pc
+            
+            if(operacion != INST_GOTO) proceso->pc++; // GOTO no incrementa el pc
         }
 
         // Informa que se terminaron de ejecutar todas las instrucciones asociadas al proceso si la operacion es INST_EXIT

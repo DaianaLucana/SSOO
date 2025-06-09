@@ -86,7 +86,7 @@ void enviar_syscall_io(int conexion, uint32_t pid, uint32_t pc, char* dispositiv
 
 }
 
-void enviar_init_proc(int conexion, uint32_t pid, uint32_t pc, char* archivo, uint32_t tamanio){
+void enviar_init_proc(int conexion, uint32_t pid, char* archivo, uint32_t tamanio){
     int offset = 0;
     
     uint32_t longitud_archivo = string_length(archivo)+1;
@@ -96,7 +96,6 @@ void enviar_init_proc(int conexion, uint32_t pid, uint32_t pc, char* archivo, ui
     t_buffer* buff = crear_buffer_segun(sizeof(uint32_t)*3 + longitud_archivo);
     void* inicio = buff->stream;
     aniadir_int_a_buffer(buff, pid, &offset);
-    // aniadir_int_a_buffer(buff, pc, &offset); 
     
     aniadir_string_a_buffer(buff, longitud_archivo, archivo, &offset);
     aniadir_int_a_buffer(buff, tamanio, &offset);
@@ -106,6 +105,20 @@ void enviar_init_proc(int conexion, uint32_t pid, uint32_t pc, char* archivo, ui
     empaquetar_y_enviar(INIT_PROC, buff, conexion);
 
    // liberar_buffer(buff);
+}
+
+void enviar_exit(int conexion, uint32_t pid) {
+    t_buffer* buff = crear_buffer_segun(sizeof(uint32_t));
+    void* inicio = buff->stream;
+    int offset = 0;
+
+    aniadir_int_a_buffer(buff, pid, &offset);
+    
+    buff->stream = inicio;
+
+    empaquetar_y_enviar(EXIT, buff, conexion);
+
+    // liberar_buffer(buff);
 }
 
 
@@ -165,7 +178,7 @@ void ejecutar_init_proc(t_proceso_actual* proceso, char* archivo, uint32_t taman
     uint32_t pc = proceso->pc;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
-    enviar_init_proc(conexion_kernel, pid, pc, archivo, tamanio);
+    enviar_init_proc(conexion_kernel, pid, archivo, tamanio);
 }
 
 void ejecutar_dump_memory(t_proceso_actual* proceso) {
@@ -179,10 +192,9 @@ void ejecutar_dump_memory(t_proceso_actual* proceso) {
 
 void ejecutar_exit(t_proceso_actual* proceso) {
     uint32_t pid = proceso->pid;
-    uint32_t pc = proceso->pc;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
-    enviar_paquete_proceso_kernel_segun(conexion_kernel, pid, pc, EXIT);
+    enviar_exit(conexion_kernel, pid);
 }
 
 
