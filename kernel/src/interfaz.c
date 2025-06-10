@@ -105,7 +105,7 @@ pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 	nuevo_pcb->listaMetricas = list_create();
 	nuevo_pcb->tamanio_bytes = tamanio_bytes;
 	nuevo_pcb->nombre_archivo = nombre_archivo;
-	nuevo_pcb->timestamp_inicio = 0;
+	nuevo_pcb->timestamp_inicio = 0;//Acordarse de que si usamos esta funcion , este cmapo debe tener algun valor ya que lo usamos unicamente para encontrar la diferencia.
 	for (int i = 0; i < CANT_ESTADOS; i++)
 	{
 		metrica_estado_tiempo *metrica = malloc(sizeof(metrica_estado_tiempo));
@@ -275,14 +275,22 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 	{
 		sem_wait(&sem_nuevo_proceso);
 		pcb* pcb_proceso ;
+		int estado;
+		t_list* listaCopia ;
+		pthread_mutex_t* mutex;
 		//antes verifrico en la lista de suspendidoReady
 		if(hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
 			//saco de suspd.ready
 			pcb_proceso = obtener_pcb_lista(listaSuspReady,&MUTEX_SUSPD_READY);
-
+			estado = ESTADO_SUSP_READY;
+			listaCopia = listaSuspReady;
+			mutex = &MUTEX_SUSPD_READY;
 		}else{
 			//primero pregunto si memoria puede hcerlo , no lo saco todavia
 			pcb_proceso = obtener_pcb_lista(listaNew,&MUTEX_NEW);
+			estado = ESTADO_NEW;
+			listaCopia = listaNew;
+			mutex = &MUTEX_NEW;
 		}
 
 	
@@ -292,7 +300,12 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 		if (strcmp(memoriaConEspacio, "OK") == 0)
 		{ // si devuelve 0 es que no hay espacio entonces no entra al if
 			// printf("Llego el OK\n");
-			remover_pcb_de_lista(pcb_proceso,listaNew,&MUTEX_NEW);
+			
+			remover_pcb_de_lista(pcb_proceso,listaCopia,mutex);
+
+			actualizar_tiempo(pcb_proceso,estado);
+			
+			
 
 			push_cola_ready(pcb_proceso);
 
@@ -1017,6 +1030,7 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 
 	uint32_t nuevo_pid = obtener_pid();
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
+	actualizar_metrica(pcb_inicial,ESTADO_NEW);
     agregar_pcb_lista(pcb_inicial,listaNew,&MUTEX_NEW);
     sem_post(&sem_nuevo_proceso); 
 }
