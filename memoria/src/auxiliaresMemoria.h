@@ -12,20 +12,20 @@ typedef struct {
 // Entradas para tablas de paginas que no son la ultima
 typedef struct {
     t_tabla_de_pagina* ptrTabla;
-    uint32_t validez; //0 si no es valida, 1 si es valida
+    uint8_t validez; //0 si no es valida, 1 si es valida
 } t_entrada;
 
 // Entrada para la ultima tabla de paginas, que apunta a memoria real
 typedef struct {
-    void* ptrFrame;
-    uint32_t validez; //0 si no es valida, 1 si es valida
+    uint32_t ptrFrame;
+    uint8_t validez; //0 si no es valida, 1 si es valida
 } t_entrada_ult_tabla;
 
 /*
 Pag 1 -> entradas = [(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez)] ¿Serian t_tabla_de_pagina* estos ptr?
 Pag 2 -> entradas = [(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez)] ¿Serian t_tabla_de_pagina* estos ptr?
 ...
-Ultima pag -> entradas = [(ptrFrame,validez),(ptrFrame,validez),(ptrFrame,validez),(ptrFrame,validez)] ¿Serian void* estos ptr?
+Ultima pag -> entradas = [(Frame,validez),(Frame,validez),(Frame,validez),(Frame,validez)]
 */
 
 typedef struct {
