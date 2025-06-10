@@ -8,6 +8,13 @@
 
 extern const char* ESTADOS_PROCESO[];
 extern const int CANT_ESTADOS;
+extern const int ESTADO_NEW;
+extern const int ESTADO_READY;
+extern const int ESTADO_EXEC;
+extern const int ESTADO_BLOCKED;
+extern const int ESTADO_EXIT;
+extern const int ESTADO_SUSP_READY;
+extern const int ESTADO_SUSP_BLOCKED;
 extern t_queue * colaNew;
 extern t_queue * colaReady;
 extern t_list * listaExec;

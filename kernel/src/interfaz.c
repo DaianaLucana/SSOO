@@ -2,6 +2,13 @@
 
 const char *ESTADOS_PROCESO[] = {"NEW", "READY", "EXEC", "BLOCKED", "EXIT", "SUSP.READY", "SUSP.BLOCKED"};
 const int CANT_ESTADOS = 7;
+const int ESTADO_NEW = 0;
+const int ESTADO_READY = 1;
+const int ESTADO_EXEC = 2;
+const int ESTADO_BLOCKED = 3;
+const int ESTADO_EXIT = 4;
+const int ESTADO_SUSP_READY = 5;
+const int ESTADO_SUSP_BLOCKED = 6;
 t_list *listaNew;
 t_queue *colaReady;
 t_list *listaExec;
@@ -200,7 +207,7 @@ uint64_t obtenerTiempoAhora()
 void push_cola_new(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_NEW);
-	actualizar_metrica(pcb_proceso, 0);
+	actualizar_metrica(pcb_proceso, ESTADO_NEW);
 	queue_push(listaNew, pcb_proceso);
 	log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pcb_proceso->pid);
 	pthread_mutex_unlock(&MUTEX_NEW);
@@ -210,7 +217,7 @@ pcb *pop_cola_new()
 {
 	pthread_mutex_lock(&MUTEX_NEW);
 	pcb *p = queue_pop(listaNew);
-	actualizar_tiempo(p, 0);
+	actualizar_tiempo(p, ESTADO_NEW);
 	pthread_mutex_unlock(&MUTEX_NEW);
 	return p;
 }
@@ -218,7 +225,7 @@ pcb *pop_cola_new()
 void push_cola_ready(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_COLA_READY);
-	actualizar_metrica(pcb_proceso, 1);
+	actualizar_metrica(pcb_proceso, ESTADO_READY);
 	queue_push(colaReady, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_COLA_READY);
 }
@@ -227,7 +234,7 @@ pcb *pop_cola_ready()
 {
 	pthread_mutex_lock(&MUTEX_COLA_READY);
 	pcb *p = queue_pop(colaReady);
-	actualizar_tiempo(p, 1);
+	actualizar_tiempo(p, ESTADO_READY);
 	pthread_mutex_unlock(&MUTEX_COLA_READY);
 	return p;
 }
@@ -235,7 +242,7 @@ pcb *pop_cola_ready()
 void add_cola_exec(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_EXEC);
-	actualizar_metrica(pcb_proceso, 2);
+	actualizar_metrica(pcb_proceso, ESTADO_EXEC);
 	list_add(listaExec, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_EXEC);
 }
@@ -243,7 +250,7 @@ void add_cola_exec(pcb *pcb_proceso)
 void push_cola_blocked(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_BLOCKED);
-	actualizar_metrica(pcb_proceso, 3);
+	actualizar_metrica(pcb_proceso, ESTADO_BLOCKED);
 	list_add(listaBlocked, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_BLOCKED);
 }
@@ -557,11 +564,10 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			cambiar_estado_cpu(fd_conexion, 'L');
 			// recibo de cpu el pid
 			uint32_t pid_a_finalizar = recibir_pid(fd_conexion);
-			// signal cpu liberada
-			sem_post(&sem_cpu_libre);
 			// log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar);
-
+			// signal cpu liberada
+			sem_post(&sem_cpu_libre);
 			break;
 		case IO:
 			dispositivo_tiempo *dt = recibir_tiempo_dispositivo(fd_conexion);
@@ -723,7 +729,6 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 	else
 	{
 		bloqueo_proceso(pid);
-		log_info(logger, "## %d Pasa del estado EXEC al estado BLOCKED", pid);
 		log_info(logger, "## %d - Bloqueado por IO: %s", pid, dispositivo);
 		if (dispositivoIO->estado == 'L')
 		{
@@ -792,7 +797,7 @@ void bloqueo_proceso(uint32_t pid)
 
 	pcb *pcb_proceso = sacar_proceso_de_lista(pid, &MUTEX_EXEC, listaExec);
 	// poner metrica log
-	actualizar_tiempo(pcb_proceso, 2);
+	actualizar_tiempo(pcb_proceso, ESTADO_EXEC);
 
 	push_cola_blocked(pcb_proceso);
 
@@ -907,7 +912,7 @@ void proceso_blocked_a_ready(uint32_t pid)
 	// remove de la lista con ese pid
 	pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
 	// actualizo el tiempo
-	actualizar_tiempo(proceso, 3);
+	actualizar_tiempo(proceso, ESTADO_BLOCKED);
 	// lo meto en ready
 	push_cola_ready(proceso);
 	sem_post(&sem_ready);
