@@ -28,15 +28,6 @@ void syscall_exit(uint32_t pid){
         mostrar_metricas_finales(pcb_a_finalizar);
      //libero pcb del proceso recibido
         liberar_pcb(pcb_a_finalizar);
-
-        if(	!list_is_empty (listaSuspReady)){
-            //trato de que uno o mas  procesos puedan pasar de SUSP/READY A READY
-            //planificador_medio_plazo();
-        }else{
-        //si SUSP/READY esta vacio paso uno o mas  de NEW a READY
-            planificador_largo_plazo();
-        }
-    
     }
 
 }
