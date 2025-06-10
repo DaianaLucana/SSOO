@@ -552,13 +552,13 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 			break;
 		case EXIT:
-			// signal cpu liberada
-			sem_post(&sem_cpu_libre);
+			
 			// debo cambiarle el estado a cpu
 			cambiar_estado_cpu(fd_conexion, 'L');
 			// recibo de cpu el pid
 			uint32_t pid_a_finalizar = recibir_pid(fd_conexion);
-
+			// signal cpu liberada
+			sem_post(&sem_cpu_libre);
 			// log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar);
 
