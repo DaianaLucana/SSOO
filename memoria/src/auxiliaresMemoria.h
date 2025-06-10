@@ -17,7 +17,7 @@ typedef struct {
 
 // Entrada para la ultima tabla de paginas, que apunta a memoria real
 typedef struct {
-    uint32_t ptrFrame;
+    uint32_t nroFrame;
     uint8_t validez; //0 si no es valida, 1 si es valida
 } t_entrada_ult_tabla;
 
@@ -74,6 +74,7 @@ void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
 t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones);
 t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t nivelTabla);
 void guardar_configs(t_config* config);
+uint32_t contar_bits_libres_bitarray();
 
 //RECIBIR COSAS
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
@@ -89,5 +90,7 @@ extern t_dictionary* dicc_pids_con_instrucciones; //su key es el pid y el valor 
 extern pthread_mutex_t mutex_diccionario_instrucciones;
 extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
+extern t_bitarray* frames_libres; //bitmap de frames
+extern pthread_mutex_t mutex_frames; // USAR
 
 #endif

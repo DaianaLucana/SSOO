@@ -153,6 +153,16 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
         return "ERROR";
     }
 
+	int paginas_necesarias_proceso = ceil(info_proceso->tamanio_bytes_archivo / configs->tamanio_pagina);
+	//Si no tengo frames disponibles, no puedo guardar el proceso
+	if (contar_bits_libres_bitarray() < paginas_necesarias_proceso) {
+		fclose(archivo);
+		free(path_completo);
+		log_error(logger, "No hay suficientes frames libres para el proceso %d", info_proceso->pid);
+		return "ERROR";
+	}
+
+	//Si el archivo se abrio correctamente, leo las instrucciones
 	
 	//guardo las instrucciones en una lista
     t_list* instrucciones = list_create(); 
@@ -196,22 +206,29 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 	t_tabla_de_pagina* tabla_nvl_1 = crear_tabla_de_nivel(value_proceso,1);
 	t_tabla_de_pagina* tabla_nvl_2 = crear_tabla_de_nivel(value_proceso,2);
 	t_tabla_de_pagina* tabla_nvl_3 = crear_tabla_de_nivel(value_proceso,3);
+
 	value_proceso->tabla_primer_nvl = tabla_nvl_1; //asigno la tabla de nivel 1 al value_proceso
-	list_add_in_index(tabla_nvl_1->entradas, 0, tabla_nvl_2); //asigno la tabla de nivel 2 a la tabla de nivel 1
-	list_add_in_index(tabla_nvl_2->entradas, 0, tabla_nvl_3); //asigno la tabla de nivel 3 a la tabla de nivel 2
+	t_entrada* entrada0tabla1 = list_get(tabla_nvl_1->entradas, 0); //asigno la tabla de nivel 2 a la tabla de nivel 1
+	entrada0tabla1->ptrTabla = tabla_nvl_2;
+	entrada0tabla1->validez = 1; 
+	t_entrada* entrada0tabla2 = list_get(tabla_nvl_2->entradas, 0); //asigno la tabla de nivel 3 a la tabla de nivel 2
+	entrada0tabla2->ptrTabla = tabla_nvl_3;
+	entrada0tabla2->validez = 1;
 	//MODIFICAR ESTO PARA QUE SEA DINAMICO
 
 	//Asigno frame al proceso
-	//HACER
+	t_entrada_ult_tabla* entrada0tabla3 = list_get(tabla_nvl_3->entradas, 0);
+	//entrada0tabla3->nroFrame = buscarFrameLibre(); //busco un frame libre para asignar a la entrada de la ultima tabla
+	entrada0tabla3->validez = 1;
 	
 	//Metricas del proceso
 	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <----------------- 	
-	value_proceso->metricas->cant_accesos_a_TTDPP = 0; //inicializo las metricas 	
-	value_proceso->metricas->cant_instruccs_solicitadas = 0; //inicializo las metricas 	
-	value_proceso->metricas->cant_bajadas_swap = 0; //inicializo las metricas 	
-	value_proceso->metricas->cant_subidas_memoria = 0; //inicializo las metricas 	
-	value_proceso->metricas->cant_lecturas_memoria = 0; //inicializo las metricas 	
-	value_proceso->metricas->cant_escrituras_memoria = 0; //inicializo las metricas
+	value_proceso->metricas->cant_accesos_a_TTDPP = 0;
+	value_proceso->metricas->cant_instruccs_solicitadas = 0;
+	value_proceso->metricas->cant_bajadas_swap = 0;
+	value_proceso->metricas->cant_subidas_memoria = 0;
+	value_proceso->metricas->cant_lecturas_memoria = 0;
+	value_proceso->metricas->cant_escrituras_memoria = 0;
 
 	return value_proceso;
 }
@@ -222,7 +239,7 @@ t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t
 	tabla->entradas = list_create(); //creo la lista de entradas de la tabla
 
 	//Creo las entradas de la tabla
-	if(nivelTabla!=3){ //MODIFICAR 3 CON EL VALOR DEL CONFIG DE CANT DE NIVELES <-----------------
+	if(nivelTabla!=configs->cant_niveles){ //CANT DE NIVELES es 3
 		for (int i = 0; i < configs->entradas_por_tabla; i++) { //MODIFICAR 4 CON EL VALOR DEL CONFIG DE CANT_ENTRADAS <-----------------
 			t_entrada* entrada = malloc(sizeof(t_entrada)); //LIBERAR MEMORIA DESPUES <-----------------
 			entrada->ptrTabla = NULL;
@@ -230,16 +247,26 @@ t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t
 			list_add(tabla->entradas, entrada);
 		}
 	}
-	if(nivelTabla==3){ //MODIFICAR 3 CON EL VALOR DEL CONFIG DE CANT DE NIVELES <-----------------
+	if(nivelTabla==configs->cant_niveles){ //CANT DE NIVELES es 3
 		for (int i = 0; i < configs->entradas_por_tabla; i++) { //MODIFICAR 4 CON EL VALOR DEL CONFIG DE CANT_ENTRADAS <-----------------
 			t_entrada_ult_tabla* entrada = malloc(sizeof(t_entrada)); //LIBERAR MEMORIA DESPUES <-----------------
-			entrada->ptrFrame = NULL;
+			entrada->nroFrame = 0;
 			entrada->validez = 0; 
 			list_add(tabla->entradas, entrada);
 		}
 	}
 
 	return tabla; //retorno por valor, no es necesario liberar memoria porque ya se libero en el malloc	
+}
+
+uint32_t contar_bits_libres_bitarray() {
+	uint32_t contador = 0;
+	for (int i = 0; i < bitarray_get_max_bit(frames_libres); i++) {
+		if (!bitarray_test_bit(frames_libres, i)) { //Si el bit es 0, es libre
+			contador++;
+		}
+	}
+	return contador;
 }
 
 void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {

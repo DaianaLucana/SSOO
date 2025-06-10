@@ -4,6 +4,7 @@
 #include<signal.h>
 #include<commons/string.h>
 #include<commons/config.h>
+#include<commons/bitarray.h>
 #include<readline/readline.h>
 #include<sys/socket.h>
 #include<unistd.h>
@@ -20,6 +21,7 @@
 #include <semaphore.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <math.h>
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función

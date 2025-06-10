@@ -8,6 +8,8 @@ pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
 //Creo memoria de usuario
 void* memoria_usuario;
 memoria_configs* configs;
+t_bitarray* frames_libres; //bitmap de frames
+pthread_mutex_t mutex_frames; //usar
 
 int main(int argc, char* argv[]){
     saludar("memoria");
@@ -18,6 +20,7 @@ int main(int argc, char* argv[]){
 	
 	// Inicializo el mutex
 	pthread_mutex_init(&mutex_diccionario_instrucciones, NULL);
+	pthread_mutex_init(&mutex_frames, NULL);
 
 	// Inicializo logger
     logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
@@ -35,6 +38,14 @@ int main(int argc, char* argv[]){
 	uint32_t cantidad_frames = configs->tamanio_memoria / configs->tamanio_pagina; //tamaño frame = tamanio_pagina
 	log_info(logger, "Memoria de usuario inicializada con tamaño de %d bytes y %d frames de %d bytes", configs->tamanio_memoria, cantidad_frames, configs->tamanio_pagina);
 
+	// Creo bitmap para gestionar los frames
+	frames_libres = bitarray_create_with_mode(memoria_usuario, cantidad_frames, LSB_FIRST);
+	// Inicializo todos los frames como libres (bit en 0)
+	for(int i = 0; i < cantidad_frames; i++) {
+		bitarray_clean_bit(frames_libres, i);
+	}
+
+	// Levanto sevidor
 	int server_fd = iniciar_servidor(configs->puertoEscucha,"memoria");
 	log_info(logger, "Servidor memoria listo para recibir al cliente");
 
