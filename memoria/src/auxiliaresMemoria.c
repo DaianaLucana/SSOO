@@ -137,6 +137,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones){
 	//El proceso se guarda en un diccionario, donde la key es el pid y el value es un t_value_proceso
 
+
     //Convierto el pid a string
     char key_pid[11]; //como maximo el pid, en formato string, tiene 11 digitos
     sprintf(key_pid, "%d", info_proceso->pid); //paso el pid a string
@@ -153,22 +154,20 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones
         return "ERROR";
     }
 
+	//Si el archivo se abrio correctamente, leo las instrucciones
+    t_list* instrucciones = list_create(); 
+	leer_lineas_archivo(archivo, instrucciones); //lee el archivo y guarda las lineas en la lista de instrucciones
+    fclose(archivo);
+	
+	// Calculo paginas necesarias para el proceso
 	int paginas_necesarias_proceso = ceil(info_proceso->tamanio_bytes_archivo / configs->tamanio_pagina);
-	//Si no tengo frames disponibles, no puedo guardar el proceso
+	// Si no tengo frames disponibles para meter las paginas, no puedo guardar el proceso <--------- PONER MUTEX
 	if (contar_bits_libres_bitarray() < paginas_necesarias_proceso) {
-		fclose(archivo);
 		free(path_completo);
 		log_error(logger, "No hay suficientes frames libres para el proceso %d", info_proceso->pid);
 		return "ERROR";
 	}
 
-	//Si el archivo se abrio correctamente, leo las instrucciones
-	
-	//guardo las instrucciones en una lista
-    t_list* instrucciones = list_create(); 
-	leer_lineas_archivo(archivo, instrucciones); //lee el archivo y guarda las lineas en la lista de instrucciones
-    fclose(archivo);
-	
 	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones); //IMPLEMENTAR ESTO
 
     //Agrego el pid y la lista de instrucciones al diccionario
@@ -196,18 +195,17 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 	//Creo Value del diccionario, que es un t_value_proceso
 	t_value_proceso* value_proceso = malloc(sizeof(t_value_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
 	
-	//Tamanio del proceso
-	value_proceso->tamanio_proceso = info_proceso->tamanio_bytes_archivo; //tamanio del proceso
+	//Meto tamanio del proceso e instrucciones en el value_proceso
+	value_proceso->tamanio_proceso = info_proceso->tamanio_bytes_archivo;
+	value_proceso->instrucciones = instrucciones;
 
-	//Instrucciones del proceso
-	value_proceso->instrucciones = instrucciones; //asigno la lista de instrucciones al value_proceso
-
-	//Tabla de paginas del proceso
-	t_tabla_de_pagina* tabla_nvl_1 = crear_tabla_de_nivel(value_proceso,1);
-	t_tabla_de_pagina* tabla_nvl_2 = crear_tabla_de_nivel(value_proceso,2);
-	t_tabla_de_pagina* tabla_nvl_3 = crear_tabla_de_nivel(value_proceso,3);
-
+	// Inicialmente creo solo la tabla de nivel 1, y las de los siguientes niveles se crean dinamicamente al hacer write?
+	t_tabla_de_pagina* tabla_nvl_1 = crear_tabla_de_nivel(1);
 	value_proceso->tabla_primer_nvl = tabla_nvl_1; //asigno la tabla de nivel 1 al value_proceso
+
+	/*t_tabla_de_pagina* tabla_nvl_2 = crear_tabla_de_nivel(2);
+	t_tabla_de_pagina* tabla_nvl_3 = crear_tabla_de_nivel(3);
+
 	t_entrada* entrada0tabla1 = list_get(tabla_nvl_1->entradas, 0); //asigno la tabla de nivel 2 a la tabla de nivel 1
 	entrada0tabla1->ptrTabla = tabla_nvl_2;
 	entrada0tabla1->validez = 1; 
@@ -220,27 +218,23 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 	t_entrada_ult_tabla* entrada0tabla3 = list_get(tabla_nvl_3->entradas, 0);
 	//entrada0tabla3->nroFrame = buscarFrameLibre(); //busco un frame libre para asignar a la entrada de la ultima tabla
 	entrada0tabla3->validez = 1;
-	
+	*/
+
 	//Metricas del proceso
-	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <----------------- 	
-	value_proceso->metricas->cant_accesos_a_TTDPP = 0;
-	value_proceso->metricas->cant_instruccs_solicitadas = 0;
-	value_proceso->metricas->cant_bajadas_swap = 0;
-	value_proceso->metricas->cant_subidas_memoria = 0;
-	value_proceso->metricas->cant_lecturas_memoria = 0;
-	value_proceso->metricas->cant_escrituras_memoria = 0;
+	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
+	memset(value_proceso->metricas, 0, sizeof(t_metricas_proceso)); // Iguala cada metrica a 0
 
 	return value_proceso;
 }
 
-t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t nivelTabla) {
+t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla) {
 	t_tabla_de_pagina* tabla = malloc(sizeof(t_tabla_de_pagina)); //LIBERAR MEMORIA DESPUES <-----------------
 	tabla->nivel = nivelTabla; //asigno el nivel de la tabla
 	tabla->entradas = list_create(); //creo la lista de entradas de la tabla
 
 	//Creo las entradas de la tabla
 	if(nivelTabla!=configs->cant_niveles){ //CANT DE NIVELES es 3
-		for (int i = 0; i < configs->entradas_por_tabla; i++) { //MODIFICAR 4 CON EL VALOR DEL CONFIG DE CANT_ENTRADAS <-----------------
+		for (int i = 0; i < configs->entradas_por_tabla; i++) { //CANT_ENTRADAS es 4
 			t_entrada* entrada = malloc(sizeof(t_entrada)); //LIBERAR MEMORIA DESPUES <-----------------
 			entrada->ptrTabla = NULL;
 			entrada->validez = 0;
@@ -248,15 +242,15 @@ t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t
 		}
 	}
 	if(nivelTabla==configs->cant_niveles){ //CANT DE NIVELES es 3
-		for (int i = 0; i < configs->entradas_por_tabla; i++) { //MODIFICAR 4 CON EL VALOR DEL CONFIG DE CANT_ENTRADAS <-----------------
-			t_entrada_ult_tabla* entrada = malloc(sizeof(t_entrada)); //LIBERAR MEMORIA DESPUES <-----------------
+		for (int i = 0; i < configs->entradas_por_tabla; i++) { //CANT_ENTRADAS es 4
+			t_entrada_ult_tabla* entrada = malloc(sizeof(t_entrada_ult_tabla)); //LIBERAR MEMORIA DESPUES <-----------------
 			entrada->nroFrame = 0;
 			entrada->validez = 0; 
 			list_add(tabla->entradas, entrada);
 		}
 	}
 
-	return tabla; //retorno por valor, no es necesario liberar memoria porque ya se libero en el malloc	
+	return tabla; 
 }
 
 uint32_t contar_bits_libres_bitarray() {

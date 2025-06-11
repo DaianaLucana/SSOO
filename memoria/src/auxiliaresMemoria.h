@@ -72,7 +72,7 @@ void imprimir_diccionario_instrucciones(t_dictionary*);
 char* destruirProceso(char* pid);
 void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
 t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones);
-t_tabla_de_pagina* crear_tabla_de_nivel(t_value_proceso* value_proceso, uint32_t nivelTabla);
+t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla);
 void guardar_configs(t_config* config);
 uint32_t contar_bits_libres_bitarray();
 
