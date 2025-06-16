@@ -177,6 +177,8 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 
 	pthread_mutex_unlock(&mutex_frames);
 
+	value_proceso->metricas->cant_subidas_memoria++;
+
     //4. Guardo en diccionario
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
     dictionary_put(dicc_pids_con_instrucciones, key_pid, value_proceso);
