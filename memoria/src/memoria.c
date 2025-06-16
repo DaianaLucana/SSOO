@@ -8,6 +8,8 @@ pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
 //Creo memoria de usuario
 void* memoria_usuario;
 memoria_configs* configs;
+t_bitarray* frames_libres; //bitmap de frames
+pthread_mutex_t mutex_frames; //usar
 
 int main(int argc, char* argv[]){
     saludar("memoria");
@@ -18,6 +20,7 @@ int main(int argc, char* argv[]){
 	
 	// Inicializo el mutex
 	pthread_mutex_init(&mutex_diccionario_instrucciones, NULL);
+	pthread_mutex_init(&mutex_frames, NULL);
 
 	// Inicializo logger
     logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
@@ -35,6 +38,14 @@ int main(int argc, char* argv[]){
 	uint32_t cantidad_frames = configs->tamanio_memoria / configs->tamanio_pagina; //tamaño frame = tamanio_pagina
 	log_info(logger, "Memoria de usuario inicializada con tamaño de %d bytes y %d frames de %d bytes", configs->tamanio_memoria, cantidad_frames, configs->tamanio_pagina);
 
+	// Creo bitmap para gestionar los frames
+	frames_libres = bitarray_create_with_mode(memoria_usuario, cantidad_frames, LSB_FIRST);
+	// Inicializo todos los frames como libres (bit en 0)
+	for(int i = 0; i < cantidad_frames; i++) {
+		bitarray_clean_bit(frames_libres, i);
+	}
+
+	// Levanto sevidor
 	int server_fd = iniciar_servidor(configs->puertoEscucha,"memoria");
 	log_info(logger, "Servidor memoria listo para recibir al cliente");
 
@@ -47,7 +58,7 @@ int main(int argc, char* argv[]){
 		datos_cliente_t* datosCliente = malloc(sizeof(datos_cliente_t));
 		datosCliente->fd_conexion_ptr=fd_conexion_ptr;
 		datosCliente->servidor="MEMORIA";
-		datosCliente->path = configs->pathInstrucciones; // ESTO YA NO ES NECESARIO
+		datosCliente->path = NULL; // ESTO YA NO ES NECESARIO, por eso "NULL"
 		// free para fd_conexion_ptr en "enviar_mensaje", y para servidor en "recibir_mensaje" (en atender_cliente)
 		
 		// Creamos el hilo para atender al cliente
@@ -60,6 +71,13 @@ int main(int argc, char* argv[]){
 	destruir_diccionario_instrucciones();
 	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
 	//terminar_programa(NULL, logger, config); Es necesario hacer algo de esto?
+	pthread_mutex_destroy(&mutex_frames);
+    bitarray_destroy(frames_libres);
+    free(memoria_usuario);
+    free(configs->pathInstrucciones);
+    free(configs->pathSwapfile);
+    free(configs->dump_path);
+    free(configs);
 
 	return EXIT_SUCCESS;
 }

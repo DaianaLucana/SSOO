@@ -2,6 +2,13 @@
 
 const char *ESTADOS_PROCESO[] = {"NEW", "READY", "EXEC", "BLOCKED", "EXIT", "SUSP.READY", "SUSP.BLOCKED"};
 const int CANT_ESTADOS = 7;
+const int ESTADO_NEW = 0;
+const int ESTADO_READY = 1;
+const int ESTADO_EXEC = 2;
+const int ESTADO_BLOCKED = 3;
+const int ESTADO_EXIT = 4;
+const int ESTADO_SUSP_READY = 5;
+const int ESTADO_SUSP_BLOCKED = 6;
 t_list *listaNew;
 t_queue *colaReady;
 t_list *listaExec;
@@ -98,7 +105,7 @@ pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 	nuevo_pcb->listaMetricas = list_create();
 	nuevo_pcb->tamanio_bytes = tamanio_bytes;
 	nuevo_pcb->nombre_archivo = nombre_archivo;
-	nuevo_pcb->timestamp_inicio = 0;
+	nuevo_pcb->timestamp_inicio = 0;//Acordarse de que si usamos esta funcion , este cmapo debe tener algun valor ya que lo usamos unicamente para encontrar la diferencia.
 	for (int i = 0; i < CANT_ESTADOS; i++)
 	{
 		metrica_estado_tiempo *metrica = malloc(sizeof(metrica_estado_tiempo));
@@ -200,7 +207,7 @@ uint64_t obtenerTiempoAhora()
 void push_cola_new(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_NEW);
-	actualizar_metrica(pcb_proceso, 0);
+	actualizar_metrica(pcb_proceso, ESTADO_NEW);
 	queue_push(listaNew, pcb_proceso);
 	log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pcb_proceso->pid);
 	pthread_mutex_unlock(&MUTEX_NEW);
@@ -210,7 +217,7 @@ pcb *pop_cola_new()
 {
 	pthread_mutex_lock(&MUTEX_NEW);
 	pcb *p = queue_pop(listaNew);
-	actualizar_tiempo(p, 0);
+	actualizar_tiempo(p, ESTADO_NEW);
 	pthread_mutex_unlock(&MUTEX_NEW);
 	return p;
 }
@@ -218,7 +225,7 @@ pcb *pop_cola_new()
 void push_cola_ready(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_COLA_READY);
-	actualizar_metrica(pcb_proceso, 1);
+	actualizar_metrica(pcb_proceso, ESTADO_READY);
 	queue_push(colaReady, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_COLA_READY);
 }
@@ -227,7 +234,7 @@ pcb *pop_cola_ready()
 {
 	pthread_mutex_lock(&MUTEX_COLA_READY);
 	pcb *p = queue_pop(colaReady);
-	actualizar_tiempo(p, 1);
+	actualizar_tiempo(p, ESTADO_READY);
 	pthread_mutex_unlock(&MUTEX_COLA_READY);
 	return p;
 }
@@ -235,7 +242,7 @@ pcb *pop_cola_ready()
 void add_cola_exec(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_EXEC);
-	actualizar_metrica(pcb_proceso, 2);
+	actualizar_metrica(pcb_proceso, ESTADO_EXEC);
 	list_add(listaExec, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_EXEC);
 }
@@ -243,7 +250,7 @@ void add_cola_exec(pcb *pcb_proceso)
 void push_cola_blocked(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_BLOCKED);
-	actualizar_metrica(pcb_proceso, 3);
+	actualizar_metrica(pcb_proceso, ESTADO_BLOCKED);
 	list_add(listaBlocked, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_BLOCKED);
 }
@@ -268,14 +275,22 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 	{
 		sem_wait(&sem_nuevo_proceso);
 		pcb* pcb_proceso ;
+		int estado;
+		t_list* listaCopia ;
+		pthread_mutex_t* mutex;
 		//antes verifrico en la lista de suspendidoReady
 		if(hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
 			//saco de suspd.ready
 			pcb_proceso = obtener_pcb_lista(listaSuspReady,&MUTEX_SUSPD_READY);
-
+			estado = ESTADO_SUSP_READY;
+			listaCopia = listaSuspReady;
+			mutex = &MUTEX_SUSPD_READY;
 		}else{
 			//primero pregunto si memoria puede hcerlo , no lo saco todavia
 			pcb_proceso = obtener_pcb_lista(listaNew,&MUTEX_NEW);
+			estado = ESTADO_NEW;
+			listaCopia = listaNew;
+			mutex = &MUTEX_NEW;
 		}
 
 	
@@ -285,7 +300,12 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 		if (strcmp(memoriaConEspacio, "OK") == 0)
 		{ // si devuelve 0 es que no hay espacio entonces no entra al if
 			// printf("Llego el OK\n");
-			remover_pcb_de_lista(pcb_proceso,listaNew,&MUTEX_NEW);
+			
+			remover_pcb_de_lista(pcb_proceso,listaCopia,mutex);
+
+			actualizar_tiempo(pcb_proceso,estado);
+			
+			
 
 			push_cola_ready(pcb_proceso);
 
@@ -552,16 +572,15 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 			break;
 		case EXIT:
-			// signal cpu liberada
-			sem_post(&sem_cpu_libre);
+			
 			// debo cambiarle el estado a cpu
 			cambiar_estado_cpu(fd_conexion, 'L');
 			// recibo de cpu el pid
 			uint32_t pid_a_finalizar = recibir_pid(fd_conexion);
-
 			// log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar);
-
+			// signal cpu liberada
+			sem_post(&sem_cpu_libre);
 			break;
 		case IO:
 			dispositivo_tiempo *dt = recibir_tiempo_dispositivo(fd_conexion);
@@ -723,7 +742,6 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 	else
 	{
 		bloqueo_proceso(pid);
-		log_info(logger, "## %d Pasa del estado EXEC al estado BLOCKED", pid);
 		log_info(logger, "## %d - Bloqueado por IO: %s", pid, dispositivo);
 		if (dispositivoIO->estado == 'L')
 		{
@@ -792,7 +810,7 @@ void bloqueo_proceso(uint32_t pid)
 
 	pcb *pcb_proceso = sacar_proceso_de_lista(pid, &MUTEX_EXEC, listaExec);
 	// poner metrica log
-	actualizar_tiempo(pcb_proceso, 2);
+	actualizar_tiempo(pcb_proceso, ESTADO_EXEC);
 
 	push_cola_blocked(pcb_proceso);
 
@@ -907,7 +925,7 @@ void proceso_blocked_a_ready(uint32_t pid)
 	// remove de la lista con ese pid
 	pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
 	// actualizo el tiempo
-	actualizar_tiempo(proceso, 3);
+	actualizar_tiempo(proceso, ESTADO_BLOCKED);
 	// lo meto en ready
 	push_cola_ready(proceso);
 	sem_post(&sem_ready);
@@ -1012,6 +1030,7 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 
 	uint32_t nuevo_pid = obtener_pid();
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
+	actualizar_metrica(pcb_inicial,ESTADO_NEW);
     agregar_pcb_lista(pcb_inicial,listaNew,&MUTEX_NEW);
     sem_post(&sem_nuevo_proceso); 
 }

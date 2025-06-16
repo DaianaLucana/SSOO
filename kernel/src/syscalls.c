@@ -23,20 +23,14 @@ void syscall_exit(uint32_t pid){
    
     if(strcmp(respuesta, "OK") == 0){
         pcb* pcb_a_finalizar = sacar_proceso_de_lista(pid,&MUTEX_EXEC,listaExec);
-        actualizar_metrica(pcb_a_finalizar,4);
+        actualizar_tiempo(pcb_a_finalizar ,ESTADO_EXEC);
+
+        actualizar_metrica(pcb_a_finalizar,ESTADO_EXIT);
+        actualizar_tiempo(pcb_a_finalizar,ESTADO_EXIT);
      //hago el log de metricas de estado 
         mostrar_metricas_finales(pcb_a_finalizar);
      //libero pcb del proceso recibido
         liberar_pcb(pcb_a_finalizar);
-
-        if(	!list_is_empty (listaSuspReady)){
-            //trato de que uno o mas  procesos puedan pasar de SUSP/READY A READY
-            //planificador_medio_plazo();
-        }else{
-        //si SUSP/READY esta vacio paso uno o mas  de NEW a READY
-            planificador_largo_plazo();
-        }
-    
     }
 
 }
