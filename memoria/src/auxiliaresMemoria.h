@@ -44,12 +44,12 @@ typedef struct {
     t_metricas_proceso* metricas;
 } t_value_proceso;
 
-/* Tal vez lo use cuando sea necesario el tamanio de bytes
-typedef struct {
-    t_list* listaInstrucciones; // Lista de instrucciones
-    uint32_t tamanio_bytes; // Tamaño del archivo, tiene sentido?
-} instrucciones_y_tamanio_archivo_t;
-*/
+typedef struct { // Elementos de la lista que gestiona frames
+    bool libre;
+    uint32_t pid_proceso;
+    uint32_t nro_pagina;
+    // uso, modificado, etc.
+} t_info_frame;
 
 typedef struct {
     char* puertoEscucha;
@@ -93,6 +93,7 @@ extern pthread_mutex_t mutex_diccionario_instrucciones;
 extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
 extern t_bitarray* frames_libres; //bitmap de frames
+extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
 extern pthread_mutex_t mutex_frames; // USAR
 
 #endif

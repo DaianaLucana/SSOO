@@ -9,6 +9,7 @@ pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
 void* memoria_usuario;
 memoria_configs* configs;
 t_bitarray* frames_libres; //bitmap de frames
+t_list* lista_frames; //lista de frames (reemplaza bitmap)
 pthread_mutex_t mutex_frames; //usar
 
 int main(int argc, char* argv[]){
@@ -43,6 +44,16 @@ int main(int argc, char* argv[]){
 	// Inicializo todos los frames como libres (bit en 0)
 	for(int i = 0; i < cantidad_frames; i++) {
 		bitarray_clean_bit(frames_libres, i);
+	}
+
+	// Creo lista de frames para gestionar los frames
+	lista_frames = list_create();
+	for(int i = 0; i < cantidad_frames; i++) {
+		t_info_frame* info_frame = malloc(sizeof(t_info_frame));
+		info_frame->libre = true;
+		info_frame->pid_proceso = 0;
+		info_frame->nro_pagina = 0;
+		list_add(lista_frames, info_frame);
 	}
 
 	// Levanto sevidor
