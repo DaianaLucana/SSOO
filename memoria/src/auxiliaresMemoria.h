@@ -5,27 +5,27 @@
 // La entrada final, la que apunta a memoria de verdad
 typedef struct {
     uint32_t nivel;
-    t_list* entradas; //es de 4 elementos (xq tiene 4 entradas cada tabla)
+    t_list* entradas; //sera de 4 elementos por el config (xq tiene 4 entradas cada tabla)
     //estos elementos pueden ser de tipo t_entrada o t_entrada_ult_tabla
 } t_tabla_de_pagina;
 
 // Entradas para tablas de paginas que no son la ultima
 typedef struct {
     t_tabla_de_pagina* ptrTabla;
-    uint8_t validez; //0 si no es valida, 1 si es valida
+    //uint8_t validez; //Ya no va: 0 si no es valida, 1 si es valida
 } t_entrada;
 
 // Entrada para la ultima tabla de paginas, que apunta a memoria real
 typedef struct {
     uint32_t nroFrame;
-    uint8_t validez; //0 si no es valida, 1 si es valida
+    //uint8_t validez; //Ya no va: 0 si no es valida, 1 si es valida
 } t_entrada_ult_tabla;
 
 /*
-Pag 1 -> entradas = [(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez)] ¿Serian t_tabla_de_pagina* estos ptr?
-Pag 2 -> entradas = [(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez),(ptrProxTabla,validez)] ¿Serian t_tabla_de_pagina* estos ptr?
+Pag 1 -> entradas = [ptrProxTabla,ptrProxTabla,ptrProxTabla,ptrProxTabla] ¿Serian t_tabla_de_pagina* estos ptr?
+Pag 2 -> entradas = [ptrProxTabla,ptrProxTabla,ptrProxTabla,ptrProxTabla] ¿Serian t_tabla_de_pagina* estos ptr?
 ...
-Ultima pag -> entradas = [(Frame,validez),(Frame,validez),(Frame,validez),(Frame,validez)]
+Ultima pag -> entradas = [Frame,Frame,Frame,Frame]
 */
 
 typedef struct {
@@ -66,7 +66,7 @@ typedef struct {
 
 //GENERICOS
 void* atender_cliente(void* datos_cliente);
-char* guardar_proceso(t_info_nuevo_proceso* info_proceso,char* pathInstrucciones);
+char* guardar_proceso(t_info_nuevo_proceso* info_proceso);
 char* buscar_instruccion(uint32_t pid, uint32_t pc);
 void imprimir_diccionario_instrucciones(t_dictionary*);
 char* destruirProceso(char* pid);
@@ -75,6 +75,8 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla);
 void guardar_configs(t_config* config);
 uint32_t contar_bits_libres_bitarray();
+void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias);
+int encontrar_primer_frame_libre();
 
 //RECIBIR COSAS
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);

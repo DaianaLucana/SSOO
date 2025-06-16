@@ -58,7 +58,7 @@ int main(int argc, char* argv[]){
 		datos_cliente_t* datosCliente = malloc(sizeof(datos_cliente_t));
 		datosCliente->fd_conexion_ptr=fd_conexion_ptr;
 		datosCliente->servidor="MEMORIA";
-		datosCliente->path = configs->pathInstrucciones; // ESTO YA NO ES NECESARIO
+		datosCliente->path = NULL; // ESTO YA NO ES NECESARIO, por eso "NULL"
 		// free para fd_conexion_ptr en "enviar_mensaje", y para servidor en "recibir_mensaje" (en atender_cliente)
 		
 		// Creamos el hilo para atender al cliente
@@ -71,6 +71,13 @@ int main(int argc, char* argv[]){
 	destruir_diccionario_instrucciones();
 	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
 	//terminar_programa(NULL, logger, config); Es necesario hacer algo de esto?
+	pthread_mutex_destroy(&mutex_frames);
+    bitarray_destroy(frames_libres);
+    free(memoria_usuario);
+    free(configs->pathInstrucciones);
+    free(configs->pathSwapfile);
+    free(configs->dump_path);
+    free(configs);
 
 	return EXIT_SUCCESS;
 }
