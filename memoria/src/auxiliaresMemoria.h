@@ -74,9 +74,14 @@ void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
 t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones);
 t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla);
 void guardar_configs(t_config* config);
-uint32_t contar_bits_libres_bitarray();
-void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias);
-int encontrar_primer_frame_libre();
+void destruir_lista_frames(t_list* lista_frames);
+
+int encontrar_primer_frame_libre_en_lista();
+uint32_t contar_frames_libres_en_lista();
+void liberar_frame_en_lista(int nro_frame);
+void liberar_frames_de_proceso(uint32_t pid);
+void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias,int pid_proceso);
+int encontrar_y_asignar_primer_frame_libre(uint32_t pid_proceso, uint32_t pagina);
 
 //RECIBIR COSAS
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
@@ -92,7 +97,6 @@ extern t_dictionary* dicc_pids_con_instrucciones; //su key es el pid y el valor 
 extern pthread_mutex_t mutex_diccionario_instrucciones;
 extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
-extern t_bitarray* frames_libres; //bitmap de frames
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
 extern pthread_mutex_t mutex_frames; // USAR
 

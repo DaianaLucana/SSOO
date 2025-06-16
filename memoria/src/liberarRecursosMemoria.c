@@ -13,3 +13,13 @@ void liberar_instrucciones(char* key, t_list* instrucciones) {
 	
 	//free(key); // porque se hizo strdup de key_pid --> ahora no
 }
+
+void destruir_lista_frames(t_list* lista_frames) {
+	if (lista_frames != NULL) {
+		for (int i = 0; i < list_size(lista_frames); i++) {
+			t_info_frame* frame = list_get(lista_frames, i);
+			free(frame); // Liberamos cada frame
+		}
+		list_destroy(lista_frames); // Liberamos la lista
+	}
+}

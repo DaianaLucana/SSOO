@@ -30,8 +30,6 @@ void *atender_cliente(void *datosSinTipo)
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
 			respuesta_operacion = guardar_proceso(info_proceso);
 
-			//imprimir_diccionario_instrucciones(dicc_pids_con_instrucciones); //para ver que se guardo el proceso correctamente
-
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
 			if (strcmp(respuesta_operacion, "OK") == 0)
@@ -163,23 +161,20 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 
     pthread_mutex_lock(&mutex_frames);
 	
-    if (contar_bits_libres_bitarray() < paginas_necesarias) {
-        pthread_mutex_unlock(&mutex_frames);
-        log_error(logger, "No hay suficientes frames libres para el proceso %d. Necesarios: %d, Libres: %d", 
-                  info_proceso->pid, paginas_necesarias, contar_bits_libres_bitarray());
-        list_destroy_and_destroy_elements(instrucciones, free);
-        return "ERROR_NO_HAY_ESPACIO";
-    }
+    if (contar_frames_libres_en_lista() < paginas_necesarias) {
+		pthread_mutex_unlock(&mutex_frames);
+		log_error(logger, "No hay suficientes frames libres para el proceso %d. Necesarios: %d, Libres: %d", 
+				info_proceso->pid, paginas_necesarias, contar_frames_libres_en_lista());
+		return "ERROR_NO_HAY_ESPACIO";
+	}
 	
     // Crear estructuras administrativas y asignar frames
 	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones);
-	asignar_frames_al_proceso(value_proceso, paginas_necesarias);
+	asignar_frames_al_proceso(value_proceso, paginas_necesarias, info_proceso->pid);
 
 	pthread_mutex_unlock(&mutex_frames);
 
-	value_proceso->metricas->cant_subidas_memoria++;
-
-    //4. Guardo en diccionario
+    //Guardo en diccionario
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
     dictionary_put(dicc_pids_con_instrucciones, key_pid, value_proceso);
 	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
@@ -209,7 +204,7 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 }
 
 // Asigna la cantidad de frames necesarios a un proceso, creando todas las tablas de página por adelantado.
-void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias) {
+void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias, int pid_proceso) {
     
 	int cant_tablas_L3 = (int)ceil((double)paginas_necesarias / configs->entradas_por_tabla);
 	int cant_tablas_L2 = (int)ceil((double)cant_tablas_L3 / configs->entradas_por_tabla);
@@ -259,7 +254,7 @@ void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_neces
 		t_tabla_de_pagina* tabla_L3_final = list_get(tablas_L3, indice_tabla_L3);
 		t_entrada_ult_tabla* entrada_final = list_get(tabla_L3_final->entradas, indice_entrada_L3);
 
-		int frame_libre = encontrar_primer_frame_libre();
+		int frame_libre = encontrar_y_asignar_primer_frame_libre(pid_proceso, i);
 
 		if (frame_libre == -1) {
             log_error(logger, "Error inesperado: no se encontró frame libre a pesar del chequeo inicial.");
@@ -276,15 +271,32 @@ void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_neces
     list_destroy(tablas_L3);
 }
 
-int encontrar_primer_frame_libre() {
-    for (int i = 0; i < bitarray_get_max_bit(frames_libres); i++) {
-        if (!bitarray_test_bit(frames_libres, i)) { // Si el bit es 0, está libre
-            bitarray_set_bit(frames_libres, i); // Marcarlo como ocupado (1)
-            log_info(logger, "Frame %d asignado.", i);
-            return i;
+int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina) {
+    for (int i = 0; i < list_size(lista_frames); i++) {
+        t_info_frame* frame_info = list_get(lista_frames, i);
+        if (frame_info->libre) {
+            frame_info->libre = false;
+            frame_info->pid_proceso = pid;
+            frame_info->nro_pagina = nro_pagina;
+            log_info(logger, "Frame %d asignado al PID: %d, Página: %d.", i, pid, nro_pagina);
+            return i; // Retorna el índice del frame, que es su número
         }
     }
     return -1; // No hay frames libres
+}
+
+uint32_t contar_frames_libres_en_lista() {
+    uint32_t contador = 0;
+    
+    // Función closure para verificar si un frame está libre
+    bool esta_libre(void* elemento) {
+        t_info_frame* frame = (t_info_frame*) elemento;
+        return frame->libre;
+    }
+
+    contador = list_count_satisfying(lista_frames, esta_libre);
+    
+    return contador;
 }
 
 t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla) {
@@ -311,16 +323,6 @@ t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla) {
 	return tabla; 
 }
 
-uint32_t contar_bits_libres_bitarray() {
-	uint32_t contador = 0;
-	for (int i = 0; i < bitarray_get_max_bit(frames_libres); i++) {
-		if (!bitarray_test_bit(frames_libres, i)) { //Si el bit es 0, es libre
-			contador++;
-		}
-	}
-	return contador;
-}
-
 void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {
 	char* linea = NULL; //Para que getline asigne memoria para la linea que lee
     size_t len = 0; //tamanio buffer al q apunte linea
@@ -331,23 +333,6 @@ void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {
     }
     free(linea);
 }
-
-void imprimir_diccionario_instrucciones(t_dictionary* diccionario) {
-	// Creamos el iterador del diccionario
-	void _mostrar_elemento(char* key, void* value) {
-		printf("PID: %s\n", key);
-
-		t_list* instrucciones = (t_list*) value;
-		for (int i = 0; i < list_size(instrucciones); i++) {
-			char* instruccion = list_get(instrucciones, i);
-			printf("    Instrucción %d: %s\n", i + 1, instruccion);
-		}
-	}
-
-	pthread_mutex_lock(&mutex_diccionario_instrucciones);
-    dictionary_iterator(diccionario, _mostrar_elemento);
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
-}	
 
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente){
     t_peticion_instruccion* info_peticion_instruccion = malloc(sizeof(t_peticion_instruccion)); //LIBERAR MEMORIA DESPUES <-----------------

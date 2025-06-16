@@ -8,7 +8,6 @@ pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
 //Creo memoria de usuario
 void* memoria_usuario;
 memoria_configs* configs;
-t_bitarray* frames_libres; //bitmap de frames
 t_list* lista_frames; //lista de frames (reemplaza bitmap)
 pthread_mutex_t mutex_frames; //usar
 
@@ -40,13 +39,6 @@ int main(int argc, char* argv[]){
 	log_info(logger, "Memoria de usuario inicializada con tamaño de %d bytes y %d frames de %d bytes", configs->tamanio_memoria, cantidad_frames, configs->tamanio_pagina);
 
 	// Creo bitmap para gestionar los frames
-	frames_libres = bitarray_create_with_mode(memoria_usuario, cantidad_frames, LSB_FIRST);
-	// Inicializo todos los frames como libres (bit en 0)
-	for(int i = 0; i < cantidad_frames; i++) {
-		bitarray_clean_bit(frames_libres, i);
-	}
-
-	// Creo lista de frames para gestionar los frames
 	lista_frames = list_create();
 	for(int i = 0; i < cantidad_frames; i++) {
 		t_info_frame* info_frame = malloc(sizeof(t_info_frame));
@@ -83,7 +75,7 @@ int main(int argc, char* argv[]){
 	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
 	//terminar_programa(NULL, logger, config); Es necesario hacer algo de esto?
 	pthread_mutex_destroy(&mutex_frames);
-    bitarray_destroy(frames_libres);
+    destruir_lista_frames(lista_frames);
     free(memoria_usuario);
     free(configs->pathInstrucciones);
     free(configs->pathSwapfile);
@@ -109,5 +101,4 @@ void guardar_configs(t_config* config) {
 	configs->dump_path = strdup(config_get_string_value(config, "DUMP_PATH"));
 	configs->pathInstrucciones = strdup(config_get_string_value(config, "PATH_INSTRUCCIONES"));
 }
-
 
