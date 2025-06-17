@@ -1,5 +1,6 @@
-#include "cpu.h"         // importa
-#include "decode.h"
+#include "ciclo.h"         // implementa
+#include "cache.h"         // importa
+
 /* Funciones auxiliares para READ y WRITE */
 
 void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos){
@@ -119,6 +120,25 @@ void enviar_exit(int conexion, uint32_t pid) {
     empaquetar_y_enviar(EXIT, buff, conexion);
 
     // liberar_buffer(buff);
+}
+
+void enviar_paquete_proceso_kernel_segun(int conexion, uint32_t pid, uint32_t pc, uint32_t codOp) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    
+    paquete->codigo_operacion = codOp;
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = sizeof(uint32_t) * 2; 
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream + offset, &pid, sizeof(uint32_t));
+
+    offset += sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
+
+    enviar_paquete(paquete, conexion);
+    eliminar_paquete(paquete);
 }
 
 

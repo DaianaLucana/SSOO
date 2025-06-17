@@ -1,5 +1,5 @@
-#include "cpu.h"        // importa
-#include "decode.h"     // implementa
+#include "ciclo.h"        // implementa
+#include "cache.h"       // importa
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
