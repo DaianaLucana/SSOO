@@ -24,7 +24,8 @@ int main(int argc, char *argv[])
     char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
     char *corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
     char *largo_plazo = config_get_string_value(config,"ALGORITMO_INGRESO_A_READY");
-
+    int alfa = config_get_int_value(config,"ALFA");
+    uint64_t estimadorInicial = (uint64_t)config_get_int_value(config,"ESTIMACION_INICIAL");
 
         // Conexión con Memoria
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
@@ -40,6 +41,9 @@ int main(int argc, char *argv[])
     datos_planificador->algoritmo_corto_plazo = corto_plazo;
     datos_planificador->ip_memoria = ip_memoria;
     datos_planificador->puerto_memoria = puerto_memoria;
+    datos_planificador->alfa = alfa;
+    datos_planificador->estimadorInicial = estimadorInicial;
+
 
     esperar_enter();
     

@@ -40,6 +40,8 @@ typedef struct {
 	char* algoritmo_corto_plazo;
 	char * ip_memoria;
 	char* puerto_memoria;
+	int alfa;
+	uint64_t estimadorInicial;
 }datos_para_planificador;
 extern datos_para_planificador*datos_planificador; 
 
@@ -69,11 +71,6 @@ void marcar_cpu_ocupada(cpu_datos* cpu);
 
 char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
 void actualizar_metrica(pcb* pcb,int estado);
-pcb* pop_cola_new();
-
-void push_cola_ready(pcb* pcb_proceso);
-
-pcb* pop_cola_ready();
 
 
 void agregar_pcb_listaExec(pcb* pcb_proceso);
@@ -173,8 +170,19 @@ uint32_t cantidadPids(t_queue * pids);
 bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex);
 
 
-bool comparacionEsMasChico(void* a, void* b);
+bool comparacionEsMasChicoTamanioBytes(void* a, void* b);
 
 void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_list* lista,pthread_mutex_t* mutex);
+
+void planificador_corto_plazo_srt();
+
+void planificador_corto_plazo_sjf();
+
+uint64_t estimacionSiguiente(uint64_t tiempoEjecutado,uint64_t estimacionAnterior);
+
+
+void actualizar_tiempo(pcb *pcb, int estado);
+
+bool comparacionRafagaMasChica(void* a, void* b);
 
 #endif
