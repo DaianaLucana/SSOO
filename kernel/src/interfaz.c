@@ -36,15 +36,8 @@ bool Ingresar_tiempo = true;
 void planificador_corto_plazo()
 {
 
-	if (strcmp(datos_planificador->algoritmo_largo_plazo, "FIFO") == 0)
-	{
+	
 		planificador_corto_plazo_fifo();
-	}
-	else
-	{
-		// otro algoritmo todavia no implementado
-		
-	}
 }
 
 void planificador_corto_plazo_fifo()
@@ -308,6 +301,54 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 void planificador_largo_plazo_pmcp(char *puerto_memoria, char *ip_memoria)
 {
 
+	while (1)
+	{
+		sem_wait(&sem_nuevo_proceso);
+		pcb* pcb_proceso ;
+		int estado;
+		t_list* listaCopia ;
+		pthread_mutex_t* mutex;
+		//antes verifrico en la lista de suspendidoReady
+		if(hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
+			//saco de suspd.ready
+			pcb_proceso = obtener_pcb_lista(listaSuspReady,&MUTEX_SUSPD_READY);
+			estado = ESTADO_SUSP_READY;
+			listaCopia = listaSuspReady;
+			mutex = &MUTEX_SUSPD_READY;
+		}else{
+			//primero pregunto si memoria puede hcerlo , no lo saco todavia
+			pcb_proceso = obtener_pcb_lista(listaNew,&MUTEX_NEW);
+			estado = ESTADO_NEW;
+			listaCopia = listaNew;
+			mutex = &MUTEX_NEW;
+		}
+
+	
+		char *memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo, pcb_proceso->tamanio_bytes, pcb_proceso->pid, puerto_memoria, ip_memoria);
+		if (strcmp(memoriaConEspacio, "OK") == 0)
+		{ // si devuelve 0 es que no hay espacio entonces no entra al if
+			// printf("Llego el OK\n");
+			
+			remover_pcb_de_lista(pcb_proceso,listaCopia,mutex);
+
+			actualizar_tiempo(pcb_proceso,estado);
+			
+			
+
+			push_cola_ready(pcb_proceso);
+
+			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
+
+			sem_post(&sem_ready);
+		}
+		else
+		{
+			// en este else tengo que esperar finalizacion de otro proceso para poder
+			// meterlo en memoria
+			// Esto como es mock todavia no se va  a implementar ya que no tenemos la tabla de paginas y todo eso
+		}
+		free(memoriaConEspacio);
+	}
 
 }
 
@@ -1013,7 +1054,16 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 	uint32_t nuevo_pid = obtener_pid();
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
 	actualizar_metrica(pcb_inicial,ESTADO_NEW);
-    agregar_pcb_lista(pcb_inicial,listaNew,&MUTEX_NEW);
+
+	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0){
+		pthread_mutex_lock(&MUTEX_NEW);
+		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChico);
+		pthread_mutex_unlock(&MUTEX_NEW);
+	}
+	else{
+		agregar_pcb_lista(pcb_inicial,listaNew,&MUTEX_NEW);
+	}
+	
     sem_post(&sem_nuevo_proceso); 
 }
 
@@ -1049,4 +1099,11 @@ void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada){
 	queue_destroy(procesoEntrada->pids);
 	free(procesoEntrada->dispositivo);
 	free(procesoEntrada);
+}
+
+
+bool comparacionEsMasChico(void* a, void* b) {
+    pcb* proceso_a = (pcb*) a;
+    pcb* proceso_b = (pcb*) b;
+    return proceso_a->tamanio_bytes <= proceso_b->tamanio_bytes;
 }

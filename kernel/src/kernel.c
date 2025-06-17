@@ -34,21 +34,17 @@ int main(int argc, char *argv[])
         recibir_mensaje_desde_cliente(fd_conexion_memoria);
     }
 
-
-
-    esperar_enter();
-    
-    // Crear proceso inicial
-    crear_proceso(proceso_pseudocodigo,tamanio_proceso);
-
-  
-
-    // Enviar datos a planificador largo plazo
+    // Inicializo datos a planificador largo plazo
     datos_planificador = malloc(sizeof(datos_para_planificador));
     datos_planificador->algoritmo_largo_plazo = largo_plazo;
     datos_planificador->algoritmo_corto_plazo = corto_plazo;
     datos_planificador->ip_memoria = ip_memoria;
     datos_planificador->puerto_memoria = puerto_memoria;
+
+    esperar_enter();
+    
+    // Crear proceso inicial
+    crear_proceso(proceso_pseudocodigo,tamanio_proceso);
 
     // Crear hilos de planificación
     pthread_t hiloPlanificadorLargoPlazo;

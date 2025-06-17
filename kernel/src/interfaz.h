@@ -171,4 +171,8 @@ void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada);
 uint32_t cantidadPids(t_queue * pids);
 
 bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex);
+
+
+bool comparacionEsMasChico(void* a, void* b);
+
 #endif
