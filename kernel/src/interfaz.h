@@ -175,4 +175,6 @@ bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex);
 
 bool comparacionEsMasChico(void* a, void* b);
 
+void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_list* lista,pthread_mutex_t* mutex);
+
 #endif
