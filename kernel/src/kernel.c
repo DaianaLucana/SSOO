@@ -3,8 +3,7 @@
 
 int main(int argc, char *argv[])
 {
-   saludar("kernel");
-
+    printf("Hola ingresa un enter para comenzar la planificacion de largo plazo\n");
     // Validar argumentos
     if (argc < 3) {
         fprintf(stderr, "Uso: %s <archivo_pseudocodigo> <tamanio_proceso>\n", argv[0]);
@@ -25,6 +24,16 @@ int main(int argc, char *argv[])
     char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
     char *corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
     char *largo_plazo = config_get_string_value(config,"ALGORITMO_INGRESO_A_READY");
+
+
+        // Conexión con Memoria
+    int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
+    enviar_mensaje("KERNEL", fd_conexion_memoria);
+    int codOperacion = recibir_operacion(fd_conexion_memoria);
+    if (codOperacion == MENSAJE) {
+        recibir_mensaje_desde_cliente(fd_conexion_memoria);
+    }
+
 
 
     esperar_enter();
@@ -49,15 +58,8 @@ int main(int argc, char *argv[])
     pthread_detach(hiloPlanificadorLargoPlazo);
     pthread_detach(hiloPlanificadorCortoPlazo);
 
-    // Conexión con Memoria
-    int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
-    enviar_mensaje("KERNEL", fd_conexion_memoria);
-    int codOperacion = recibir_operacion(fd_conexion_memoria);
-    if (codOperacion == MENSAJE) {
-        recibir_mensaje_desde_cliente(fd_conexion_memoria);
-    }
 
-    // Crear hilos para recibir conexiones
+       // Crear hilos para recibir conexiones
     pthread_t hiloServidorIO;
     pthread_t hiloServidorCPUDispatch;
     pthread_t hiloServidorCPUInterrupt;

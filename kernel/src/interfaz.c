@@ -60,7 +60,7 @@ void planificador_corto_plazo_fifo()
 		cpu_datos *cpu = seleccionar_cpu_libre();
 
 		enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid, proceso->pc);
-		add_cola_exec(proceso);
+		agregar_pcb_listaExec(proceso);
 
 		log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
 	}
@@ -204,23 +204,7 @@ uint64_t obtenerTiempoAhora()
 	return (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
 }
 
-void push_cola_new(pcb *pcb_proceso)
-{
-	pthread_mutex_lock(&MUTEX_NEW);
-	actualizar_metrica(pcb_proceso, ESTADO_NEW);
-	queue_push(listaNew, pcb_proceso);
-	log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pcb_proceso->pid);
-	pthread_mutex_unlock(&MUTEX_NEW);
-}
 
-pcb *pop_cola_new()
-{
-	pthread_mutex_lock(&MUTEX_NEW);
-	pcb *p = queue_pop(listaNew);
-	actualizar_tiempo(p, ESTADO_NEW);
-	pthread_mutex_unlock(&MUTEX_NEW);
-	return p;
-}
 
 void push_cola_ready(pcb *pcb_proceso)
 {
@@ -239,7 +223,7 @@ pcb *pop_cola_ready()
 	return p;
 }
 
-void add_cola_exec(pcb *pcb_proceso)
+void agregar_pcb_listaExec(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_EXEC);
 	actualizar_metrica(pcb_proceso, ESTADO_EXEC);
@@ -247,7 +231,7 @@ void add_cola_exec(pcb *pcb_proceso)
 	pthread_mutex_unlock(&MUTEX_EXEC);
 }
 
-void push_cola_blocked(pcb *pcb_proceso)
+void agregar_pcb_a_lista(pcb *pcb_proceso)
 {
 	pthread_mutex_lock(&MUTEX_BLOCKED);
 	actualizar_metrica(pcb_proceso, ESTADO_BLOCKED);
@@ -294,8 +278,6 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 		}
 
 	
-		// pcb *pcb_proceso = pop_cola_new();
-
 		char *memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo, pcb_proceso->tamanio_bytes, pcb_proceso->pid, puerto_memoria, ip_memoria);
 		if (strcmp(memoriaConEspacio, "OK") == 0)
 		{ // si devuelve 0 es que no hay espacio entonces no entra al if
@@ -465,7 +447,6 @@ void *atender_cliente_io(void *datosSinTipo)
 			dispositivo_io *d_io = recibir_io(fd_conexion);
 
 			agregar_io(d_io);
-			printf("se agrego algo ed io :\n");
 			break;
 		case FINALIZACION_IO:
 			// si finalizo entonces recibo solo el codigo unicamente
@@ -812,7 +793,7 @@ void bloqueo_proceso(uint32_t pid)
 	// poner metrica log
 	actualizar_tiempo(pcb_proceso, ESTADO_EXEC);
 
-	push_cola_blocked(pcb_proceso);
+	agregar_pcb_a_lista(pcb_proceso);
 
 	log_info(logger, "## %d Pasa del estado EXEC al estado BLOCKED", pid);
 }
@@ -925,6 +906,8 @@ void proceso_blocked_a_ready(uint32_t pid)
 	// remove de la lista con ese pid
 	pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
 	// actualizo el tiempo
+	printf("pcb %p \n",proceso);
+
 	actualizar_tiempo(proceso, ESTADO_BLOCKED);
 	// lo meto en ready
 	push_cola_ready(proceso);
@@ -1000,7 +983,6 @@ pcb* obtener_pcb_lista(t_list* lista, pthread_mutex_t * mutex){
 	{
 		//busco el primero ya que es el siguiente que sigue 
 		pcb *proceso = list_get(lista, 0);
-		printf(" PCB en %p\n", proceso);
 		pthread_mutex_unlock(mutex);
 		return proceso;
 	}

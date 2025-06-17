@@ -69,7 +69,6 @@ void marcar_cpu_ocupada(cpu_datos* cpu);
 
 char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
 void actualizar_metrica(pcb* pcb,int estado);
-void push_cola_new(pcb* pcb_proceso);
 pcb* pop_cola_new();
 
 void push_cola_ready(pcb* pcb_proceso);
@@ -77,7 +76,7 @@ void push_cola_ready(pcb* pcb_proceso);
 pcb* pop_cola_ready();
 
 
-void add_cola_exec(pcb* pcb_proceso);
+void agregar_pcb_listaExec(pcb* pcb_proceso);
 
 
 pcb* sacar_proceso_de_lista(uint32_t pid,pthread_mutex_t* mutex,t_list* listaASacar);
