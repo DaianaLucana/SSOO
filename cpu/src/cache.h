@@ -15,8 +15,10 @@ typedef struct {
     uint32_t frame;
 }t_entrada_tlb;
 
-uint32_t traducir_a_direccion_fisica(uint32_t direccion_logica);
+uint32_t traducir_a_direccion_fisica(uint32_t direccion_logica, uint32_t pid);
 
-t_tabla_entradas* crear_TLB(int cantEntradas, char* algoritmoReemplazo);
+void crear_TLB(int cantEntradas);
+
+t_entrada_tlb* verificar_en_tlb(uint32_t num_pagina);
 
 #endif

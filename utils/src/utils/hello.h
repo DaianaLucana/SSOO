@@ -49,7 +49,7 @@ typedef enum {
 	EN_ESPERA,
 	LINEA_DE_INSTRUCCION, //17
 	SOLICITUD_DATOS_PAGINAS,
-	RESPUESTA_DATOS_PAGINAS
+	DATOS_MMU
 }op_code;
 
 typedef struct {

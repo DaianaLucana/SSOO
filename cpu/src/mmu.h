@@ -1,7 +1,7 @@
 #ifndef MMU_H
 #define MMU_H
 
-#include #include "utils/hello.h"
+#include "utils/hello.h"
 
 typedef struct {
     char* entradas_tlb;

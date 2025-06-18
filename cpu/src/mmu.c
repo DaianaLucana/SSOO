@@ -5,6 +5,7 @@ uint32_t cantNiveles = 0;
 uint32_t cantEntradasTabla = 0;
 uint32_t tamanioPagina = 0;
 
+int conexion_memoria;
 t_tabla_entradas* tlb;
 
 void recibir_datos_memoria(uint32_t* cantNiveles, uint32_t* cantEntradasTabla, uint32_t* tamanioPagina, int conexion) { 
@@ -24,28 +25,82 @@ void recibir_datos_memoria(uint32_t* cantNiveles, uint32_t* cantEntradasTabla, u
     free(buffer);
 }
 
+enviar_entradas_memoria(uint32_t pid, t_list* entradas, int conexion) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    uint32_t cantEntradas = list_size(entradas);
+    
+	paquete->codigo_operacion = (uint32_t)DATOS_MMU;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*2 + sizeof(uint32_t) * cantEntradas;
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    //	op_code | size buffer | pid  | size lista | lista entradas  -> las entradas se envian en orden lv1 -> lv2 -> lv...
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &cantEntradas, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    // Se copian todas las entradas de la lista
+    for(int i = 0; i < list_size(entradas); i++) {
+        uint32_t entrada = *((uint32_t*)list_get(entradas, i)); // se castea a uint32_t para luego desreferenciarlo con el ultimo *
+        memcpy(paquete->buffer->stream + offset, &entrada, sizeof(uint32_t));
+        offset += sizeof(uint32_t);
+    }
+	
+	enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
+}
+
 
 /* Funciones principal para traducciones */
 
-uint32_t traducir_a_direccion_fisica(uint32_t direccion) {
-    uint32_t direccionFisica;
+uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
+    uint32_t size;
+    uint32_t codOp = EN_ESPERA;
 
     // Datos para acceder a las tablas de paginas
     uint32_t num_pagina = floor(direccion / tamanioPagina);
 
-    if(verificar_en_TLB(num_pagina)) { // implementar
-        direccionFisica = obtener_frame(num_pagina);  // Hubo un TLB hit
-        return direccionFisica;
-    }
+    // Datos para acceder a los frames por cualquiera de los casos
+    t_entrada_tlb* entrada_tlb;
+    uint32_t frame;
 
-    uint32_t entrada_nivel[cantNiveles];
-    uint32_t idNivel = 1;
-    for(int i = 0; i < cantNiveles; i++) {
-        entrada_nivel[i] = floor(num_pagina / cantEntradasTabla ^ (cantNiveles - idNivel)) % cantEntradasTabla;
-        idNivel++;
+    // Primero se verifica la cache de paginas, luego la TLB y finalmente se consulta a la memoria
+
+    if((entrada_tlb = verificar_en_TLB(num_pagina)) != NULL) { 
+        // TLB hit, se hace el calculo con la entrada de la TLB 
+        log_info(logger, "PID: %d - TLB HIT - Pagina: %d", pid, num_pagina);
+        frame = entrada_tlb->frame;
+
+    } else {
+        // TLB miss, se debe consultar a la memoria
+        log_info(logger, "PID: %d - TLB MISS - Pagina: %d", pid, num_pagina);
+        t_list* entrada_niveles = list_create();
+        uint32_t idNivel = 1;
+        for(int i = 0; i < cantNiveles; i++) {
+            uint32_t entrada = floor(num_pagina / cantEntradasTabla ^ (cantNiveles - idNivel)) % cantEntradasTabla;
+            list_add(entrada_niveles, entrada);
+            idNivel++;
+        }
+
+        enviar_entradas_memoria(pid, entrada_niveles, conexion_memoria);
+
+        while(codOp != DATOS_MMU) {
+            codOp = recibir_operacion(conexion_memoria);
+        }
+
+        frame = *((uint32_t*)recibir_buffer(&size, conexion_memoria)); // se castea a uint32_t para luego desreferenciarlo con el ultimo *
+        log_info(logger, "PID: %d - OBTENER MARCO - Pagina: %d - Marco: %d", pid, num_pagina, frame);
+        list_destroy(entrada_niveles);
     }
 
     uint32_t desplazamiento = direccion % tamanioPagina;
+
+    uint32_t direccionFisica = frame * tamanioPagina + desplazamiento; // Calculo final de la direccion fisica -> tamanioPagina es igual al tamanio de cada frame
 
     return direccionFisica;
 }
@@ -53,18 +108,19 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion) {
 
 /* Funcion de inicio de MMU */
 
-void iniciar_mmu(int conexion_memoria, valores_cache* config) {
+void iniciar_mmu(int conexion, valores_cache* config) {
     int entradas_tlb      = atoi(config->entradas_tlb);
     char* reemplazo_tlb   = config->reemplazo_tlb;
     int entradas_cache    = atoi(config->entradas_cache);
     char* reemplazo_cache = config->reemplazo_cache;
     int retardo_cache     = atoi(config->retardo_cache);
+    conexion_memoria      = conexion;
 
     uint32_t codOp = EN_ESPERA;
 
     enviar_mensaje_codigo_operacion("DameDatossss", conexion_memoria, SOLICITUD_DATOS_PAGINAS);
 
-    while(codOp != RESPUESTA_DATOS_PAGINAS) {
+    while(codOp != SOLICITUD_DATOS_PAGINAS) {
         // Recibe respuesta de la memoria: una linea de instruccion
         codOp = recibir_operacion(conexion_memoria);
     }
@@ -72,13 +128,12 @@ void iniciar_mmu(int conexion_memoria, valores_cache* config) {
     recibir_datos_memoria(&cantNiveles, &cantEntradasTabla, &tamanioPagina, conexion_memoria);
 
     if(entradas_tlb > 0) {
-        tlb = crear_TLB(entradas_tlb, reemplazo_tlb);
+        crear_TLB(entradas_tlb);
     } else {
         tlb = NULL;
     }
     
     crear_cache_paginas(); // implementar
     
-
     log_info(logger, "MMU iniciada correctamente.");
 }

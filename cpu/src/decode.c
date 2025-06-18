@@ -154,7 +154,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             ptr = instruccion + i;
             datos = obtener_alfanumerico(instruccion, ptr, &i);
             
-            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
+            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
 
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
@@ -173,7 +173,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
-            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion);
+            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
 
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
