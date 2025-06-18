@@ -99,6 +99,7 @@ typedef struct {
 	char* nombre_archivo;
 	uint32_t tamanio_bytes; 
 	uint64_t timestamp_inicio;
+	uint64_t estimacionAnterior;
 } pcb;
 
 typedef struct {

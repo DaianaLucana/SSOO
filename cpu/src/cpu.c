@@ -79,6 +79,7 @@ int main(int argc, char* argv[]) {
     enviar_mensaje(id_cpu,fd_conexion_memoria);
     recibir_mensaje_desde_memoria(fd_conexion_memoria);
     // Iniciar modulo de MMU y cache
+
     //iniciar_mmu(fd_conexion_memoria, configCache);
 
 

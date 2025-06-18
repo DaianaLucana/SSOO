@@ -30,21 +30,23 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion) {
     uint32_t direccionFisica;
 
     // Datos para acceder a las tablas de paginas
+
     /*uint32_t num_pagina = floor(direccion / tamanioPagina);
 
-    if(verificar_en_TLB(num_pagina)) { // implementar
-        direccionFisica = obtener_frame(num_pagina);  // Hubo un TLB hit
-        return direccionFisica;
-    }
 
-    uint32_t entrada_nivel[cantNiveles];
-    uint32_t idNivel = 1;
-    for(int i = 0; i < cantNiveles; i++) {
-        entrada_nivel[i] = floor(num_pagina / cantEntradasTabla ^ (cantNiveles - idNivel)) % cantEntradasTabla;
-        idNivel++;
-    }
+    // if(verificar_en_TLB(num_pagina)) { // implementar
+    //     direccionFisica = (uint32_t)obtener_frame(num_pagina);  // Hubo un TLB hit
+    //     return direccionFisica;
+    // }
 
-    uint32_t desplazamiento = direccion % tamanioPagina;
+    // uint32_t entrada_nivel[cantNiveles];
+    // uint32_t idNivel = 1;
+    // for(int i = 0; i < cantNiveles; i++) {
+    //     entrada_nivel[i] = floor(num_pagina / cantEntradasTabla ^ (cantNiveles - idNivel)) % cantEntradasTabla;
+    //     idNivel++;
+    // }
+
+    // uint32_t desplazamiento = direccion % tamanioPagina;
 
     return direccionFisica;*/
     return direccion;
@@ -76,7 +78,8 @@ void iniciar_mmu(int conexion_memoria, valores_cache* config) {
         tlb = NULL;
     }
     
-    //crear_cache_paginas(); // implementar
+    // crear_cache_paginas(); // implementar
+
     
 
     log_info(logger, "MMU iniciada correctamente.");

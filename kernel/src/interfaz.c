@@ -10,7 +10,7 @@ const int ESTADO_EXIT = 4;
 const int ESTADO_SUSP_READY = 5;
 const int ESTADO_SUSP_BLOCKED = 6;
 t_list *listaNew;
-t_queue *colaReady;
+t_list *listaReady;
 t_list *listaExec;
 t_list *listaBlocked;
 t_list *listaSuspReady;
@@ -36,9 +36,20 @@ bool Ingresar_tiempo = true;
 void planificador_corto_plazo()
 {
 
-	
+	if (strcmp(datos_planificador->algoritmo_largo_plazo, "FIFO") == 0)
+	{
 		planificador_corto_plazo_fifo();
+	}
+	else if(strcmp(datos_planificador->algoritmo_largo_plazo, "SJF") == 0)
+	{
+		planificador_corto_plazo_sjf();
+	}
+	else{
+		planificador_corto_plazo_srt();
+
+	}
 }
+		
 
 void planificador_corto_plazo_fifo()
 {
@@ -48,7 +59,40 @@ void planificador_corto_plazo_fifo()
 		sem_wait(&sem_ready);
 		sem_wait(&sem_cpu_libre); //
 
-		pcb *proceso = pop_cola_ready();
+		pcb *proceso = obtener_pcb_lista(listaReady,&MUTEX_COLA_READY);
+		
+		remover_pcb_de_lista(proceso,listaReady,&MUTEX_COLA_READY);
+
+		actualizar_tiempo(proceso, ESTADO_READY);
+			
+		cpu_datos *cpu = seleccionar_cpu_libre();
+
+		enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid, proceso->pc);
+		agregar_pcb_listaExec(proceso);
+
+		log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
+	}
+}
+//tenemos 2 cpu ocupada
+//entra un proceso a ready
+//comparamos con una CPU si el proceso nuevo tiene mayor prioridad que el que esta ejecutando
+//si es asi lo desalojamos , si no es asi buscamos en la otra cpu.
+
+
+
+void planificador_corto_plazo_sjf()
+{
+	while (1)
+	{
+		// todo esto funciona con FIFO
+		sem_wait(&sem_ready);
+		sem_wait(&sem_cpu_libre); //
+
+		pcb *proceso = obtener_pcb_lista(listaReady,&MUTEX_COLA_READY);
+
+		remover_pcb_de_lista(proceso,listaReady,&MUTEX_COLA_READY);
+
+		actualizar_tiempo(proceso, ESTADO_READY);
 
 		cpu_datos *cpu = seleccionar_cpu_libre();
 
@@ -59,6 +103,26 @@ void planificador_corto_plazo_fifo()
 	}
 }
 
+
+void planificador_corto_plazo_srt()
+{
+// 	while (1)
+// 	{
+// 		// todo esto funciona con FIFO
+// 		sem_wait(&sem_ready);
+// 		sem_wait(&sem_cpu_libre); //
+
+// 		pcb *proceso = sac();
+
+// 		cpu_datos *cpu = seleccionar_cpu_libre();
+
+// 		enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid, proceso->pc);
+// 		agregar_pcb_listaExec(proceso);
+
+// 		log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
+// 	}
+// 
+}
 cpu_datos *seleccionar_cpu_libre()
 {
 	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
@@ -98,6 +162,7 @@ pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 	nuevo_pcb->listaMetricas = list_create();
 	nuevo_pcb->tamanio_bytes = tamanio_bytes;
 	nuevo_pcb->nombre_archivo = nombre_archivo;
+	nuevo_pcb->estimacionAnterior = datos_planificador->estimadorInicial;
 	nuevo_pcb->timestamp_inicio = 0;//Acordarse de que si usamos esta funcion , este cmapo debe tener algun valor ya que lo usamos unicamente para encontrar la diferencia.
 	for (int i = 0; i < CANT_ESTADOS; i++)
 	{
@@ -197,24 +262,10 @@ uint64_t obtenerTiempoAhora()
 	return (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
 }
 
+//	actualizar_tiempo(p, ESTADO_READY);
 
 
-void push_cola_ready(pcb *pcb_proceso)
-{
-	pthread_mutex_lock(&MUTEX_COLA_READY);
-	actualizar_metrica(pcb_proceso, ESTADO_READY);
-	queue_push(colaReady, pcb_proceso);
-	pthread_mutex_unlock(&MUTEX_COLA_READY);
-}
 
-pcb *pop_cola_ready()
-{
-	pthread_mutex_lock(&MUTEX_COLA_READY);
-	pcb *p = queue_pop(colaReady);
-	actualizar_tiempo(p, ESTADO_READY);
-	pthread_mutex_unlock(&MUTEX_COLA_READY);
-	return p;
-}
 
 void agregar_pcb_listaExec(pcb *pcb_proceso)
 {
@@ -224,13 +275,23 @@ void agregar_pcb_listaExec(pcb *pcb_proceso)
 	pthread_mutex_unlock(&MUTEX_EXEC);
 }
 
-void agregar_pcb_a_lista(pcb *pcb_proceso)
+// void agregar_pcb_a_lista(pcb *pcb_proceso)
+// {
+// 	pthread_mutex_lock(&MUTEX_BLOCKED);
+// 	actualizar_metrica(pcb_proceso, ESTADO_BLOCKED);
+// 	list_add(listaBlocked, pcb_proceso);
+// 	pthread_mutex_unlock(&MUTEX_BLOCKED);
+// }
+
+
+void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado)
 {
-	pthread_mutex_lock(&MUTEX_BLOCKED);
-	actualizar_metrica(pcb_proceso, ESTADO_BLOCKED);
-	list_add(listaBlocked, pcb_proceso);
-	pthread_mutex_unlock(&MUTEX_BLOCKED);
+	pthread_mutex_lock(mutex);
+	actualizar_metrica(pcb_proceso, estado);
+	list_add(lista, pcb_proceso);
+	pthread_mutex_unlock(mutex);
 }
+
 //no tiene mutex porque lo invoco cuando la llamo 
 void push_cola_pids_procesos_espera(t_queue *pids, uint32_t pid)
 {
@@ -281,8 +342,38 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 			actualizar_tiempo(pcb_proceso,estado);
 			
 			
+			//ordenar por sjf 
+			if(strcmp(datos_planificador->algoritmo_corto_plazo, "FIFO") != 0){
+				pthread_mutex_lock(&MUTEX_COLA_READY);
+				list_add_sorted(listaReady,pcb_proceso,comparacionRafagaMasChica);
+				pthread_mutex_unlock(&MUTEX_COLA_READY);
 
-			push_cola_ready(pcb_proceso);
+
+
+				// if(tieneMayorPrioridadQueAlgunProceso){
+				// 	lanzarInterrupcion();
+				// }
+
+			
+
+				//obtengo el que esta ejecutando 
+				//si el tiempo
+				//procesoNuevo tiene mayor prioridad el que esta en ejecucion
+				//lo sacamos de la lista ready 
+				//actualizamos sus metricas
+				//enviamos la interrupcion al cpu ,al que encontramos el proceso ejecutando
+				//esperamos respuesta CPU 
+				//y  lo metemos a ejecutar en la cpu que encontramos que el proceso ejecutando tiene menor rafaga
+				//proceso en ejecucion a la cola ready
+
+
+
+			}
+			else{
+			agregar_pcb_a_lista(pcb_proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
+			}
+
+		
 
 			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
 
@@ -335,7 +426,7 @@ void planificador_largo_plazo_pmcp(char *puerto_memoria, char *ip_memoria)
 			
 			
 
-			push_cola_ready(pcb_proceso);
+			agregar_pcb_a_lista(pcb_proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
 
 			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
 
@@ -615,6 +706,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// actualizo pc
 			actualizar_pc_en_lista(dt->pid,dt->pc,&MUTEX_EXEC,listaExec);
 
+
+
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 
 			break;
@@ -628,6 +721,22 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// enviar_mensaje("OK", fd_conexion);//tengo que cambiarlo ya que el codigo de operacion seria MENSAJE
 			// falta la parte del cpu que reciba el ok y siga ejecutando el mismo proceso
 			break;
+		case REPLANIFICAR:
+				//sacar lista ready
+				//actualizarMetricas
+
+				//timespam
+
+				//obtener cpu que me mando ese mensaje 
+
+				//sacar el que esta ejecutando en cierta CPU 
+
+				//actualizar metricas 
+
+				//si aca yo directo le mando el pid y el pc ,CPU espera y recibe
+				
+
+		break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -833,8 +942,14 @@ void bloqueo_proceso(uint32_t pid)
 	pcb *pcb_proceso = sacar_proceso_de_lista(pid, &MUTEX_EXEC, listaExec);
 	// poner metrica log
 	actualizar_tiempo(pcb_proceso, ESTADO_EXEC);
+	//   loqueEstimoAnterior   -  loqueEjecuto
+	uint64_t ahora = obtenerTiempoAhora();
+	uint64_t diferencia_milisegundos = ahora - pcb_proceso->timestamp_inicio;
 
-	agregar_pcb_a_lista(pcb_proceso);
+	pcb_proceso->estimacionAnterior -= diferencia_milisegundos;
+
+
+	agregar_pcb_a_lista(pcb_proceso,listaBlocked,&MUTEX_BLOCKED,ESTADO_BLOCKED);
 
 	log_info(logger, "## %d Pasa del estado EXEC al estado BLOCKED", pid);
 }
@@ -951,7 +1066,8 @@ void proceso_blocked_a_ready(uint32_t pid)
 
 	actualizar_tiempo(proceso, ESTADO_BLOCKED);
 	// lo meto en ready
-	push_cola_ready(proceso);
+	agregar_pcb_a_lista(proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
+
 	sem_post(&sem_ready);
 	log_info(logger, "## %d Pasa del estado BLOCKED al estado READY", pid);
 }
@@ -977,7 +1093,7 @@ void actualizar_pc_en_lista(uint32_t pid, uint32_t nuevo_pc, pthread_mutex_t* mu
 
 void iniciar_colas_y_listas(){
 	
-    colaReady = queue_create();
+    listaReady = list_create();
     listaSuspReady = list_create();
 	listaNew = list_create();
     lista_dispositivos_io = list_create();
@@ -1057,7 +1173,7 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 
 	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0){
 		pthread_mutex_lock(&MUTEX_NEW);
-		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChico);
+		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChicoTamanioBytes);
 		pthread_mutex_unlock(&MUTEX_NEW);
 	}
 	else{
@@ -1102,8 +1218,37 @@ void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada){
 }
 
 
-bool comparacionEsMasChico(void* a, void* b) {
+bool comparacionEsMasChicoTamanioBytes(void* a, void* b) {
     pcb* proceso_a = (pcb*) a;
     pcb* proceso_b = (pcb*) b;
     return proceso_a->tamanio_bytes <= proceso_b->tamanio_bytes;
 }
+
+
+//Est(n+1) =  R(n) + (1-) Est(n) ;     [0,1]
+
+
+
+
+bool comparacionRafagaMasChica(void* a, void* b) {
+    pcb* proceso_a = (pcb*) a;
+    pcb* proceso_b = (pcb*) b;
+	
+
+	uint64_t ahora = obtenerTiempoAhora();
+	uint64_t diferencia_milisegundos_a = ahora - proceso_a->timestamp_inicio;
+	uint64_t diferencia_milisegundos_b = ahora - proceso_b->timestamp_inicio;
+
+	
+	uint64_t estimacion_a = estimacionSiguiente(diferencia_milisegundos_a,proceso_a->estimacionAnterior);
+	uint64_t estimacion_b = estimacionSiguiente(diferencia_milisegundos_b ,proceso_b->estimacionAnterior);
+
+	// -1   -2 
+    return estimacion_a <= estimacion_b;
+}
+
+
+uint64_t estimacionSiguiente(uint64_t tiempoEjecutado,uint64_t estimacionAnterior){
+	return   (datos_planificador->alfa)*tiempoEjecutado + (1 - datos_planificador->alfa)*estimacionAnterior;
+}
+
