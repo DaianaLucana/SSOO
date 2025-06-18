@@ -70,17 +70,21 @@ void *atender_cliente(void *datosSinTipo)
             break;
 		case PETICION_LECTURA:
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
-			//char* direccion = recibir_buffer(fd_conexion); //recibo la direccion fisica como string
-			//char* instruccion = buscar_instruccion_con_direccion(direccion); //busco la instruccion en la direccion fisica del void
-			recibir_instruccion_lectura(fd_conexion);
+			//recibo la direccion fisica y tamanio de la lectura
+			recibir_instruccion_escritura(fd_conexion);
+			//char* datos = buscar_instruccion_con_direccion(direccion); //busco el dato en la direccion fisica del void
 
-			enviar_mensaje("001", fd_conexion); //Envia la instrucción leída al CPU
+			enviar_mensaje("001", fd_conexion); //Envia los datos leídos al CPU
 			break;
 		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
 			recibir_instruccion_escritura(fd_conexion); //Recibe la instrucción a agregar
 
 			enviar_mensaje("OK", fd_conexion); //Envia la instrucción leída al CPU
+			break;
+		case PETICION_MARCO:
+			// CPU pasa, pid, nro pag, entrada 1,2,3
+			// Memoria responde con el nro de frame solicitado
 			break;
 		case SOLICITUD_DATOS_PAGINAS:
 			recibir_mensaje(fd_conexion,servidor); //Solo para recibir el string, pero desecho los datos
