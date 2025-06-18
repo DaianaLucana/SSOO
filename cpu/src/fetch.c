@@ -1,5 +1,5 @@
 #include <stdio.h>
-#include "cpu.h"         // importa
+#include "ciclo.h"         // implementa
 
 // Esta funcion es similar a la que se encuentra en interfaz.c de kernel
 // La unica diferencia es el codigo de operacion

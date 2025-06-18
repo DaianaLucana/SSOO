@@ -32,6 +32,9 @@ void *atender_cliente(void *datosSinTipo)
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
+			//imprimir_diccionario_completo();
+			//imprimir_estado_frames();
+
 			if (strcmp(respuesta_operacion, "OK") == 0)
 			log_info(logger, "## PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
 
@@ -42,17 +45,16 @@ void *atender_cliente(void *datosSinTipo)
 			//Recibo el pid del proceso a destruir
 			uint32_t pid_entero = recibir_pid(fd_conexion);
 			//Transformo el pid a string
-			char* pid = string_itoa(pid_entero);
+			char* pid_str = string_itoa(pid_entero);
 			//Destruyo el proceso y devuelvo "OK" o "ERROR"
-			respuesta_operacion = destruirProceso(pid);
-			
+			respuesta_operacion = destruirProceso(pid_str);	
 			
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 
 			if (strcmp(respuesta_operacion, "OK") == 0)
-				log_info(logger, "## PID: %s - Proceso Destruido", pid); //Despues se le agregaran las metricas
+				log_info(logger, "## PID: %s - Proceso Destruido", pid_str); //Despues se le agregaran las metricas
 			
-			free(pid); //libero el pid que recibi como string
+			free(pid_str); //libero el pid que recibi como string
 			break;
         case PETICION_INSTRUCCION:
             t_peticion_instruccion* info_instruccion = recibir_peticion_instruccion(fd_conexion); //recibo PID y PC del CPU
@@ -80,6 +82,10 @@ void *atender_cliente(void *datosSinTipo)
 
 			enviar_mensaje("OK", fd_conexion); //Envia la instrucción leída al CPU
 			break;
+		case SOLICITUD_DATOS_PAGINAS:
+			recibir_mensaje(fd_conexion,servidor); //Solo para recibir el string, pero desecho los datos
+			enviar_info_configs_a_mmu(fd_conexion);
+			break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -95,6 +101,7 @@ void *atender_cliente(void *datosSinTipo)
 
 
 char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
+	uint32_t pid_entero = atoi(pid); // Convertir el pid de string a entero
 
     pthread_mutex_lock(&mutex_diccionario_instrucciones);
 
@@ -107,13 +114,54 @@ char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
     t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
     pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
-	t_list* lista_instrucciones_a_liberar = value->instrucciones;
-	//falta destruir tabla_primer_nvl Y TODAS las de los demas niveles
+	// Liberar los frames físicos que usaba el proceso
+    pthread_mutex_lock(&mutex_frames);
+    liberar_frames_de_proceso(pid_entero);
+    pthread_mutex_unlock(&mutex_frames);
+
+	// Destruir toda la jerarquía de tablas de páginas de forma recursiva
+    destruir_tablas_recursivamente(value->tabla_primer_nvl);
 	
-	free(value->metricas); // Liberar las metricas del proceso
-    list_destroy_and_destroy_elements(lista_instrucciones_a_liberar, free);
+    list_destroy_and_destroy_elements(value->instrucciones, free);
+	free(value->metricas);
+	free(value); // Liberar el value_proceso
 
     return "OK";
+}
+
+void liberar_frames_de_proceso(uint32_t pid) {
+    void _liberar_si_pertenece(void* elemento) {
+        t_info_frame* frame_info = (t_info_frame*) elemento;
+        if (frame_info->pid_proceso == pid) { // Liberar solo los frames que pertenecen al PID
+            frame_info->libre = true;
+            frame_info->pid_proceso = -1;
+            frame_info->nro_pagina = -1;
+        }
+    }
+    list_iterate(lista_frames, _liberar_si_pertenece);
+    log_info(logger, "Todos los frames del PID %d han sido liberados.", pid);
+}
+
+void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla) {
+    // Si la tabla es NULL (entrada no utilizada), no hacer nada.
+    if (tabla == NULL) {
+        return;
+    }
+
+    // Si no es la tabla del último nivel, sus entradas apuntan a otras tablas.
+    if (tabla->nivel < configs->cant_niveles) {
+        // Recorremos las entradas y llamamos recursivamente para destruir las tablas hijas.
+        void _destruir_tabla_hija(void* elemento) {
+            t_entrada* entrada = (t_entrada*) elemento;
+            destruir_tablas_recursivamente(entrada->ptrTabla);
+        }
+        list_iterate(tabla->entradas, _destruir_tabla_hija);
+    }
+    
+    // Destruir la lista de entradas de la tabla actual y la tabla en sí.
+    // list_destroy_and_destroy_elements se encarga de liberar cada struct de entrada y la lista.
+    list_destroy_and_destroy_elements(tabla->entradas, free);
+    free(tabla);
 }
 
 char* buscar_instruccion(uint32_t pid, uint32_t pc){
@@ -125,6 +173,10 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
 	t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
 	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+
+	if (pc >= list_size(value->instrucciones)) {
+        return "INSTRUCCION_INVALIDA";
+    }
 
 	t_list* instrucciones = value->instrucciones;
 
@@ -165,6 +217,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 		pthread_mutex_unlock(&mutex_frames);
 		log_error(logger, "No hay suficientes frames libres para el proceso %d. Necesarios: %d, Libres: %d", 
 				info_proceso->pid, paginas_necesarias, contar_frames_libres_en_lista());
+		list_destroy_and_destroy_elements(instrucciones, free);
 		return "ERROR_NO_HAY_ESPACIO";
 	}
 	
@@ -312,10 +365,10 @@ t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla) {
 			list_add(tabla->entradas, entrada);
 		}
 	}
-	if(nivelTabla==configs->cant_niveles){ //CANT DE NIVELES es 3
+	else { //CANT DE NIVELES es 3
 		for (int i = 0; i < configs->entradas_por_tabla; i++) { //CANT_ENTRADAS es 4
 			t_entrada_ult_tabla* entrada = malloc(sizeof(t_entrada_ult_tabla)); //LIBERAR MEMORIA DESPUES <-----------------
-			entrada->nroFrame = 0;
+			entrada->nroFrame = -1; // -1 indica que el frame no está asignado
 			list_add(tabla->entradas, entrada);
 		}
 	}
@@ -400,4 +453,26 @@ void recibir_instruccion_lectura(int socket_cliente) {
 
 	free(buffer);
 	// No se hace nada con la direccion y el tamanio, solo se reciben
+}
+
+void enviar_info_configs_a_mmu(int conexion) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    
+    paquete->codigo_operacion = SOLICITUD_DATOS_PAGINAS;
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = sizeof(uint32_t) * 3; 
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream + offset, &(configs->cant_niveles), sizeof(uint32_t));
+
+    offset += sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + offset, &(configs->entradas_por_tabla), sizeof(uint32_t));
+
+	offset += sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + offset, &(configs->tamanio_pagina), sizeof(uint32_t));
+
+    enviar_paquete(paquete, conexion);
+    eliminar_paquete(paquete);
 }

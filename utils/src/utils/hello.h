@@ -48,7 +48,11 @@ typedef enum {
 	EXIT,
 	EN_ESPERA,
 	LINEA_DE_INSTRUCCION, //17
+	SOLICITUD_DATOS_PAGINAS,
+	RESPUESTA_DATOS_PAGINAS,
+	REPLANIFICAR,
 	PETICION_DUMP //memoria
+
 }op_code;
 
 typedef struct {
@@ -96,6 +100,7 @@ typedef struct {
 	char* nombre_archivo;
 	uint32_t tamanio_bytes; 
 	uint64_t timestamp_inicio;
+	uint64_t estimacionAnterior;
 } pcb;
 
 typedef struct {

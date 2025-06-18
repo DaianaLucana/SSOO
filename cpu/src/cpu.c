@@ -1,5 +1,6 @@
 #include <utils/hello.h>
-#include "cpu.h" // implementa
+#include "ciclo.h"          // importa
+#include "mmu.h"            // importa   
 
 #define TAM_NOMBRE_LOG 20
 #define TAM_NOMBRE_PROCESO 20
@@ -14,11 +15,11 @@ int main(int argc, char* argv[]) {
     t_config* config;
     //para conexiones
     char* ip_kernel;
-    char* ip_memoria; //ips
+    char* ip_memoria;           //ips
     char* puerto_kernel_dis;
     char* puerto_kernel_int; 
-    char* puerto_memoria; //puertos
-    char* id_cpu; //id que se recibe por consola
+    char* puerto_memoria;       //puertos
+    char* id_cpu;               //id que se recibe por consola
 
     saludar("cpu");
 
@@ -46,12 +47,19 @@ int main(int argc, char* argv[]) {
     /* OBTENER LOS VALORES DEL CONFIG */
 
     //del KERNEL: 
-    ip_kernel = config_get_string_value(config, "IP_KERNEL");
-    puerto_kernel_dis = config_get_string_value(config,"PUERTO_KERNEL_DISPATCH");
-    puerto_kernel_int = config_get_string_value(config,"PUERTO_KERNEL_INTERRUPT");
+    ip_kernel           = config_get_string_value(config, "IP_KERNEL");
+    puerto_kernel_dis   = config_get_string_value(config,"PUERTO_KERNEL_DISPATCH");
+    puerto_kernel_int   = config_get_string_value(config,"PUERTO_KERNEL_INTERRUPT");
     //de MEMORIA:
-    ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    puerto_memoria = config_get_string_value(config,"PUERTO_MEMORIA");
+    ip_memoria          = config_get_string_value(config, "IP_MEMORIA");
+    puerto_memoria      = config_get_string_value(config,"PUERTO_MEMORIA");
+    //de MMU Y CACHE DE PAGINAS:
+    valores_cache* configCache = malloc(sizeof(valores_cache));
+    configCache->entradas_tlb    = config_get_string_value(config,"ENTRADAS_TLB");
+    configCache->reemplazo_tlb   = config_get_string_value(config,"REEMPLAZO_TLB");
+    configCache->entradas_cache  = config_get_string_value(config,"ENTRADAS_CACHE");
+    configCache->reemplazo_cache = config_get_string_value(config,"REEMPLAZO_CACHE");
+    configCache->retardo_cache   = config_get_string_value(config,"RETARDO_CACHE");
     
 
     /* CREAR LAS CONEXIONES */
@@ -62,7 +70,7 @@ int main(int argc, char* argv[]) {
     int fd_conexion_memoria   = crear_conexion_segun("MEMORIA", ip_memoria, puerto_memoria);
 
 
-    /* HANDSHAKE INICIAL */
+    /* HANDSHAKE INICIAL E INICIO DE MMU */
 
     // al servidor Kernel -> envia el id de la CPU
     enviar_mensaje_codigo_operacion(id_cpu,fd_conexion_dispatch, CPU);  // dispatch
@@ -70,6 +78,9 @@ int main(int argc, char* argv[]) {
     // al servidor Memoria -> envia el id de la CPU
     enviar_mensaje(id_cpu,fd_conexion_memoria);
     recibir_mensaje_desde_memoria(fd_conexion_memoria);
+    // Iniciar modulo de MMU y cache
+
+    //iniciar_mmu(fd_conexion_memoria, configCache);
 
 
     /* CICLO FETCH-DECODE-EXECUTE-CHECKINTERRUPT */
@@ -91,9 +102,8 @@ int main(int argc, char* argv[]) {
                 enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, proceso->pid, proceso->pc, INTERRUPCION);
                 break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
             }
-            //comente esto porque si no , no avanza y no ejecuta nada
-            // if(operacion != INST_GOTO)
-            proceso->pc++; // GOTO no incrementa el pc
+            
+            if(operacion != INST_GOTO) proceso->pc++; // GOTO no incrementa el pc
         }
 
         // Informa que se terminaron de ejecutar todas las instrucciones asociadas al proceso si la operacion es INST_EXIT
@@ -111,6 +121,7 @@ int main(int argc, char* argv[]) {
 
     /* FINALIZACION DEL CPU */
 
+    free(configCache);
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
     terminar_programa(fd_conexion_memoria, logger, config);

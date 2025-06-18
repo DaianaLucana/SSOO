@@ -17,7 +17,7 @@ typedef struct {
 
 // Entrada para la ultima tabla de paginas, que apunta a memoria real
 typedef struct {
-    uint32_t nroFrame;
+    int nroFrame;
     //uint8_t validez; //Ya no va: 0 si no es valida, 1 si es valida
 } t_entrada_ult_tabla;
 
@@ -75,6 +75,7 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla);
 void guardar_configs(t_config* config);
 void destruir_lista_frames(t_list* lista_frames);
+void enviar_info_configs_a_mmu(int conexion);
 
 int encontrar_primer_frame_libre_en_lista();
 uint32_t contar_frames_libres_en_lista();
@@ -82,6 +83,8 @@ void liberar_frame_en_lista(int nro_frame);
 void liberar_frames_de_proceso(uint32_t pid);
 void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias,int pid_proceso);
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid_proceso, uint32_t pagina);
+void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla);
+void liberar_frames_de_proceso(uint32_t pid);
 
 //RECIBIR COSAS
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
@@ -99,5 +102,11 @@ extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
 extern pthread_mutex_t mutex_frames; // USAR
+
+// En auxiliaresMemoria.h, al final de la sección de prototipos GENERICOS
+
+// ... otros prototipos ...
+void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias, int pid_proceso);
+int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina);
 
 #endif

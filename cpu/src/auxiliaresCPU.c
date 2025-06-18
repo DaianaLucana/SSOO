@@ -1,4 +1,4 @@
-#include "cpu.h"
+#include "ciclo.h"  // implementa
 
 int crear_conexion_segun(char* tipo, char* ip, char* puerto) {
     int conexion = crear_conexion(ip, puerto);
@@ -9,23 +9,6 @@ int crear_conexion_segun(char* tipo, char* ip, char* puerto) {
         log_info(logger, "Conexión establecida con %s en %s:%s", tipo, ip, puerto);
     }
     return conexion;
-}
-
-void enviar_paquete_proceso_kernel_segun(int conexion, uint32_t pid, uint32_t pc, uint32_t codOp) {
-    t_paquete *paquete = malloc(sizeof(t_paquete));
-    
-    paquete->codigo_operacion = codOp;
-    paquete->buffer = malloc(sizeof(t_buffer));
-    paquete->buffer->size = sizeof(uint32_t) * 1; // pid y pc ... EL PC NO HACE FALTA
-
-    paquete->buffer->stream = malloc(paquete->buffer->size);
-
-    // op_code | size buffer | pid | pc .... EL PC NO HACE FALTA SERIA SOLO PID
-    int offset = 0;
-    memcpy(paquete->buffer->stream + offset, &pid, sizeof(uint32_t));
-
-    enviar_paquete(paquete, conexion);
-    eliminar_paquete(paquete);
 }
 
 bool check_interrupt(int conexion){
