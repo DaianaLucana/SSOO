@@ -103,4 +103,10 @@ extern memoria_configs* configs; // Estructura que contiene la configuracion de 
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
 extern pthread_mutex_t mutex_frames; // USAR
 
+// En auxiliaresMemoria.h, al final de la sección de prototipos GENERICOS
+
+// ... otros prototipos ...
+void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias, int pid_proceso);
+int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina);
+
 #endif

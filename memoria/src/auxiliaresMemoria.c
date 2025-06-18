@@ -32,6 +32,9 @@ void *atender_cliente(void *datosSinTipo)
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
+			//imprimir_diccionario_completo();
+			//imprimir_estado_frames();
+
 			if (strcmp(respuesta_operacion, "OK") == 0)
 			log_info(logger, "## PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
 
