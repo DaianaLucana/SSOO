@@ -181,7 +181,7 @@ void llenarDatosParaThread(t_datos_thread_servidor *datos, t_config *config, cha
 	datos->nombreServidor = nombreServidor;
 	datos->tipoDePuerto = tipoDePuerto;
 }
-// incrementa un el contador de estados
+// incrementa uno el contador del estado recibido en el pcb que se paso
 void actualizar_metrica(pcb *pcb, int estado)
 {
 	metrica_estado_tiempo *elem = list_get(pcb->listaMetricas, estado);
@@ -305,8 +305,6 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 
 			actualizar_tiempo(pcb_proceso,estado);
 			
-			
-
 			push_cola_ready(pcb_proceso);
 
 			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
@@ -603,9 +601,22 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			log_info(logger, "## %d-Solicito syscall: INIT_PROC", proceso->pid);
 			syscall_init_proc(proceso->nombre_archivo, proceso->tamanio_bytes_archivo);
 			// el sem_post esta en init_proc
-			// enviar_mensaje("OK", fd_conexion);//tengo que cambiarlo ya que el codigo de operacion seria MENSAJE
-			// falta la parte del cpu que reciba el ok y siga ejecutando el mismo proceso
+			
 			break;
+		case DUMP_MEMORY:
+			//necesito recibir el pid y el pc del proceso
+			dump_datos *proceso_dump = recibir_datos_dump(fd_conexion);
+			log_info(logger, "## %d-Solicito syscall: DUMP_MEMORY", proceso_dump->pid);
+			//la cpu paso de ocupada a libre
+			cambiar_estado_cpu(fd_conexion,'L');
+			
+			// aca se libera la CPU entonces manda una señal de cpu libre
+			sem_post(&sem_cpu_libre);
+			// actualizo pc
+			actualizar_pc_en_lista(proceso_dump->pid,proceso_dump->pc,&MUTEX_EXEC,listaExec);
+			syscall_dump_memory(proceso_dump->pid);
+
+			break;	
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -697,6 +708,25 @@ uint32_t obtener_pid()
 	uint32_t nuevo_pid = pid++;
 	pthread_mutex_unlock(&MUTEX_PID);
 	return nuevo_pid;
+}
+dump_datos* recibir_datos_dump(int conexion_cpu){
+	dump_datos* datos = malloc(sizeof(dump_datos));
+	uint32_t size_datos;
+	uint32_t desplazamiento = 0;
+	
+	void* buffer = recibir_buffer(&size_datos, fd_conexion);
+	//debo recibir el pid y el pc
+	memcpy(&(datos->pid), buffer + desplazamiento, sizeof(uint32_t)); // recibo el pid
+	desplazamiento += sizeof(uint32_t);
+
+	memcpy(&(datos->pc), buffer + desplazamiento, sizeof(uint32_t)); // recibo el pc
+	desplazamiento += sizeof(uint32_t);
+
+	free(buffer);
+	return datos;
+
+
+	
 }
 
 dispositivo_tiempo *recibir_tiempo_dispositivo(int fd_conexion)

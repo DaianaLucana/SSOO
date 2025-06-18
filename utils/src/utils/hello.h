@@ -47,7 +47,8 @@ typedef enum {
 	DUMP_MEMORY,
 	EXIT,
 	EN_ESPERA,
-	LINEA_DE_INSTRUCCION //17
+	LINEA_DE_INSTRUCCION, //17
+	PETICION_DUMP //memoria
 }op_code;
 
 typedef struct {
@@ -140,6 +141,11 @@ typedef struct{
 	char* identificador;
 	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
 }cpu_datos;
+
+typedef struct{
+	uint32_t pid;
+	uint32_t pc;
+}dump_datos;
 
 //cpu1 , socket 43, socket | 
 

@@ -104,6 +104,7 @@ void esperar_multiples_conexiones_io(int server_fd, char *servidor);
 
 void esperar_multiples_conexiones_cpu(int , char *);
 
+dump_datos* recibir_datos_dump(int conexion_cpu);
 
 dispositivo_io* recibir_io(int);
 

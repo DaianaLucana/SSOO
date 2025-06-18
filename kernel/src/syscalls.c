@@ -32,8 +32,57 @@ void syscall_exit(uint32_t pid){
      //libero pcb del proceso recibido
         liberar_pcb(pcb_a_finalizar);
     }
+    close(conexion_memoria);
 
 }
+
+void syscall_dump_memory(uint32_t pid){
+    bloqueo_proceso(pid);
+    //se supone que este proceso hara su dump
+    // antes de cumplir el tiempo limite de susp.blocked asi no pasa a susp.blocked
+    int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
+    enviar_proceso_dump(conexion_memoria,pid);
+
+    //es correcto que se reciba aca la finalizacion del dump?
+    //ya que aunque marque el cpu libre estaria bloqueada la conexion
+    uint32_t codigo_operacion = recibir_operacion(conexion_memoria);
+    char* respuesta;
+    //ver si pongo otro codigo de operacion 
+    if(codigo_operacion == MENSAJE){
+         uint32_t tamanio_buff;
+         respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
+        //terminamos la conexion sin importar si se pudo o no hacer dump
+        close(conexion_memoria);
+        if(respuesta == "finalizo_dump"){
+            
+            log_info(logger, "## %d finalizó DUMP MEMORY y pasa a READY",pid);
+            proceso_blocked_a_ready(pid);
+        }else{
+            syscall_exit(pid);
+        }
+    }
+
+}
+
+void enviar_proceso_dump(int conexion_memoria,uint32_t pid){
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)PETICION_DUMP;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t);
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    // codigo op| size buffer (tamanio pid)|pid
+	memcpy(paquete->buffer->stream, &pid, sizeof(uint32_t));
+
+    enviar_paquete(paquete,conexion_memoria);
+
+    eliminar_paquete(paquete);
+
+}
+
+
 void mostrar_metricas_finales(pcb* pcb_finalizado){
     char* metricas = string_new ();
    
