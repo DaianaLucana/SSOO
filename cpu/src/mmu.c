@@ -71,7 +71,7 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
 
     // Primero se verifica la cache de paginas, luego la TLB y finalmente se consulta a la memoria
 
-    if((entrada_tlb = verificar_en_TLB(num_pagina)) != NULL) { 
+    if((entrada_tlb = verificar_en_tlb(num_pagina)) != NULL) { 
         // TLB hit, se hace el calculo con la entrada de la TLB 
         log_info(logger, "PID: %d - TLB HIT - Pagina: %d", pid, num_pagina);
         frame = entrada_tlb->frame;
@@ -95,6 +95,8 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
 
         frame = *((uint32_t*)recibir_buffer(&size, conexion_memoria)); // se castea a uint32_t para luego desreferenciarlo con el ultimo *
         log_info(logger, "PID: %d - OBTENER MARCO - Pagina: %d - Marco: %d", pid, num_pagina, frame);
+
+        agregar_a_tlb(num_pagina, frame); // Como hubo un TLB miss, se agrega la entrada a la TLB
         list_destroy(entrada_niveles);
     }
 
@@ -128,12 +130,10 @@ void iniciar_mmu(int conexion, valores_cache* config) {
     recibir_datos_memoria(&cantNiveles, &cantEntradasTabla, &tamanioPagina, conexion_memoria);
 
     if(entradas_tlb > 0) {
-        crear_TLB(entradas_tlb);
-    } else {
-        tlb = NULL;
-    }
+        crear_TLB(entradas_tlb, reemplazo_tlb);
+    } 
     
-    crear_cache_paginas(); // implementar
+    // crear_cache_paginas(); -> implementar
     
     log_info(logger, "MMU iniciada correctamente.");
 }

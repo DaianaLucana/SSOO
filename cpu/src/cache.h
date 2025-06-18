@@ -13,12 +13,17 @@ typedef struct {
 typedef struct {
     uint32_t pagina;
     uint32_t frame;
+    uint32_t uso_reciente; // Para usarlo con el algoritmo LRU
 }t_entrada_tlb;
 
 uint32_t traducir_a_direccion_fisica(uint32_t direccion_logica, uint32_t pid);
 
-void crear_TLB(int cantEntradas);
+// TLB
+
+void crear_TLB(int cantEntradas, char* algoritmo);
 
 t_entrada_tlb* verificar_en_tlb(uint32_t num_pagina);
+
+void agregar_a_tlb(uint32_t pagina, uint32_t frame);
 
 #endif
