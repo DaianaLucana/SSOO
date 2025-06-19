@@ -79,7 +79,6 @@ void agregar_pcb_listaExec(pcb* pcb_proceso);
 pcb* sacar_proceso_de_lista(uint32_t pid,pthread_mutex_t* mutex,t_list* listaASacar);
 
 
-void planificador_largo_plazo_fifo(char*,char*);
 
 void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc);
 
@@ -147,10 +146,6 @@ void inicializo_datos();
 
 void esperar_enter();
 
-void planificador_corto_plazo_fifo();
-
-void planificador_largo_plazo_pmcp(char *puerto_memoria, char *ip_memoria);
-
 pcb * obtener_pcb_lista(t_list *, pthread_mutex_t * mutex);
 
 void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
@@ -174,9 +169,6 @@ bool comparacionEsMasChicoTamanioBytes(void* a, void* b);
 
 void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_list* lista,pthread_mutex_t* mutex);
 
-void planificador_corto_plazo_srt();
-
-void planificador_corto_plazo_sjf();
 
 uint64_t estimacionSiguiente(uint64_t tiempoEjecutado,uint64_t estimacionAnterior);
 
@@ -189,7 +181,7 @@ bool estaLibre(void* ptr) ;
 
 bool cpuLibres();
 
-void lanzarInterrupcion(cpu_datos* cpu);
+void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso);
 
 
 #endif
