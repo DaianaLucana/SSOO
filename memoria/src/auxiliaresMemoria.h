@@ -1,5 +1,6 @@
 #ifndef AUXILIARES_MEMORIA_H
 #define AUXILIARES_MEMORIA_H
+
 #include <utils/hello.h>
 
 // La entrada final, la que apunta a memoria de verdad
@@ -85,6 +86,11 @@ void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_neces
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid_proceso, uint32_t pagina);
 void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla);
 void liberar_frames_de_proceso(uint32_t pid);
+
+//Relacionados a DUMP
+char* realizar_dump(uint32_t pid_a_dump);
+int obtener_cantidad_paginas(uint32_t pid);
+void* inicio_frame(int indice_frame);
 
 //RECIBIR COSAS
 uint32_t recibir_proceso_dump(int conexion_kernel);

@@ -89,6 +89,8 @@ void *atender_cliente(void *datosSinTipo)
 		case PETICION_DUMP:
 			uint32_t pid_dump = recibir_proceso_dump(fd_conexion);
 			char* respuesta_dump = realizar_dump(pid_dump);
+			//tener en cuenta si podria cambiar el cod op
+			enviar_mensaje(respuesta_dump,fd_conexion);
 
 			break;
 		case -1:
@@ -146,24 +148,37 @@ char* realizar_dump(uint32_t pid_a_dump){
     }
 
 	int cantidad_paginas_pid = obtener_cantidad_paginas(pid_a_dump);
-	for (int i = 0; i < cantidad_paginas_pid; i++){
 
+	//error memoria no asignada  
+	if(cantidad_paginas_pid == 0){
+		return "Error_dump";
+	}
+	//BUSCAR QUE OTROS CASOS DE ERROR PODRIAN HABER	
+
+	for (int i = 0; i < cantidad_paginas_pid; i++){
+		//un mutex por cada vez que recorro la lista_frames
+		pthread_mutex_lock(&mutex_frames);
+		//recorremos los frames en busca del que tiene la pagina i del proceso
 		for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++){
 			t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
-			//necesito mutex_frames para el list_get?
-
-			if(aux_frame->pid_proceso==pid_a_dump && aux_frame->nro_pagina==0){
+		
+			//suponiendo que todos estan en memoria_usuario y no en swap
+			if(aux_frame->pid_proceso==pid_a_dump && aux_frame->nro_pagina== i){
 				void* contenido = inicio_frame(nro_frame);
             	fwrite(contenido, 1, configs->tamanio_pagina, archivo_dump);
 
 			}
+ 
 		}
+		pthread_mutex_lock(&mutex_frames);
 	}
 
 
 	fclose(archivo_dump);
 	free(timestamp);
 	free(path_dump_completo);
+
+	return "finalizo_dump";
 }
 
 int obtener_cantidad_paginas(uint32_t pid){
@@ -180,9 +195,10 @@ int obtener_cantidad_paginas(uint32_t pid){
 	return cantidad_pag;
 }
 
-void* inicio_frame(int frame) {
+//retorna un puntero al inicio del frame pasado por parametro indice_frame
+void* inicio_frame(int indice_frame){
 	//deberia poner mutex de memoria_usuario
-    return memoria_usuario + (frame * (configs->tamanio_pagina));
+    return (void*)(char*)memoria_usuario + (indice_frame * (configs->tamanio_pagina));
 }
 
 void liberar_frames_de_proceso(uint32_t pid) {
@@ -451,7 +467,7 @@ uint32_t recibir_proceso_dump(int conexion_kernel){
 	void *buffer = recibir_buffer(&size, conexion_kernel);
 
 	memcpy(&pid_proceso, buffer, sizeof(uint32_t)); //recibo el pid
-    return *pid_proceso
+    return *pid_proceso;
 }
 
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente){

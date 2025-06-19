@@ -22,6 +22,7 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <math.h>
+#include <commons/temporal.h>
 /**
 * @brief Imprime un saludo por consola
 * @param quien Módulo desde donde se llama a la función
