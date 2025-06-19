@@ -90,7 +90,7 @@ void *atender_cliente_kernel(void *datosSinTipo);
 
 void atenderConexion(void* datosServidorSinTipo);
 
-void cambiar_estado_cpu(int conexion,char nuevo_estado);
+void cambiar_estado_cpu(int conexion,char nuevo_estado,pcb*);
 
 cpu_datos* buscar_cpu_por_conexion(int conexion);
 
@@ -184,5 +184,12 @@ uint64_t estimacionSiguiente(uint64_t tiempoEjecutado,uint64_t estimacionAnterio
 void actualizar_tiempo(pcb *pcb, int estado);
 
 bool comparacionRafagaMasChica(void* a, void* b);
+
+bool estaLibre(void* ptr) ;
+
+bool cpuLibres();
+
+void lanzarInterrupcion(cpu_datos* cpu);
+
 
 #endif

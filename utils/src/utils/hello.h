@@ -100,6 +100,7 @@ typedef struct {
 	uint32_t tamanio_bytes; 
 	uint64_t timestamp_inicio;
 	uint64_t estimacionAnterior;
+	uint64_t rafagaAnterior;
 } pcb;
 
 typedef struct {
@@ -144,6 +145,7 @@ typedef struct{
 	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
 	char* identificador;
 	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
+	pcb* procesoEnEjecucion;
 }cpu_datos;
 
 //cpu1 , socket 43, socket | 
