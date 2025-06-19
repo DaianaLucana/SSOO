@@ -68,10 +68,9 @@ typedef struct {
 void* atender_cliente(void* datos_cliente);
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso);
 char* buscar_instruccion(uint32_t pid, uint32_t pc);
-void imprimir_diccionario_instrucciones(t_dictionary*);
 char* destruirProceso(char* pid);
 void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
-t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones);
+t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones, t_tabla_de_pagina* tabla_global_L1);
 t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla);
 void guardar_configs(t_config* config);
 void destruir_lista_frames(t_list* lista_frames);
@@ -85,6 +84,7 @@ void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_neces
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid_proceso, uint32_t pagina);
 void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla);
 void liberar_frames_de_proceso(uint32_t pid);
+t_tabla_de_pagina* crear_tablas_de_paginas();
 
 //RECIBIR COSAS
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
@@ -106,7 +106,8 @@ extern pthread_mutex_t mutex_frames; // USAR
 // En auxiliaresMemoria.h, al final de la sección de prototipos GENERICOS
 
 // ... otros prototipos ...
-void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias, int pid_proceso);
+t_tabla_de_pagina* crear_estructura_de_paginacion_global();
+void asignar_frames_requeridos(t_tabla_de_pagina* tabla_L1, int paginas_necesarias, int pid_proceso);
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina);
 
 #endif

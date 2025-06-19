@@ -32,8 +32,8 @@ void *atender_cliente(void *datosSinTipo)
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
-			//imprimir_diccionario_completo();
-			//imprimir_estado_frames();
+			imprimir_diccionario_completo();
+			imprimir_estado_frames();
 
 			if (strcmp(respuesta_operacion, "OK") == 0)
 			log_info(logger, "## PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
@@ -155,11 +155,11 @@ void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla) {
     // Si no es la tabla del último nivel, sus entradas apuntan a otras tablas.
     if (tabla->nivel < configs->cant_niveles) {
         // Recorremos las entradas y llamamos recursivamente para destruir las tablas hijas.
-        void _destruir_tabla_hija(void* elemento) {
+        void destruir_tabla_hija(void* elemento) {
             t_entrada* entrada = (t_entrada*) elemento;
             destruir_tablas_recursivamente(entrada->ptrTabla);
         }
-        list_iterate(tabla->entradas, _destruir_tabla_hija);
+        list_iterate(tabla->entradas, destruir_tabla_hija);
     }
     
     // Destruir la lista de entradas de la tabla actual y la tabla en sí.
@@ -212,7 +212,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
     fclose(archivo);
 	free(path_completo);
 	
-	// 2. Calcular páginas y verificar espacio
+	// Calcular páginas y verificar espacio
     int paginas_necesarias = (int)ceil((double)info_proceso->tamanio_bytes_archivo / configs->tamanio_pagina);
 
     pthread_mutex_lock(&mutex_frames);
@@ -225,9 +225,9 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 		return "ERROR_NO_HAY_ESPACIO";
 	}
 	
-    // Crear estructuras administrativas y asignar frames
-	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones);
-	asignar_frames_al_proceso(value_proceso, paginas_necesarias, info_proceso->pid);
+	t_tabla_de_pagina* tabla_global_primer_nvl = crear_tablas_de_paginas(); //devuelve puntero a la de 1er nvl
+	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones,tabla_global_primer_nvl);
+    asignar_frames_requeridos(tabla_global_primer_nvl, paginas_necesarias, info_proceso->pid);
 
 	pthread_mutex_unlock(&mutex_frames);
 
@@ -241,17 +241,24 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
     return "OK";
 }
 
-t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones) {
+t_tabla_de_pagina* crear_tablas_de_paginas() {
+	t_tabla_de_pagina* tabla_global_L1 = crear_estructura_de_paginacion_global();
+	if (tabla_global_L1 == NULL) {
+		log_error(logger, "Error al crear la tabla de páginas de nivel 1.");
+		return NULL;
+	}
+	return tabla_global_L1;
+}
+
+t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones, t_tabla_de_pagina* tabla_global_primer_nvl) {
 	//Creo Value del diccionario, que es un t_value_proceso
 	t_value_proceso* value_proceso = malloc(sizeof(t_value_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
 	
 	//Meto tamanio del proceso e instrucciones en el value_proceso
 	value_proceso->tamanio_proceso = info_proceso->tamanio_bytes_archivo;
 	value_proceso->instrucciones = instrucciones;
-
-	// Inicialmente creo solo la tabla de nivel 1, y las de los siguientes niveles se crean dinamicamente al hacer write?
-	t_tabla_de_pagina* tabla_nvl_1 = crear_tabla_de_nivel(1);
-	value_proceso->tabla_primer_nvl = tabla_nvl_1; //asigno la tabla de nivel 1 al value_proceso
+	//Asigno la tabla de paginas de nivel 1 al value_proceso
+	value_proceso->tabla_primer_nvl = tabla_global_primer_nvl;
 
 	//Metricas del proceso
 	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
@@ -261,71 +268,77 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 }
 
 // Asigna la cantidad de frames necesarios a un proceso, creando todas las tablas de página por adelantado.
-void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias, int pid_proceso) {
+t_tabla_de_pagina* crear_estructura_de_paginacion_global() {
+    uint32_t total_frames = configs->tamanio_memoria / configs->tamanio_pagina;
     
-	int cant_tablas_L3 = (int)ceil((double)paginas_necesarias / configs->entradas_por_tabla);
-	int cant_tablas_L2 = (int)ceil((double)cant_tablas_L3 / configs->entradas_por_tabla);
+    // Calcular cuántas tablas se necesitan por nivel, de abajo hacia arriba.
+    int cant_tablas_L3 = (int)ceil((double)total_frames / configs->entradas_por_tabla);
+    int cant_tablas_L2 = (int)ceil((double)cant_tablas_L3 / configs->entradas_por_tabla);
+    int cant_tablas_L1 = (int)ceil((double)cant_tablas_L2 / configs->entradas_por_tabla);
 
-	//Crear todas las tablas necesarias por adelantado ---
-	t_list* tablas_L3 = list_create();
-	for (int i = 0; i < cant_tablas_L3; i++) {
-		list_add(tablas_L3, crear_tabla_de_nivel(3));
-	}
+    if (cant_tablas_L1 > 1) {
+        log_error(logger, "Configuración inválida: se necesitaría más de una tabla de Nivel 1.");
+        return NULL;
+    }
 
-	t_list* tablas_L2 = list_create();
-	for (int i = 0; i < cant_tablas_L2; i++) {
-		list_add(tablas_L2, crear_tabla_de_nivel(2));
-	}
+    // Crear todas las tablas necesarias por adelantado
+    t_list* tablas_L3 = list_create();
+    for (int i = 0; i < cant_tablas_L3; i++) list_add(tablas_L3, crear_tabla_de_nivel(3));
 
-    // La tabla de nivel 1 ya fue creada en `llenar_contenido_proceso`.
-    t_tabla_de_pagina* tabla_L1 = value_proceso->tabla_primer_nvl;
+    t_list* tablas_L2 = list_create();
+    for (int i = 0; i < cant_tablas_L2; i++) list_add(tablas_L2, crear_tabla_de_nivel(2));
 
-	// Enlazar las tablas entre si
-	// Enlazar Tabla L1 con las Tablas L2
-	for (int i = 0; i < cant_tablas_L2; i++) {
-		t_entrada* entrada_L1 = list_get(tabla_L1->entradas, i);
-		t_tabla_de_pagina* tabla_L2_a_enlazar = list_get(tablas_L2, i);
-		entrada_L1->ptrTabla = tabla_L2_a_enlazar;
-	}
+    t_tabla_de_pagina* tabla_L1 = crear_tabla_de_nivel(1);
 
-	// Enlazar las Tablas L2 con las Tablas L3
-	for (int i = 0; i < cant_tablas_L3; i++) {
-		//se obtiene la tabla de nivel 2 (de la lista creada) y la entrada correspondiente
-		int indice_tabla_L2 = i / configs->entradas_por_tabla; // Ej: 0/3 1/3
-		int indice_entrada_L2 = i % configs->entradas_por_tabla;
-		
-		t_tabla_de_pagina* tabla_L2_origen = list_get(tablas_L2, indice_tabla_L2);
-		t_entrada* entrada_L2 = list_get(tabla_L2_origen->entradas, indice_entrada_L2);
-		
-		// Se hace que la entrada de la tabla L2 apunte a la tabla L3 correspondiente
-		t_tabla_de_pagina* tabla_L3_a_enlazar = list_get(tablas_L3, i);
-		entrada_L2->ptrTabla = tabla_L3_a_enlazar;
-	}
+    // Enlazar Tabla L1 con las Tablas L2
+    for (int i = 0; i < list_size(tablas_L2); i++) {
+        t_entrada* entrada_L1 = list_get(tabla_L1->entradas, i);
+        entrada_L1->ptrTabla = list_get(tablas_L2, i);
+    }
 
-	// Asignar los frames a las entradas de las tablas de Nivel 3
-	for (int i = 0; i < paginas_necesarias; i++) {
-		int indice_tabla_L3 = i / configs->entradas_por_tabla;
-		int indice_entrada_L3 = i % configs->entradas_por_tabla;
+    // Enlazar las Tablas L2 con las Tablas L3
+    for (int i = 0; i < list_size(tablas_L3); i++) {
+        int indice_tabla_L2 = i / configs->entradas_por_tabla;
+        int indice_entrada_L2 = i % configs->entradas_por_tabla;
+        
+        t_tabla_de_pagina* tabla_L2_origen = list_get(tablas_L2, indice_tabla_L2);
+        t_entrada* entrada_L2 = list_get(tabla_L2_origen->entradas, indice_entrada_L2);
+        
+        entrada_L2->ptrTabla = list_get(tablas_L3, i);
+    }
 
-		// Se hace que la entrada de la tabla L3 apunte al frame correspondiente
-		t_tabla_de_pagina* tabla_L3_final = list_get(tablas_L3, indice_tabla_L3);
-		t_entrada_ult_tabla* entrada_final = list_get(tabla_L3_final->entradas, indice_entrada_L3);
-
-		int frame_libre = encontrar_y_asignar_primer_frame_libre(pid_proceso, i);
-
-		if (frame_libre == -1) {
-            log_error(logger, "Error inesperado: no se encontró frame libre a pesar del chequeo inicial.");
-            //logica para eliminar tablas creadas y liberar memoria
-            exit(EXIT_FAILURE); // O una forma más controlada de terminar.
-        }
-
-		entrada_final->nroFrame = frame_libre;
-	}
-
-    // Las listas temporales ya no son necesarias, pero NO destruir su contenido,
-    // porque ahora las tablas están enlazadas desde la tabla nvl 1 del proceso.
+    // Las listas temporales ya no son necesarias.
     list_destroy(tablas_L2);
     list_destroy(tablas_L3);
+    
+    return tabla_L1;
+}
+
+void asignar_frames_requeridos(t_tabla_de_pagina* tabla_L1, int paginas_necesarias, int pid_proceso) {
+    for (int i = 0; i < paginas_necesarias; i++) { //i=12 --- si fuera i=15 (osea pagina 15 del proceso)
+        // Navegar la estructura para encontrar la entrada final correcta
+        int indice_entrada_L1 = i / (configs->entradas_por_tabla * configs->entradas_por_tabla); // 12/16 = 3/4 = 0 --- 15/16 = 0
+        int indice_entrada_L2 = (i / configs->entradas_por_tabla) % configs->entradas_por_tabla; // 12/4 = 3, 3%4 = 3 --- 15/4 = 3, 3%4 = 3
+        int indice_entrada_L3 = i % configs->entradas_por_tabla; // 12%4 = 0 --- 15%4 = 3
+
+        t_entrada* entrada_L1 = list_get(tabla_L1->entradas, indice_entrada_L1);
+        t_tabla_de_pagina* tabla_L2 = entrada_L1->ptrTabla;
+        
+        t_entrada* entrada_L2 = list_get(tabla_L2->entradas, indice_entrada_L2);
+        t_tabla_de_pagina* tabla_L3 = entrada_L2->ptrTabla;
+        
+        t_entrada_ult_tabla* entrada_final = list_get(tabla_L3->entradas, indice_entrada_L3);
+
+        // Asignar el frame físico
+        int frame_libre = encontrar_y_asignar_primer_frame_libre(pid_proceso, i);
+
+        if (frame_libre == -1) {
+            log_error(logger, "Error inesperado: no se encontró frame libre a pesar del chequeo inicial.");
+            exit(EXIT_FAILURE); 
+        }
+
+        entrada_final->nroFrame = frame_libre;
+    }
 }
 
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina) {
