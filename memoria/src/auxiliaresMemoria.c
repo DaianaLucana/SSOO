@@ -86,6 +86,11 @@ void *atender_cliente(void *datosSinTipo)
 			recibir_mensaje(fd_conexion,servidor); //Solo para recibir el string, pero desecho los datos
 			enviar_info_configs_a_mmu(fd_conexion);
 			break;
+		case PETICION_DUMP:
+			uint32_t pid_dump = recibir_proceso_dump(fd_conexion);
+			char* respuesta_dump = realizar_dump(pid_dump);
+
+			break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -127,6 +132,57 @@ char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
 	free(value); // Liberar el value_proceso
 
     return "OK";
+}
+
+char* realizar_dump(uint32_t pid_a_dump){
+	char* timestamp = temporal_get_string_time("%d%m%y%H%M%S");
+	char* path_dump_completo = string_from_format("%s/%d-%s.dmp", configs->dump_path, pid_a_dump, timestamp);
+
+	FILE* archivo_dump = fopen(path_dump_completo, "wb");
+    if (!archivo_dump) {
+        log_error(logger, "No se pudo crear el archivo %s", path_dump_completo);
+        free(path_dump_completo);
+        return "ERROR";
+    }
+
+	int cantidad_paginas_pid = obtener_cantidad_paginas(pid_a_dump);
+	for (int i = 0; i < cantidad_paginas_pid; i++){
+
+		for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++){
+			t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
+			//necesito mutex_frames para el list_get?
+
+			if(aux_frame->pid_proceso==pid_a_dump && aux_frame->nro_pagina==0){
+				void* contenido = inicio_frame(nro_frame);
+            	fwrite(contenido, 1, configs->tamanio_pagina, archivo_dump);
+
+			}
+		}
+	}
+
+
+	fclose(archivo_dump);
+	free(timestamp);
+	free(path_dump_completo);
+}
+
+int obtener_cantidad_paginas(uint32_t pid){
+
+	bool es_frame_asociado(void* ptr){
+		t_info_frame * aux_frame = (t_info_frame*) ptr;
+		return pid == aux_frame->pid_proceso;
+	}
+
+	pthread_mutex_lock(&mutex_frames);
+	int cantidad_pag = list_count_satisfying(lista_frames, es_frame_asociado);
+	pthread_mutex_unlock(&mutex_frames);
+
+	return cantidad_pag;
+}
+
+void* inicio_frame(int frame) {
+	//deberia poner mutex de memoria_usuario
+    return memoria_usuario + (frame * (configs->tamanio_pagina));
 }
 
 void liberar_frames_de_proceso(uint32_t pid) {
@@ -385,6 +441,17 @@ void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {
         list_add(instrucciones, strdup(linea)); //strdup es necesario para guardar la cadena en espacio dinamico
     }
     free(linea);
+}
+
+uint32_t recibir_proceso_dump(int conexion_kernel){
+
+	uint32_t* pid_proceso = malloc(sizeof(uint32_t));
+	uint32_t size;
+
+	void *buffer = recibir_buffer(&size, conexion_kernel);
+
+	memcpy(&pid_proceso, buffer, sizeof(uint32_t)); //recibo el pid
+    return *pid_proceso
 }
 
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente){

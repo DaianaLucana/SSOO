@@ -87,6 +87,7 @@ void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla);
 void liberar_frames_de_proceso(uint32_t pid);
 
 //RECIBIR COSAS
+uint32_t recibir_proceso_dump(int conexion_kernel);
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
 void recibir_instruccion_escritura(int socket_cliente);
 void recibir_instruccion_lectura(int socket_cliente);

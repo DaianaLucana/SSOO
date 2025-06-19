@@ -725,10 +725,10 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			
 			break;
 		case DUMP_MEMORY:
-			//necesito recibir el pid y el pc del proceso
+			//necesito recibir el pid y el pc para el contexto del proceso
 			dump_datos *proceso_dump = recibir_datos_dump(fd_conexion);
 			log_info(logger, "## %d-Solicito syscall: DUMP_MEMORY", proceso_dump->pid);
-			//la cpu paso de ocupada a libre
+			//la cpu paso de ocupada a libre  REALMENTE ESTA LIBRE??
 			cambiar_estado_cpu(fd_conexion,'L');
 			
 			// aca se libera la CPU entonces manda una señal de cpu libre
