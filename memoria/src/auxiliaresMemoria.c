@@ -29,7 +29,7 @@ void *atender_cliente(void *datosSinTipo)
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
-			respuesta_operacion = guardar_proceso(info_proceso);
+			respuesta_operacion = guardar_proceso(info_proceso); //hacer dinamico
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
@@ -47,13 +47,19 @@ void *atender_cliente(void *datosSinTipo)
 			uint32_t pid_entero = recibir_pid(fd_conexion);
 			//Transformo el pid a string
 			char* pid_str = string_itoa(pid_entero);
-			//Destruyo el proceso y devuelvo "OK" o "ERROR"
-			respuesta_operacion = destruirProceso(pid_str);	
+
+            pthread_mutex_lock(&mutex_diccionario_instrucciones); //unlock se hace en destruirProceso
+            t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, pid_str);
+            t_metricas_proceso metricasLog = *(value->metricas); // Guardar las métricas antes de destruir el proceso
+			respuesta_operacion = destruirProceso(pid_str);	//Destruyo el proceso y devuelvo "OK" o "ERROR"
 			
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 
 			if (strcmp(respuesta_operacion, "OK") == 0)
-				log_info(logger, "## PID: %s - Proceso Destruido", pid_str); //Despues se le agregaran las metricas
+				log_info(logger, "## PID: %s - Proceso Destruido - Metricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+                    pid_str,metricasLog.cant_accesos_a_TTDPP,metricasLog.cant_instruccs_solicitadas,
+                    metricasLog.cant_bajadas_swap,metricasLog.cant_subidas_memoria,
+                    metricasLog.cant_lecturas_memoria,metricasLog.cant_escrituras_memoria); //Despues se le agregaran las metricas
 			
 			free(pid_str); //libero el pid que recibi como string
 			break;
@@ -61,9 +67,9 @@ void *atender_cliente(void *datosSinTipo)
             t_peticion_instruccion* info_instruccion = recibir_peticion_instruccion(fd_conexion); //recibo PID y PC del CPU
 			
 			//buscar_instruccion busca la instruccion en el diccionario y la devuelve como char*
-			char* instr_a_enviar = buscar_instruccion(info_instruccion->pid, info_instruccion->pc); //busco la instruccion en el diccionario 
+			char* instr_a_enviar = buscar_instruccion(info_instruccion->pid, info_instruccion->pc);
 			
-            enviar_mensaje_codigo_operacion(instr_a_enviar, fd_conexion, LINEA_DE_INSTRUCCION); //Envia la instrucción leída al CPU
+            enviar_mensaje_codigo_operacion(instr_a_enviar, fd_conexion, LINEA_DE_INSTRUCCION);
 
             log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
 
@@ -86,14 +92,17 @@ void *atender_cliente(void *datosSinTipo)
 		case PETICION_MARCO:
 			// CPU pasa, pid, nro pag, entrada 1,2,3
 			// Memoria responde con el nro de frame solicitado
-            //t_peticion_marco* peticion = recibir_peticion_marco(fd_conexion);
+            t_peticion_marco* peticion = recibir_peticion_marco(fd_conexion); //hacer dinamico
 
-            //uint32_t frame_encontrado = buscar_frame_para_pagina(peticion);
+            uint32_t frame_encontrado = buscar_frame_para_pagina(peticion); //hacer dinamico
 
-            //enviar_frame_a_cpu(fd_conexion, frame_encontrado);
+            enviar_frame_a_cpu(fd_conexion, frame_encontrado);
 
-            //free(peticion->entradas_por_nivel);
-            //free(peticion);
+            log_info(logger, "## PID: %d - Petición de Marco - Página: %d - Frame: %d",
+                     peticion->pid, peticion->nro_pagina, frame_encontrado);
+            
+            list_destroy_and_destroy_elements(peticion->entradas_por_nivel, free);
+            free(peticion);
 			break;
 		case SOLICITUD_DATOS_PAGINAS:
 			recibir_mensaje(fd_conexion,servidor); //Solo para recibir el string, pero desecho los datos
@@ -112,19 +121,106 @@ void *atender_cliente(void *datosSinTipo)
 	return NULL;
 }
 
+void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+
+    paquete->codigo_operacion = PETICION_MARCO; // El mismo con el que se recibe la peticion? revisar
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = sizeof(uint32_t);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    memcpy(paquete->buffer->stream, &nro_frame, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+}
+
+uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) {
+    char key_pid[11];
+    sprintf(key_pid, "%d", peticion->pid);
+
+    // 1. Obtener el proceso y su tabla de primer nivel del diccionario.
+    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    
+    t_tabla_de_pagina* tabla_actual = value->tabla_primer_nvl; // Tabla de primer nivel del proceso
+
+    // El acceso a tablas de paginas ahora lo hare dinamico usando la lista de entradas por nivel y un for
+    for(int i=0; i < configs->cant_niveles - 1; i++) { //recorro hasta la anteultima entrada guardada en la lista
+        int nivel = i+1; //solo para claridad
+        
+        uint32_t* ptr_indice_entrada_tabla = list_get(peticion->entradas_por_nivel, i); //porque t_list guarda punteros
+        uint32_t indice_entrada_tabla = *ptr_indice_entrada_tabla; // no es la entrada, sino el indice que debo entrar en la tabla actual
+        t_entrada* entrada_tabla = list_get(tabla_actual->entradas, indice_entrada_tabla);
+
+        // Simular retardo y actualizar métricas para el último acceso
+        usleep(configs->retardo_memoria * 1000);
+        value->metricas->cant_accesos_a_TTDPP++;
+
+        log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Puntero a Tabla Nivel %d",
+        nivel, peticion->pid, indice_entrada_tabla, nivel+1);
+
+        tabla_actual = entrada_tabla->ptrTabla; // a traves de la entrada ingreso a la proxima tabla
+    }
+    // Ahora tabla_actual apunta a la tabla de ULTIMO NIVEL
+    int i = configs->cant_niveles - 1;
+    uint32_t* ptr_indice_entrada_tabla_final = list_get(peticion->entradas_por_nivel, i);
+    uint32_t indice_entrada_tabla_final = *ptr_indice_entrada_tabla_final;
+
+    t_entrada_ult_tabla* entrada_tabla_final = list_get(tabla_actual->entradas, indice_entrada_tabla_final);
+
+    // Simular retardo y actualizar métricas para el último acceso
+    usleep(configs->retardo_memoria * 1000);
+    value->metricas->cant_accesos_a_TTDPP++;
+    
+    log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Frame Encontrado: %d",
+            configs->cant_niveles, peticion->pid, indice_entrada_tabla_final, entrada_tabla_final->nroFrame);
+
+    return entrada_tabla_final->nroFrame;
+}
+
+t_peticion_marco* recibir_peticion_marco(int socket_cliente) {
+    uint32_t size;
+    void* buffer = recibir_buffer(&size, socket_cliente);
+
+    t_peticion_marco* peticion = malloc(sizeof(t_peticion_marco));
+    int desplazamiento = 0;
+
+    // Deserializar PID
+    memcpy(&peticion->pid, buffer + desplazamiento, sizeof(uint32_t));
+    desplazamiento += sizeof(uint32_t);
+
+    // Deserializar Número de Página
+    memcpy(&peticion->nro_pagina, buffer + desplazamiento, sizeof(uint32_t));
+    desplazamiento += sizeof(uint32_t);
+    
+    // Deserializar Entradas por Nivel
+    peticion->entradas_por_nivel = list_create(); // la de nvl 1 se va a guardar en indice 0, la de nvl2 en el 1, etc
+    for(int i = 0; i < configs->cant_niveles; i++) { //yo se que al fin y al cabo van a ser 3 niveles, osea hasta indice 2
+        uint32_t* entrada_actual = malloc(sizeof(uint32_t));
+
+        memcpy(entrada_actual, buffer + desplazamiento, sizeof(uint32_t));
+        desplazamiento += sizeof(uint32_t);
+
+        list_add(peticion->entradas_por_nivel,entrada_actual);
+    }
+    
+    free(buffer);
+    return peticion;
+}
 
 char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
 	uint32_t pid_entero = atoi(pid); // Convertir el pid de string a entero
+    // pthread_mutex_lock(&mutex_diccionario_instrucciones); Se hace en el switch
 
-    pthread_mutex_lock(&mutex_diccionario_instrucciones);
-
-    if (!dictionary_has_key(dicc_pids_con_instrucciones, pid)) {
+    t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
+    if (!value){ //si es NULL, significa que no se encontro el pid en el diccionario
         pthread_mutex_unlock(&mutex_diccionario_instrucciones);
         log_warning(logger, "destruirProceso: PID '%s' no encontrado en diccionario.", pid);
         return "ERROR_PROCESO_NO_EXISTE";
     }
 
-    t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
     pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
 	// Liberar los frames físicos que usaba el proceso
