@@ -52,6 +52,12 @@ typedef struct { // Elementos de la lista que gestiona frames
 } t_info_frame;
 
 typedef struct {
+    uint32_t pid;
+    uint32_t nro_pagina;
+    t_list* entradas_por_nivel;
+} t_peticion_marco;
+
+typedef struct {
     char* puertoEscucha;
     uint32_t tamanio_memoria;
     uint32_t tamanio_pagina;

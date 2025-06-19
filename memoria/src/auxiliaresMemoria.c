@@ -1,4 +1,5 @@
 #include <auxiliaresMemoria.h>
+#include <mostrarDiccionarioYTablas.h>
 
 void *atender_cliente(void *datosSinTipo)
 {
@@ -85,6 +86,14 @@ void *atender_cliente(void *datosSinTipo)
 		case PETICION_MARCO:
 			// CPU pasa, pid, nro pag, entrada 1,2,3
 			// Memoria responde con el nro de frame solicitado
+            //t_peticion_marco* peticion = recibir_peticion_marco(fd_conexion);
+
+            //uint32_t frame_encontrado = buscar_frame_para_pagina(peticion);
+
+            //enviar_frame_a_cpu(fd_conexion, frame_encontrado);
+
+            //free(peticion->entradas_por_nivel);
+            //free(peticion);
 			break;
 		case SOLICITUD_DATOS_PAGINAS:
 			recibir_mensaje(fd_conexion,servidor); //Solo para recibir el string, pero desecho los datos
@@ -183,6 +192,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
     }
 
 	t_list* instrucciones = value->instrucciones;
+    value->metricas->cant_instruccs_solicitadas++;
 
 	return list_get(instrucciones, pc); //retorna la instruccion en el indice indicado por pc
 }
