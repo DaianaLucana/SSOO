@@ -29,12 +29,15 @@ Ultima pag -> entradas = [Frame,Frame,Frame,Frame]
 */
 
 typedef struct {
+    uint32_t pid; //PID del proceso que solicita la instruccion
     uint32_t direccion; //Direccion fisica donde se va a leer
     uint32_t tamanio; //Tamanio de la lectura
 } t_recepcion_lectura;
 
 typedef struct {
+    uint32_t pid; //PID del proceso que solicita la escritura
     uint32_t direccion; //Direccion fisica donde se va a escribir
+    uint32_t tamanio; //Tamanio de la escritura
     char* datos; //Datos a escribir, puede ser un string o un numero
 } t_recepcion_escritura;
 
@@ -118,14 +121,15 @@ extern memoria_configs* configs; // Estructura que contiene la configuracion de 
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
 extern pthread_mutex_t mutex_frames; // USAR
 
-// En auxiliaresMemoria.h, al final de la sección de prototipos GENERICOS
 
-// ... otros prototipos ...
 t_tabla_de_pagina* crear_estructura_de_paginacion_global();
 void asignar_frames_requeridos(t_tabla_de_pagina* tabla_L1, int paginas_necesarias, int pid_proceso);
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina);
 t_peticion_marco* recibir_peticion_marco(int socket_cliente);
 uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion);
 void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame);
+char* leer_direccion(t_recepcion_lectura* recepcionL);
+void atender_peticion_escritura(t_recepcion_escritura* recepcion_E);
+t_value_proceso* obtener_value_proceso(uint32_t pid);
 
 #endif

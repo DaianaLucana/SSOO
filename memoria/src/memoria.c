@@ -14,7 +14,6 @@ pthread_mutex_t mutex_frames; //usar
 int main(int argc, char* argv[]){
     saludar("memoria");
 
-
 	//Inicializo el diccionario para guardar los pids y las instrucciones
 	dicc_pids_con_instrucciones = dictionary_create();
 	
@@ -76,9 +75,6 @@ int main(int argc, char* argv[]){
 	pthread_mutex_destroy(&mutex_frames);
     destruir_lista_frames(lista_frames);
     free(memoria_usuario);
-    free(configs->pathInstrucciones);
-    free(configs->pathSwapfile);
-    free(configs->dump_path);
     free(configs);
 
 	return EXIT_SUCCESS;
@@ -95,9 +91,9 @@ void guardar_configs(t_config* config) {
 	configs->entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
 	configs->cant_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
 	configs->retardo_memoria = config_get_int_value(config, "RETARDO_MEMORIA");
-	configs->pathSwapfile = strdup(config_get_string_value(config, "PATH_SWAPFILE"));
+	configs->pathSwapfile = config_get_string_value(config, "PATH_SWAPFILE");
 	configs->retardo_swap = config_get_int_value(config, "RETARDO_SWAP");
-	configs->dump_path = strdup(config_get_string_value(config, "DUMP_PATH"));
-	configs->pathInstrucciones = strdup(config_get_string_value(config, "PATH_INSTRUCCIONES"));
+	configs->dump_path = config_get_string_value(config, "DUMP_PATH");
+	configs->pathInstrucciones = config_get_string_value(config, "PATH_INSTRUCCIONES");
 }
 
