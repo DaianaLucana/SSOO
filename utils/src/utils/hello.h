@@ -99,7 +99,7 @@ typedef struct {
 	char* nombre_archivo;
 	uint32_t tamanio_bytes; 
 	uint64_t timestamp_inicio;
-	uint64_t estimacionAnterior;
+	int estimacionAnterior;
 	uint64_t rafagaAnterior;
 } pcb;
 
@@ -208,5 +208,7 @@ void *serializar_paquete(t_paquete *, uint32_t );
 */
 
 void saludar(char* quien);
+
+uint32_t recibir_operacion_no_bloqueante(int socket_cliente);
 
 #endif

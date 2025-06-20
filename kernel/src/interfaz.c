@@ -125,7 +125,10 @@ void planificador_largo_plazo()
 				pthread_mutex_unlock(&MUTEX_COLA_READY);
 
  // si no hay cpu libre y el algoritmo es SRT
-
+				
+				if(hayElementosEnLista(lista_cpus,&MUTEX_LISTA_CPUS))
+				{
+				
 				if(!cpuLibres() && strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0)
 				{
 					//ENTONCES verifico si los que estan ejecutando tienen menor prioridad
@@ -139,12 +142,12 @@ void planificador_largo_plazo()
 
 						//calculo la estimacion de lproceso ready						
 						uint64_t ahora = obtenerTiempoAhora();
-						uint64_t diferencia_milisegundos = ahora - cpuAux->procesoEnEjecucion->timestamp_inicio;
+						int diferencia_milisegundos = ahora - cpuAux->procesoEnEjecucion->timestamp_inicio;
 						
-						uint64_t estimacionMenosEjecutado = cpuAux->procesoEnEjecucion->estimacionAnterior - diferencia_milisegundos;
+						int estimacionMenosEjecutado = cpuAux->procesoEnEjecucion->estimacionAnterior - diferencia_milisegundos;
 
 
-						uint64_t estimacionProcesoNuevo = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
+						int estimacionProcesoNuevo = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
 
 
 						if(estimacionProcesoNuevo < estimacionMenosEjecutado){
@@ -157,7 +160,7 @@ void planificador_largo_plazo()
 
 				
 				}
-
+				}
 			}
 			else{
 			agregar_pcb_a_lista(pcb_proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
@@ -300,14 +303,6 @@ void agregar_pcb_listaExec(pcb *pcb_proceso)
 	list_add(listaExec, pcb_proceso);
 	pthread_mutex_unlock(&MUTEX_EXEC);
 }
-
-// void agregar_pcb_a_lista(pcb *pcb_proceso)
-// {
-// 	pthread_mutex_lock(&MUTEX_BLOCKED);
-// 	actualizar_metrica(pcb_proceso, ESTADO_BLOCKED);
-// 	list_add(listaBlocked, pcb_proceso);
-// 	pthread_mutex_unlock(&MUTEX_BLOCKED);
-// }
 
 
 void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado)
@@ -624,7 +619,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				pcb *procesoEnEjecucion = sacar_proceso_de_lista(cpu_a_replanificar->procesoEnEjecucion->pid, &MUTEX_EXEC, listaExec);
 
 				uint64_t ahora = obtenerTiempoAhora();
-				uint64_t diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
+				int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
 
 				procesoEnEjecucion->estimacionAnterior -= diferencia_milisegundos_a;
 
@@ -1113,19 +1108,13 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 		pthread_mutex_unlock(&MUTEX_NEW);
 	}
 	else{
-		agregar_pcb_lista(pcb_inicial,listaNew,&MUTEX_NEW);
+		agregar_pcb_a_lista(pcb_inicial,listaNew,&MUTEX_NEW,ESTADO_NEW);
 	}
 	
     sem_post(&sem_nuevo_proceso); 
 }
 
-void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex){
 
-	pthread_mutex_lock(mutex);
-	list_add (lista, pcb);
-	pthread_mutex_unlock(mutex);
-
-}
 
 
 bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex){
@@ -1172,19 +1161,19 @@ bool comparacionRafagaMasChica(void* a, void* b) {
 	
 
 	uint64_t ahora = obtenerTiempoAhora();
-	uint64_t diferencia_milisegundos_a = ahora - proceso_a->timestamp_inicio;
-	uint64_t diferencia_milisegundos_b = ahora - proceso_b->timestamp_inicio;
+	int diferencia_milisegundos_a = ahora - proceso_a->timestamp_inicio;
+	int diferencia_milisegundos_b = ahora - proceso_b->timestamp_inicio;
 
 	
-	uint64_t estimacion_a = estimacionSiguiente(diferencia_milisegundos_a,proceso_a->estimacionAnterior);
-	uint64_t estimacion_b = estimacionSiguiente(diferencia_milisegundos_b ,proceso_b->estimacionAnterior);
+	int estimacion_a = estimacionSiguiente(diferencia_milisegundos_a,proceso_a->estimacionAnterior);
+	int estimacion_b = estimacionSiguiente(diferencia_milisegundos_b ,proceso_b->estimacionAnterior);
 
 	// -1   -2 
     return estimacion_a <= estimacion_b;
 }
 
 
-uint64_t estimacionSiguiente(uint64_t tiempoEjecutado,uint64_t estimacionAnterior){
+int estimacionSiguiente(int tiempoEjecutado,int estimacionAnterior){
 	return   (datos_planificador->alfa)*tiempoEjecutado + (1 - datos_planificador->alfa)*estimacionAnterior;
 }
 
@@ -1201,7 +1190,7 @@ bool estaLibre(void* ptr) {
 bool cpuLibres(){
 	bool hayLibres ;
 	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
-	hayLibres = list_any_satisfy(lista_cpus,estaLibre);
+	hayLibres = list_any_satisfy(lista_cpus,estaLibre) ;
 	pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 
 	return hayLibres;
@@ -1216,7 +1205,7 @@ void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso){
 
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 
-	paquete->codigo_operacion = (uint32_t)REPLANIFICAR;
+	paquete->codigo_operacion = (uint32_t)INTERRUPCION;
 	paquete->buffer = malloc(sizeof(t_buffer));
 	paquete->buffer->size = 0;
 

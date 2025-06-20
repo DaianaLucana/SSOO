@@ -40,7 +40,7 @@ typedef struct {
 	char* algoritmo_corto_plazo;
 	char * ip_memoria;
 	char* puerto_memoria;
-	int alfa;
+	double alfa;
 	uint64_t estimadorInicial;
 }datos_para_planificador;
 extern datos_para_planificador*datos_planificador; 
@@ -154,7 +154,6 @@ void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
 void  crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso);
 
 
-void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex);
 
 bool hayProcesosEnEspera(t_queue * pids);
 
@@ -169,9 +168,7 @@ bool comparacionEsMasChicoTamanioBytes(void* a, void* b);
 
 void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_list* lista,pthread_mutex_t* mutex);
 
-
-uint64_t estimacionSiguiente(uint64_t tiempoEjecutado,uint64_t estimacionAnterior);
-
+int estimacionSiguiente(int tiempoEjecutado,int estimacionAnterior);
 
 void actualizar_tiempo(pcb *pcb, int estado);
 
@@ -182,6 +179,8 @@ bool estaLibre(void* ptr) ;
 bool cpuLibres();
 
 void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso);
+
+void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado);
 
 
 #endif
