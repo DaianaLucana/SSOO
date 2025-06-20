@@ -1,4 +1,5 @@
 #include <auxiliaresMemoria.h>
+#include <mostrarDiccionarioYTablas.h>
 
 void *atender_cliente(void *datosSinTipo)
 {
@@ -28,10 +29,13 @@ void *atender_cliente(void *datosSinTipo)
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
-			respuesta_operacion = guardar_proceso(info_proceso);
+			respuesta_operacion = guardar_proceso(info_proceso); //hacer dinamico
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
+			//imprimir_diccionario_completo();
+			imprimir_estado_frames();
+
 			if (strcmp(respuesta_operacion, "OK") == 0)
 			log_info(logger, "## PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
 
@@ -42,43 +46,97 @@ void *atender_cliente(void *datosSinTipo)
 			//Recibo el pid del proceso a destruir
 			uint32_t pid_entero = recibir_pid(fd_conexion);
 			//Transformo el pid a string
-			char* pid = string_itoa(pid_entero);
-			//Destruyo el proceso y devuelvo "OK" o "ERROR"
-			respuesta_operacion = destruirProceso(pid);
-			
+			char* pid_str = string_itoa(pid_entero);
+
+            pthread_mutex_lock(&mutex_diccionario_instrucciones); //unlock se hace en destruirProceso
+            t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, pid_str);
+            t_metricas_proceso metricasLog = *(value->metricas); // Guardar las métricas antes de destruir el proceso
+			respuesta_operacion = destruirProceso(pid_str);	//Destruyo el proceso y devuelvo "OK" o "ERROR"
+
+            imprimir_estado_frames();
 			
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 
 			if (strcmp(respuesta_operacion, "OK") == 0)
-				log_info(logger, "## PID: %s - Proceso Destruido", pid); //Despues se le agregaran las metricas
+				log_info(logger, "## PID: %s - Proceso Destruido - Metricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+                    pid_str,metricasLog.cant_accesos_a_TTDPP,metricasLog.cant_instruccs_solicitadas,
+                    metricasLog.cant_bajadas_swap,metricasLog.cant_subidas_memoria,
+                    metricasLog.cant_lecturas_memoria,metricasLog.cant_escrituras_memoria); //Despues se le agregaran las metricas
 			
-			free(pid); //libero el pid que recibi como string
+			free(pid_str); //libero el pid que recibi como string
 			break;
         case PETICION_INSTRUCCION:
             t_peticion_instruccion* info_instruccion = recibir_peticion_instruccion(fd_conexion); //recibo PID y PC del CPU
 			
 			//buscar_instruccion busca la instruccion en el diccionario y la devuelve como char*
-			char* instr_a_enviar = buscar_instruccion(info_instruccion->pid, info_instruccion->pc); //busco la instruccion en el diccionario 
+			char* instr_a_enviar = buscar_instruccion(info_instruccion->pid, info_instruccion->pc);
 			
-            enviar_mensaje_codigo_operacion(instr_a_enviar, fd_conexion, LINEA_DE_INSTRUCCION); //Envia la instrucción leída al CPU
+            enviar_mensaje_codigo_operacion(instr_a_enviar, fd_conexion, LINEA_DE_INSTRUCCION);
 
-            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
+            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",
+                info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
 
 			free(info_instruccion);
             break;
-		case PETICION_LECTURA:
+		case PETICION_LECTURA:                    
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
-			//char* direccion = recibir_buffer(fd_conexion); //recibo la direccion fisica como string
-			//char* instruccion = buscar_instruccion_con_direccion(direccion); //busco la instruccion en la direccion fisica del void
-			recibir_instruccion_lectura(fd_conexion);
+			t_recepcion_lectura* recepcionL = recibir_instruccion_lectura(fd_conexion);
+			char* datos = leer_direccion(recepcionL); //busco el dato en la direccion fisica del void
+            
+            t_value_proceso* valueL = obtener_value_proceso(recepcionL->pid);
+            valueL->metricas->cant_lecturas_memoria++;
 
-			enviar_mensaje("001", fd_conexion); //Envia la instrucción leída al CPU
+			enviar_mensaje(datos, fd_conexion); //Envia los datos leídos al CPU (Cuando CPU lo implemente)
+            
+            log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d",
+                recepcionL->pid, recepcionL->direccion, recepcionL->tamanio);
+            
+            free(datos); // Tal vez no deberia ir esto
+            free(recepcionL);
 			break;
 		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
-			recibir_instruccion_escritura(fd_conexion); //Recibe la instrucción a agregar
+			t_recepcion_escritura* recepcion_E = recibir_instruccion_escritura(fd_conexion);
+    
+            // Llamar a la función que maneja la escritura
+            atender_peticion_escritura(recepcion_E);
 
-			enviar_mensaje("OK", fd_conexion); //Envia la instrucción leída al CPU
+            t_value_proceso* valueE = obtener_value_proceso(recepcion_E->pid);
+            valueE->metricas->cant_escrituras_memoria++;
+            
+            enviar_mensaje("OK", fd_conexion); // Cuando CPU lo implemente, enviar mensaje de confirmación
+            log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
+                    recepcion_E->pid, recepcion_E->direccion, recepcion_E->tamanio);
+            
+            // Liberar recursos
+            free(recepcion_E->datos);
+            free(recepcion_E);
+            break;
+		case PETICION_MARCO:
+			// CPU pasa, pid, entrada 1,2,3
+			// Memoria responde con el nro de frame solicitado
+            t_peticion_marco* peticion = recibir_peticion_marco(fd_conexion); //hacer dinamico
+
+            uint32_t frame_encontrado = buscar_frame_para_pagina(peticion); //hacer dinamico
+
+            enviar_frame_a_cpu(fd_conexion, frame_encontrado);
+
+            log_info(logger, "## PID: %d - Petición de Marco: %d",
+                     peticion->pid, frame_encontrado);
+            
+            list_destroy_and_destroy_elements(peticion->entradas_por_nivel, free);
+            free(peticion);
+			break;
+		case SOLICITUD_DATOS_PAGINAS:
+			recibir_mensaje(fd_conexion,servidor); //Solo para recibir el string, pero desecho los datos
+			enviar_info_configs_a_mmu(fd_conexion);
+			break;
+		case PETICION_DUMP:
+			uint32_t pid_dump = recibir_proceso_dump(fd_conexion);
+			char* respuesta_dump = realizar_dump(pid_dump);
+			//enviamos la respuesta de finalizacion
+			enviar_mensaje(respuesta_dump,fd_conexion);
+
 			break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
@@ -93,27 +151,253 @@ void *atender_cliente(void *datosSinTipo)
 	return NULL;
 }
 
+t_value_proceso* obtener_value_proceso(uint32_t pid) {
+    char key_pid[11];
+    sprintf(key_pid, "%d", pid);
+    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    return value;
+}
+
+void atender_peticion_escritura(t_recepcion_escritura* recepcion_E){
+    uint32_t direccion = recepcion_E->direccion; //direccion fisica
+    char* datos = recepcion_E->datos; //datos a escribir
+    uint32_t tamanio = recepcion_E->tamanio; //tamanio de la escritura
+
+    if (direccion + tamanio > configs->tamanio_memoria) {
+        log_error(logger, "Intento de escritura fuera de los límites de la memoria: Dirección %d, Tamaño %d", direccion, tamanio);
+        return; // o manejar el error de otra manera
+    }
+    
+    usleep(configs->retardo_memoria * 1000); // Simular retardo
+
+    memcpy(memoria_usuario + direccion, datos, tamanio); //escribo en la memoria
+}
+
+char* leer_direccion(t_recepcion_lectura* recepcionL){ //lee la direccion de la memoria segun el tamanio
+    uint32_t direccion = recepcionL->direccion; //direccion fisica
+    uint32_t tamanio = recepcionL->tamanio; //tamanio de la lectura
+
+    if (direccion + tamanio > configs->tamanio_memoria) {
+        log_error(logger, "Intento de lectura fuera de los límites de la memoria: Dirección %d, Tamaño %d", direccion, tamanio);
+        return NULL; // o manejar el error de otra manera
+    }
+    usleep(configs->retardo_memoria * 1000);
+
+    char* datos = malloc(tamanio+1);
+    memcpy(datos, memoria_usuario + direccion, tamanio);
+    datos[tamanio] = '\0'; // Asegurar que la cadena esté terminada en nulo
+
+    return datos;
+}
+
+void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame) {
+    t_paquete* paquete = malloc(sizeof(t_paquete));
+
+    paquete->codigo_operacion = PETICION_MARCO; // El mismo con el que se recibe la peticion? revisar
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = sizeof(uint32_t);
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    memcpy(paquete->buffer->stream, &nro_frame, sizeof(uint32_t));
+
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+}
+
+uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,entradasPorNivel] -> entradasPorNivel = [0,2,1]
+    char key_pid[11];
+    sprintf(key_pid, "%d", peticion->pid);
+
+    // 1. Obtener el proceso y su tabla de primer nivel del diccionario.
+    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    
+    t_tabla_de_pagina* tabla_actual = value->tabla_primer_nvl; // Tabla de primer nivel del proceso
+
+    // El acceso a tablas de paginas ahora lo hare dinamico usando la lista de entradas por nivel y un for
+    for(int i=0; i < configs->cant_niveles - 1; i++) { //recorro hasta la anteultima entrada guardada en la lista
+        int nivel = i+1; //solo para claridad
+        
+        uint32_t* ptr_indice_entrada_tabla = list_get(peticion->entradas_por_nivel, i); // puntero al cero
+        uint32_t indice_entrada_tabla = *ptr_indice_entrada_tabla; // obtengo al cero
+        t_entrada* entrada_tabla = list_get(tabla_actual->entradas, indice_entrada_tabla); // uso el cero como indice para entrar en la entrada de tabla de nvl 1
+
+        // Simular retardo y actualizar métricas para el último acceso
+        usleep(configs->retardo_memoria * 1000);
+        value->metricas->cant_accesos_a_TTDPP++;
+
+        log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Puntero a Tabla Nivel %d",
+        nivel, peticion->pid, indice_entrada_tabla, nivel+1);
+
+        tabla_actual = entrada_tabla->ptrTabla; // a traves de la entrada ingreso a la proxima tabla
+    }
+    // Ahora tabla_actual apunta a la tabla de ULTIMO NIVEL
+    int i = configs->cant_niveles - 1;
+    uint32_t* ptr_indice_entrada_tabla_final = list_get(peticion->entradas_por_nivel, i);
+    uint32_t indice_entrada_tabla_final = *ptr_indice_entrada_tabla_final;
+
+    t_entrada_ult_tabla* entrada_tabla_final = list_get(tabla_actual->entradas, indice_entrada_tabla_final);
+
+    // Simular retardo y actualizar métricas para el último acceso
+    usleep(configs->retardo_memoria * 1000);
+    value->metricas->cant_accesos_a_TTDPP++;
+    
+    log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Frame Encontrado: %d",
+            configs->cant_niveles, peticion->pid, indice_entrada_tabla_final, entrada_tabla_final->nroFrame);
+
+    return entrada_tabla_final->nroFrame;
+}
+
+t_peticion_marco* recibir_peticion_marco(int socket_cliente) {
+    uint32_t size;
+    void* buffer = recibir_buffer(&size, socket_cliente);
+
+    t_peticion_marco* peticion = malloc(sizeof(t_peticion_marco));
+    int desplazamiento = 0;
+
+    // Deserializar PID
+    memcpy(&peticion->pid, buffer + desplazamiento, sizeof(uint32_t));
+    desplazamiento += sizeof(uint32_t);
+    
+    // Deserializar Entradas por Nivel
+    peticion->entradas_por_nivel = list_create(); // la de nvl 1 se va a guardar en indice 0, la de nvl2 en el 1, etc
+    for(int i = 0; i < configs->cant_niveles; i++) { //yo se que al fin y al cabo van a ser 3 niveles, osea hasta indice 2
+        uint32_t* entrada_actual = malloc(sizeof(uint32_t));
+
+        memcpy(entrada_actual, buffer + desplazamiento, sizeof(uint32_t));
+        desplazamiento += sizeof(uint32_t);
+
+        list_add(peticion->entradas_por_nivel,entrada_actual);
+    }
+    
+    free(buffer);
+    return peticion;
+}
 
 char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
+	uint32_t pid_entero = atoi(pid); // Convertir el pid de string a entero
+    // pthread_mutex_lock(&mutex_diccionario_instrucciones); Se hace en el switch
 
-    pthread_mutex_lock(&mutex_diccionario_instrucciones);
-
-    if (!dictionary_has_key(dicc_pids_con_instrucciones, pid)) {
+    t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
+    if (!value){ //si es NULL, significa que no se encontro el pid en el diccionario
         pthread_mutex_unlock(&mutex_diccionario_instrucciones);
         log_warning(logger, "destruirProceso: PID '%s' no encontrado en diccionario.", pid);
         return "ERROR_PROCESO_NO_EXISTE";
     }
 
-    t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+	// Liberar los frames físicos que usaba el proceso
+    pthread_mutex_lock(&mutex_frames);
 
-	t_list* lista_instrucciones_a_liberar = value->instrucciones;
-	//falta destruir tabla_primer_nvl Y TODAS las de los demas niveles
+    liberar_frames_de_proceso(pid_entero);
+
+    pthread_mutex_unlock(&mutex_frames);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones); // aca y no antes para que no se genere deadlock
+
+	// Destruir toda la jerarquía de tablas de páginas de forma recursiva
+    destruir_tablas_recursivamente(value->tabla_primer_nvl);
 	
-	free(value->metricas); // Liberar las metricas del proceso
-    list_destroy_and_destroy_elements(lista_instrucciones_a_liberar, free);
+    list_destroy_and_destroy_elements(value->instrucciones, free);
+	free(value->metricas);
+	free(value); // Liberar el value_proceso
 
     return "OK";
+}
+
+char* realizar_dump(uint32_t pid_a_dump){
+    log_info(logger,"## PID: %d - Memory Dump solicitado",pid_a_dump);
+
+	char* timestamp = temporal_get_string_time("%d%m%y%H%M%S");
+	char* path_dump_completo = string_from_format("%s/%d-%s.dmp", configs->dump_path, pid_a_dump, timestamp);
+
+	FILE* archivo_dump = fopen(path_dump_completo, "wb");
+    if (!archivo_dump) {
+        log_error(logger, "No se pudo crear el archivo %s", path_dump_completo);
+        free(path_dump_completo);
+        return "ERROR";
+    }
+
+	//error memoria no asignada  
+	//if(cantidad_paginas_pid == 0){
+	//	return "Error_dump";
+	//}
+	//BUSCAR QUE OTROS CASOS DE ERROR PODRIA HABER	
+    //en el modulo memoria no hay casos en los que se 
+
+		//un mutex para recorrer la lista_frames ?
+		pthread_mutex_lock(&mutex_frames);
+		//recorremos los frames en busca del que tiene la pagina i del proceso
+		for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++){
+			t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
+		
+			//suponiendo que todos estan en memoria_usuario y no en swap
+			if(aux_frame->pid_proceso==pid_a_dump){
+                log_info(logger, "Frame %d: PID=%d", nro_frame, aux_frame->pid_proceso);
+
+                
+				//void* contenido = inicio_frame(nro_frame);
+            //	fwrite(contenido, 1, configs->tamanio_pagina, archivo_dump);
+                uint8_t* contenido = (uint8_t*)inicio_frame(nro_frame);
+                for (int i = 0; i < configs->tamanio_pagina; i++) {
+                fprintf(archivo_dump, "%02X ", contenido[i]);
+                    }
+                fprintf(archivo_dump, "\n");
+			    }
+ 
+		}
+		pthread_mutex_unlock(&mutex_frames);
+	
+
+
+	fclose(archivo_dump);
+	free(timestamp);
+	free(path_dump_completo);
+
+	return "FIN_DUMP";
+}
+
+
+//retorna un puntero al inicio del frame pasado por parametro indice_frame
+void* inicio_frame(int indice_frame){
+	//deberia poner mutex de memoria_usuario
+    return (void*)(char*)memoria_usuario + (indice_frame * (configs->tamanio_pagina));
+}
+
+void liberar_frames_de_proceso(uint32_t pid) {
+    void _liberar_si_pertenece(void* elemento) {
+        t_info_frame* frame_info = (t_info_frame*) elemento;
+        if (frame_info->pid_proceso == pid) { // Liberar solo los frames que pertenecen al PID
+            frame_info->libre = true;
+            frame_info->pid_proceso = -1;
+            frame_info->nro_pagina = -1;
+        }
+    }
+    list_iterate(lista_frames, _liberar_si_pertenece);
+    log_info(logger, "Todos los frames del PID %d han sido liberados.", pid);
+}
+
+void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla) {
+    // Si la tabla es NULL (entrada no utilizada), no hacer nada.
+    if (tabla == NULL) {
+        return;
+    }
+
+    // Si no es la tabla del último nivel, sus entradas apuntan a otras tablas.
+    if (tabla->nivel < configs->cant_niveles) {
+        // Recorremos las entradas y llamamos recursivamente para destruir las tablas hijas.
+        void destruir_tabla_hija(void* elemento) {
+            t_entrada* entrada = (t_entrada*) elemento;
+            destruir_tablas_recursivamente(entrada->ptrTabla);
+        }
+        list_iterate(tabla->entradas, destruir_tabla_hija);
+    }
+    
+    // Destruir la lista de entradas de la tabla actual y la tabla en sí.
+    // list_destroy_and_destroy_elements se encarga de liberar cada struct de entrada y la lista.
+    list_destroy_and_destroy_elements(tabla->entradas, free);
+    free(tabla);
 }
 
 char* buscar_instruccion(uint32_t pid, uint32_t pc){
@@ -126,7 +410,12 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
 	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
+	if (pc >= list_size(value->instrucciones)) {
+        return "INSTRUCCION_INVALIDA";
+    }
+
 	t_list* instrucciones = value->instrucciones;
+    value->metricas->cant_instruccs_solicitadas++;
 
 	return list_get(instrucciones, pc); //retorna la instruccion en el indice indicado por pc
 }
@@ -156,7 +445,7 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
     fclose(archivo);
 	free(path_completo);
 	
-	// 2. Calcular páginas y verificar espacio
+	// Calcular páginas y verificar espacio
     int paginas_necesarias = (int)ceil((double)info_proceso->tamanio_bytes_archivo / configs->tamanio_pagina);
 
     pthread_mutex_lock(&mutex_frames);
@@ -165,12 +454,13 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 		pthread_mutex_unlock(&mutex_frames);
 		log_error(logger, "No hay suficientes frames libres para el proceso %d. Necesarios: %d, Libres: %d", 
 				info_proceso->pid, paginas_necesarias, contar_frames_libres_en_lista());
+		list_destroy_and_destroy_elements(instrucciones, free);
 		return "ERROR_NO_HAY_ESPACIO";
 	}
 	
-    // Crear estructuras administrativas y asignar frames
-	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones);
-	asignar_frames_al_proceso(value_proceso, paginas_necesarias, info_proceso->pid);
+	t_tabla_de_pagina* tabla_global_primer_nvl = crear_tablas_de_paginas(); //devuelve puntero a la de 1er nvl
+	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones,tabla_global_primer_nvl);
+    asignar_frames_requeridos(tabla_global_primer_nvl, paginas_necesarias, info_proceso->pid);
 
 	pthread_mutex_unlock(&mutex_frames);
 
@@ -184,17 +474,24 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
     return "OK";
 }
 
-t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones) {
+t_tabla_de_pagina* crear_tablas_de_paginas() {
+	t_tabla_de_pagina* tabla_global_L1 = crear_estructura_de_paginacion_global();
+	if (tabla_global_L1 == NULL) {
+		log_error(logger, "Error al crear la tabla de páginas de nivel 1.");
+		return NULL;
+	}
+	return tabla_global_L1;
+}
+
+t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones, t_tabla_de_pagina* tabla_global_primer_nvl) {
 	//Creo Value del diccionario, que es un t_value_proceso
 	t_value_proceso* value_proceso = malloc(sizeof(t_value_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
 	
 	//Meto tamanio del proceso e instrucciones en el value_proceso
 	value_proceso->tamanio_proceso = info_proceso->tamanio_bytes_archivo;
 	value_proceso->instrucciones = instrucciones;
-
-	// Inicialmente creo solo la tabla de nivel 1, y las de los siguientes niveles se crean dinamicamente al hacer write?
-	t_tabla_de_pagina* tabla_nvl_1 = crear_tabla_de_nivel(1);
-	value_proceso->tabla_primer_nvl = tabla_nvl_1; //asigno la tabla de nivel 1 al value_proceso
+	//Asigno la tabla de paginas de nivel 1 al value_proceso
+	value_proceso->tabla_primer_nvl = tabla_global_primer_nvl;
 
 	//Metricas del proceso
 	value_proceso->metricas = malloc(sizeof(t_metricas_proceso)); //LIBERAR MEMORIA DESPUES <-----------------
@@ -204,71 +501,77 @@ t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_
 }
 
 // Asigna la cantidad de frames necesarios a un proceso, creando todas las tablas de página por adelantado.
-void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias, int pid_proceso) {
+t_tabla_de_pagina* crear_estructura_de_paginacion_global() {
+    uint32_t total_frames = configs->tamanio_memoria / configs->tamanio_pagina;
     
-	int cant_tablas_L3 = (int)ceil((double)paginas_necesarias / configs->entradas_por_tabla);
-	int cant_tablas_L2 = (int)ceil((double)cant_tablas_L3 / configs->entradas_por_tabla);
+    // Calcular cuántas tablas se necesitan por nivel, de abajo hacia arriba.
+    int cant_tablas_L3 = (int)ceil((double)total_frames / configs->entradas_por_tabla);
+    int cant_tablas_L2 = (int)ceil((double)cant_tablas_L3 / configs->entradas_por_tabla);
+    int cant_tablas_L1 = (int)ceil((double)cant_tablas_L2 / configs->entradas_por_tabla);
 
-	//Crear todas las tablas necesarias por adelantado ---
-	t_list* tablas_L3 = list_create();
-	for (int i = 0; i < cant_tablas_L3; i++) {
-		list_add(tablas_L3, crear_tabla_de_nivel(3));
-	}
+    if (cant_tablas_L1 > 1) {
+        log_error(logger, "Configuración inválida: se necesitaría más de una tabla de Nivel 1.");
+        return NULL;
+    }
 
-	t_list* tablas_L2 = list_create();
-	for (int i = 0; i < cant_tablas_L2; i++) {
-		list_add(tablas_L2, crear_tabla_de_nivel(2));
-	}
+    // Crear todas las tablas necesarias por adelantado
+    t_list* tablas_L3 = list_create();
+    for (int i = 0; i < cant_tablas_L3; i++) list_add(tablas_L3, crear_tabla_de_nivel(3));
 
-    // La tabla de nivel 1 ya fue creada en `llenar_contenido_proceso`.
-    t_tabla_de_pagina* tabla_L1 = value_proceso->tabla_primer_nvl;
+    t_list* tablas_L2 = list_create();
+    for (int i = 0; i < cant_tablas_L2; i++) list_add(tablas_L2, crear_tabla_de_nivel(2));
 
-	// Enlazar las tablas entre si
-	// Enlazar Tabla L1 con las Tablas L2
-	for (int i = 0; i < cant_tablas_L2; i++) {
-		t_entrada* entrada_L1 = list_get(tabla_L1->entradas, i);
-		t_tabla_de_pagina* tabla_L2_a_enlazar = list_get(tablas_L2, i);
-		entrada_L1->ptrTabla = tabla_L2_a_enlazar;
-	}
+    t_tabla_de_pagina* tabla_L1 = crear_tabla_de_nivel(1);
 
-	// Enlazar las Tablas L2 con las Tablas L3
-	for (int i = 0; i < cant_tablas_L3; i++) {
-		//se obtiene la tabla de nivel 2 (de la lista creada) y la entrada correspondiente
-		int indice_tabla_L2 = i / configs->entradas_por_tabla; // Ej: 0/3 1/3
-		int indice_entrada_L2 = i % configs->entradas_por_tabla;
-		
-		t_tabla_de_pagina* tabla_L2_origen = list_get(tablas_L2, indice_tabla_L2);
-		t_entrada* entrada_L2 = list_get(tabla_L2_origen->entradas, indice_entrada_L2);
-		
-		// Se hace que la entrada de la tabla L2 apunte a la tabla L3 correspondiente
-		t_tabla_de_pagina* tabla_L3_a_enlazar = list_get(tablas_L3, i);
-		entrada_L2->ptrTabla = tabla_L3_a_enlazar;
-	}
+    // Enlazar Tabla L1 con las Tablas L2
+    for (int i = 0; i < list_size(tablas_L2); i++) {
+        t_entrada* entrada_L1 = list_get(tabla_L1->entradas, i);
+        entrada_L1->ptrTabla = list_get(tablas_L2, i); //apunta la primera entrada de tabla de nvl 1 a la primera tabla de nvl 2
+    }
 
-	// Asignar los frames a las entradas de las tablas de Nivel 3
-	for (int i = 0; i < paginas_necesarias; i++) {
-		int indice_tabla_L3 = i / configs->entradas_por_tabla;
-		int indice_entrada_L3 = i % configs->entradas_por_tabla;
+    // Enlazar las Tablas L2 con las Tablas L3
+    for (int i = 0; i < list_size(tablas_L3); i++) {         // i = 0, 1, 2, 3, 4, 5, 6, 7, 8., hasta cant_tablas_L3 - 1
+        int indice_tabla_L2 = i / configs->entradas_por_tabla;   // 0, 0, 0, 1, 1, 1, 2, 2, 2, etc.
+        int indice_entrada_L2 = i % configs->entradas_por_tabla; // 0, 1, 2, 0, 1, 2, 0, 1, 2, etc.
+        
+        t_tabla_de_pagina* tabla_L2_origen = list_get(tablas_L2, indice_tabla_L2);
+        t_entrada* entrada_L2 = list_get(tabla_L2_origen->entradas, indice_entrada_L2);
+        
+        entrada_L2->ptrTabla = list_get(tablas_L3, i);
+    }
 
-		// Se hace que la entrada de la tabla L3 apunte al frame correspondiente
-		t_tabla_de_pagina* tabla_L3_final = list_get(tablas_L3, indice_tabla_L3);
-		t_entrada_ult_tabla* entrada_final = list_get(tabla_L3_final->entradas, indice_entrada_L3);
-
-		int frame_libre = encontrar_y_asignar_primer_frame_libre(pid_proceso, i);
-
-		if (frame_libre == -1) {
-            log_error(logger, "Error inesperado: no se encontró frame libre a pesar del chequeo inicial.");
-            //logica para eliminar tablas creadas y liberar memoria
-            exit(EXIT_FAILURE); // O una forma más controlada de terminar.
-        }
-
-		entrada_final->nroFrame = frame_libre;
-	}
-
-    // Las listas temporales ya no son necesarias, pero NO destruir su contenido,
-    // porque ahora las tablas están enlazadas desde la tabla nvl 1 del proceso.
+    // Las listas temporales ya no son necesarias.
     list_destroy(tablas_L2);
     list_destroy(tablas_L3);
+    
+    return tabla_L1;
+}
+
+void asignar_frames_requeridos(t_tabla_de_pagina* tabla_L1, int paginas_necesarias, int pid_proceso) {
+    for (int i = 0; i < paginas_necesarias; i++) { //i=12 --- si fuera i=15 (osea pagina 15 del proceso)
+        // Navegar la estructura para encontrar la entrada final correcta
+        int indice_entrada_L1 = i / (configs->entradas_por_tabla * configs->entradas_por_tabla); // 12/16 = 3/4 = 0 --- 15/16 = 0
+        int indice_entrada_L2 = (i / configs->entradas_por_tabla) % configs->entradas_por_tabla; // 12/4 = 3, 3%4 = 3 --- 15/4 = 3, 3%4 = 3
+        int indice_entrada_L3 = i % configs->entradas_por_tabla; // 12%4 = 0 --- 15%4 = 3
+
+        t_entrada* entrada_L1 = list_get(tabla_L1->entradas, indice_entrada_L1);
+        t_tabla_de_pagina* tabla_L2 = entrada_L1->ptrTabla;
+        
+        t_entrada* entrada_L2 = list_get(tabla_L2->entradas, indice_entrada_L2);
+        t_tabla_de_pagina* tabla_L3 = entrada_L2->ptrTabla;
+        
+        t_entrada_ult_tabla* entrada_final = list_get(tabla_L3->entradas, indice_entrada_L3);
+
+        // Asignar el frame físico
+        int frame_libre = encontrar_y_asignar_primer_frame_libre(pid_proceso, i);
+
+        if (frame_libre == -1) {
+            log_error(logger, "Error inesperado: no se encontró frame libre a pesar del chequeo inicial.");
+            exit(EXIT_FAILURE); 
+        }
+
+        entrada_final->nroFrame = frame_libre;
+    }
 }
 
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina) {
@@ -312,10 +615,10 @@ t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla) {
 			list_add(tabla->entradas, entrada);
 		}
 	}
-	if(nivelTabla==configs->cant_niveles){ //CANT DE NIVELES es 3
+	else { //CANT DE NIVELES es 3
 		for (int i = 0; i < configs->entradas_por_tabla; i++) { //CANT_ENTRADAS es 4
 			t_entrada_ult_tabla* entrada = malloc(sizeof(t_entrada_ult_tabla)); //LIBERAR MEMORIA DESPUES <-----------------
-			entrada->nroFrame = 0;
+			entrada->nroFrame = -1; // -1 indica que el frame no está asignado
 			list_add(tabla->entradas, entrada);
 		}
 	}
@@ -332,6 +635,21 @@ void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {
         list_add(instrucciones, strdup(linea)); //strdup es necesario para guardar la cadena en espacio dinamico
     }
     free(linea);
+}
+
+//recibe el pid del proceso a hacer dump
+uint32_t recibir_proceso_dump(int conexion_kernel){
+
+	uint32_t* pid_proceso = malloc(sizeof(uint32_t));
+	uint32_t size;
+
+	void *buffer = recibir_buffer(&size, conexion_kernel);
+
+	memcpy(pid_proceso, buffer, sizeof(uint32_t)); //recibo el pid
+    uint32_t pid = *pid_proceso;
+
+    free(pid_proceso); 
+    return pid;
 }
 
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente){
@@ -364,40 +682,70 @@ uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size,
     return desplazamiento; //devuelvo el desplazamiento para saber si se recibio todo el buffer (comparando con el size)
 }
 
-void recibir_instruccion_escritura(int socket_cliente) {
-	uint32_t direccion;
+t_recepcion_lectura* recibir_instruccion_lectura(int socket_cliente) { 
+    //se recibe pid, direccion y tamanio de la lectura
 	uint32_t size;
-	uint32_t size_cadena;
-
-    void *buffer = recibir_buffer(&size, socket_cliente);
-
-    int desplazamiento = 0;
-    memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
-
-    desplazamiento += sizeof(uint32_t);
-    memcpy(&size_cadena, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
-
-	char* datos = malloc(size_cadena);
-	desplazamiento += sizeof(uint32_t);
-	memcpy(datos, buffer + desplazamiento, size_cadena); //recibo la cadena de datos
-
-    free(buffer);
-	free(datos); // Lo libera porque no hace nada
-}
-
-void recibir_instruccion_lectura(int socket_cliente) {
-	uint32_t direccion;
-	uint32_t tamanio;
-	uint32_t size;
+    t_recepcion_lectura* recepcion = malloc(sizeof(t_recepcion_lectura));
 
 	void *buffer = recibir_buffer(&size, socket_cliente);
 
 	int desplazamiento = 0;
-	memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
+    memcpy(&recepcion->pid, buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+    
+    desplazamiento += sizeof(uint32_t);
+	memcpy(&recepcion->direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
 	
 	desplazamiento += sizeof(uint32_t);
-	memcpy(&tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio
+	memcpy(&recepcion->tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio
 
 	free(buffer);
-	// No se hace nada con la direccion y el tamanio, solo se reciben
+	
+    return recepcion; 
+}
+
+t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente) { 
+    //se recibe pid, direccion, tamanio de la cadena y la cadena de datos
+	uint32_t size;
+    t_recepcion_escritura* recepcion = malloc(sizeof(t_recepcion_escritura)); 
+
+    void *buffer = recibir_buffer(&size, socket_cliente);
+
+    int desplazamiento = 0;
+    memcpy(&recepcion->pid, buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+    
+    desplazamiento += sizeof(uint32_t);
+    memcpy(&recepcion->direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
+
+    desplazamiento += sizeof(uint32_t);
+    memcpy(&recepcion->tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
+
+	recepcion->datos = malloc(recepcion->tamanio);
+	desplazamiento += sizeof(uint32_t);
+	memcpy(recepcion->datos, buffer + desplazamiento, recepcion->tamanio); //recibo la cadena de datos
+
+    free(buffer);
+	
+    return recepcion;
+}
+
+void enviar_info_configs_a_mmu(int conexion) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    
+    paquete->codigo_operacion = SOLICITUD_DATOS_PAGINAS;
+    paquete->buffer = malloc(sizeof(t_buffer));
+    paquete->buffer->size = sizeof(uint32_t) * 3; 
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream + offset, &(configs->cant_niveles), sizeof(uint32_t));
+
+    offset += sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + offset, &(configs->entradas_por_tabla), sizeof(uint32_t));
+
+	offset += sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + offset, &(configs->tamanio_pagina), sizeof(uint32_t));
+
+    enviar_paquete(paquete, conexion);
+    eliminar_paquete(paquete);
 }

@@ -245,7 +245,8 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             // Si no se reconoce la operacion, se logea el error y sale de la funcion
             log_error(logger, "Instruccion no reconocida: %s", cadena);
             free(cadena);
-            return;
+            exit(EXIT_FAILURE);
+            //return;
     }    
 
     // si todo se ejecuto correctamente, termina la funcion y prosigue a la siguiente etapa

@@ -79,7 +79,8 @@ int main(int argc, char* argv[]) {
     enviar_mensaje(id_cpu,fd_conexion_memoria);
     recibir_mensaje_desde_memoria(fd_conexion_memoria);
     // Iniciar modulo de MMU y cache
-    iniciar_mmu(fd_conexion_memoria, configCache);
+
+    //iniciar_mmu(fd_conexion_memoria, configCache);
 
 
     /* CICLO FETCH-DECODE-EXECUTE-CHECKINTERRUPT */
@@ -95,10 +96,10 @@ int main(int argc, char* argv[]) {
         while(operacion != INST_IO && operacion != INST_DUMP_MEMORY && operacion != INST_EXIT) {
 
             operacion = fetch_decode_execute(proceso);  // Obtiene la instruccion desde memoria, la decodifica y ejecuta
-    
-            if(check_interrupt(fd_conexion_interrupt)) {
+            uint32_t pidReady = check_interrupt(fd_conexion_interrupt);
+            if(pidReady != -1) {
                 log_info(logger, "## Llega interrupcion al puerto interrupt de la CPU %s", id_cpu);
-                enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, proceso->pid, proceso->pc, INTERRUPCION);
+                enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, pidReady, proceso->pc, REPLANIFICAR);
                 break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
             }
             

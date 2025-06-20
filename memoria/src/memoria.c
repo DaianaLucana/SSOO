@@ -14,7 +14,6 @@ pthread_mutex_t mutex_frames; //usar
 int main(int argc, char* argv[]){
     saludar("memoria");
 
-
 	//Inicializo el diccionario para guardar los pids y las instrucciones
 	dicc_pids_con_instrucciones = dictionary_create();
 	
@@ -34,7 +33,7 @@ int main(int argc, char* argv[]){
 	guardar_configs(config);
 
 	// inicio memoria de usuario
-	memoria_usuario = malloc(configs->tamanio_memoria);
+	memoria_usuario = calloc(1, configs->tamanio_memoria);
 	uint32_t cantidad_frames = configs->tamanio_memoria / configs->tamanio_pagina; //tamaño frame = tamanio_pagina
 	log_info(logger, "Memoria de usuario inicializada con tamaño de %d bytes y %d frames de %d bytes", configs->tamanio_memoria, cantidad_frames, configs->tamanio_pagina);
 
@@ -43,7 +42,7 @@ int main(int argc, char* argv[]){
 	for(int i = 0; i < cantidad_frames; i++) {
 		t_info_frame* info_frame = malloc(sizeof(t_info_frame));
 		info_frame->libre = true;
-		info_frame->pid_proceso = 0;
+		info_frame->pid_proceso = SIN_PID;
 		info_frame->nro_pagina = 0;
 		list_add(lista_frames, info_frame);
 	}
@@ -73,13 +72,9 @@ int main(int argc, char* argv[]){
 	config_destroy(config);
 	destruir_diccionario_instrucciones();
 	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
-	//terminar_programa(NULL, logger, config); Es necesario hacer algo de esto?
 	pthread_mutex_destroy(&mutex_frames);
     destruir_lista_frames(lista_frames);
     free(memoria_usuario);
-    free(configs->pathInstrucciones);
-    free(configs->pathSwapfile);
-    free(configs->dump_path);
     free(configs);
 
 	return EXIT_SUCCESS;
@@ -96,9 +91,9 @@ void guardar_configs(t_config* config) {
 	configs->entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
 	configs->cant_niveles = config_get_int_value(config, "CANTIDAD_NIVELES");
 	configs->retardo_memoria = config_get_int_value(config, "RETARDO_MEMORIA");
-	configs->pathSwapfile = strdup(config_get_string_value(config, "PATH_SWAPFILE"));
+	configs->pathSwapfile = config_get_string_value(config, "PATH_SWAPFILE");
 	configs->retardo_swap = config_get_int_value(config, "RETARDO_SWAP");
-	configs->dump_path = strdup(config_get_string_value(config, "DUMP_PATH"));
-	configs->pathInstrucciones = strdup(config_get_string_value(config, "PATH_INSTRUCCIONES"));
+	configs->dump_path = config_get_string_value(config, "DUMP_PATH");
+	configs->pathInstrucciones = config_get_string_value(config, "PATH_INSTRUCCIONES");
 }
 

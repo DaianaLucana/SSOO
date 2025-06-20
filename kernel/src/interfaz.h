@@ -40,6 +40,8 @@ typedef struct {
 	char* algoritmo_corto_plazo;
 	char * ip_memoria;
 	char* puerto_memoria;
+	double alfa;
+	uint64_t estimadorInicial;
 }datos_para_planificador;
 extern datos_para_planificador*datos_planificador; 
 
@@ -49,6 +51,13 @@ typedef struct {
 	uint32_t tiempo;
 	t_queue* pids; //tendra los pids que esperan a tal dispositivo
 } procesos_espera_entrada_salida;
+
+typedef struct{
+	uint32_t pid;
+	int conexion_memoria;
+}espera_dump_t;
+//en caso de que se quede en espera y bloque el hilo de ese cpu
+
 
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
 
@@ -69,11 +78,6 @@ void marcar_cpu_ocupada(cpu_datos* cpu);
 
 char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
 void actualizar_metrica(pcb* pcb,int estado);
-pcb* pop_cola_new();
-
-void push_cola_ready(pcb* pcb_proceso);
-
-pcb* pop_cola_ready();
 
 
 void agregar_pcb_listaExec(pcb* pcb_proceso);
@@ -82,7 +86,6 @@ void agregar_pcb_listaExec(pcb* pcb_proceso);
 pcb* sacar_proceso_de_lista(uint32_t pid,pthread_mutex_t* mutex,t_list* listaASacar);
 
 
-void planificador_largo_plazo_fifo(char*,char*);
 
 void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc);
 
@@ -93,7 +96,7 @@ void *atender_cliente_kernel(void *datosSinTipo);
 
 void atenderConexion(void* datosServidorSinTipo);
 
-void cambiar_estado_cpu(int conexion,char nuevo_estado);
+void cambiar_estado_cpu(int conexion,char nuevo_estado,pcb*);
 
 cpu_datos* buscar_cpu_por_conexion(int conexion);
 
@@ -103,6 +106,7 @@ void esperar_multiples_conexiones_io(int server_fd, char *servidor);
 
 void esperar_multiples_conexiones_cpu(int , char *);
 
+dump_datos* recibir_datos_dump(int conexion_cpu);
 
 dispositivo_io* recibir_io(int);
 
@@ -150,10 +154,6 @@ void inicializo_datos();
 
 void esperar_enter();
 
-void planificador_corto_plazo_fifo();
-
-void planificador_largo_plazo_pmcp(char *puerto_memoria, char *ip_memoria);
-
 pcb * obtener_pcb_lista(t_list *, pthread_mutex_t * mutex);
 
 void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
@@ -162,7 +162,6 @@ void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
 void  crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso);
 
 
-void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex);
 
 bool hayProcesosEnEspera(t_queue * pids);
 
@@ -173,8 +172,23 @@ uint32_t cantidadPids(t_queue * pids);
 bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex);
 
 
-bool comparacionEsMasChico(void* a, void* b);
+bool comparacionEsMasChicoTamanioBytes(void* a, void* b);
 
 void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_list* lista,pthread_mutex_t* mutex);
+
+int estimacionSiguiente(int tiempoEjecutado,int estimacionAnterior);
+
+void actualizar_tiempo(pcb *pcb, int estado);
+
+bool comparacionRafagaMasChica(void* a, void* b);
+
+bool estaLibre(void* ptr) ;
+
+bool cpuLibres();
+
+void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso);
+
+void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado);
+
 
 #endif

@@ -3,20 +3,23 @@
 
 /* Funciones auxiliares para READ y WRITE */
 
-void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos){
+void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos, uint32_t pid){
 
 	t_paquete *paquete = malloc(sizeof(t_paquete));
     uint32_t tam_datos = strlen(datos) + 1; // +1 para el terminador \0
 
 	paquete->codigo_operacion = (uint32_t)PETICION_ESCRITURA;
 	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t)*2 + tam_datos; // +1 para el terminador \0
+	paquete->buffer->size = sizeof(uint32_t)*3 + tam_datos; // +1 para el terminador \0
 
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 
     //	op_code | size buffer | direccion | size datos | datos
 
     int desplazamiento = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    
+    desplazamiento += sizeof(uint32_t);
     memcpy(paquete->buffer->stream , &direccion, sizeof(uint32_t));
 
     desplazamiento += sizeof(uint32_t);
@@ -29,19 +32,22 @@ void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos){
 	eliminar_paquete(paquete);
 }
 
-void enviar_solicitud_lectura(int conexion, uint32_t direccion, uint32_t tamanio){
+void enviar_solicitud_lectura(int conexion, uint32_t direccion, uint32_t tamanio, uint32_t pid) {
     
     t_paquete *paquete = malloc(sizeof(t_paquete));
 
     paquete->codigo_operacion = (uint32_t)PETICION_LECTURA;
     paquete->buffer = malloc(sizeof(t_buffer));
-    paquete->buffer->size = sizeof(uint32_t)*2; // +1 para el terminador \0
+    paquete->buffer->size = sizeof(uint32_t)*3; // +1 para el terminador \0
 
     paquete->buffer->stream = malloc(paquete->buffer->size);
 
     //	op_code | size buffer | direccion | tamanio
 
     int desplazamiento = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    
+    desplazamiento += sizeof(uint32_t);
     memcpy(paquete->buffer->stream , &direccion, sizeof(uint32_t));
 
     desplazamiento += sizeof(uint32_t);
@@ -134,9 +140,6 @@ void enviar_paquete_proceso_kernel_segun(int conexion, uint32_t pid, uint32_t pc
     int offset = 0;
     memcpy(paquete->buffer->stream + offset, &pid, sizeof(uint32_t));
 
-    offset += sizeof(uint32_t);
-    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
-
     enviar_paquete(paquete, conexion);
     eliminar_paquete(paquete);
 }
@@ -149,7 +152,7 @@ void ejecutar_write(t_proceso_actual* proceso, uint32_t direccion, char* datos) 
     uint32_t pid = proceso->pid;
     int conexion_memoria = proceso->fd_conexion_memoria; // Se obtiene el fd de conexion de memoria
 
-    enviar_solicitud_escritura(conexion_memoria, direccion, datos);
+    enviar_solicitud_escritura(conexion_memoria, direccion, datos, pid);
 
     uint32_t codOp = EN_ESPERA;
     
@@ -166,7 +169,7 @@ void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t taman
     uint32_t pid = proceso->pid;
     int conexion_memoria = proceso->fd_conexion_memoria; // Se obtiene el fd de conexion de memoria
 
-    enviar_solicitud_lectura(conexion_memoria, direccion, tamanio);
+    enviar_solicitud_lectura(conexion_memoria, direccion, tamanio, pid);
 
     char* respuesta;
     uint32_t codOp = EN_ESPERA;

@@ -85,6 +85,18 @@ uint32_t recibir_operacion(int socket_cliente)
 	}
 }
 
+uint32_t recibir_operacion_no_bloqueante(int socket_cliente)
+{
+	uint32_t cod_op;
+	if (recv(socket_cliente, &cod_op, sizeof(uint32_t), MSG_DONTWAIT) > 0)
+		return cod_op;
+	else
+	{
+		close(socket_cliente);
+		return -1;
+	}
+}
+
 void *recibir_buffer(uint32_t *size, int socket_cliente)
 {
 	void *buffer;

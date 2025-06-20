@@ -22,11 +22,7 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <math.h>
-/**
-* @brief Imprime un saludo por consola
-* @param quien Módulo desde donde se llama a la función
-* @return No devuelve nada
-*/
+#include <commons/temporal.h>
 
 typedef enum {
 	MENSAJE, //0
@@ -49,7 +45,10 @@ typedef enum {
 	EN_ESPERA,
 	LINEA_DE_INSTRUCCION, //17
 	SOLICITUD_DATOS_PAGINAS,
-	DATOS_MMU
+	RESPUESTA_DATOS_PAGINAS,
+	REPLANIFICAR,
+	PETICION_DUMP, //memoria
+	PETICION_MARCO 
 }op_code;
 
 typedef struct {
@@ -97,6 +96,8 @@ typedef struct {
 	char* nombre_archivo;
 	uint32_t tamanio_bytes; 
 	uint64_t timestamp_inicio;
+	int estimacionAnterior;
+	uint64_t rafagaAnterior;
 } pcb;
 
 typedef struct {
@@ -141,7 +142,13 @@ typedef struct{
 	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
 	char* identificador;
 	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
+	pcb* procesoEnEjecucion;
 }cpu_datos;
+
+typedef struct{
+	uint32_t pid;
+	uint32_t pc;
+}dump_datos;
 
 //cpu1 , socket 43, socket | 
 
@@ -203,5 +210,7 @@ void *serializar_paquete(t_paquete *, uint32_t );
 */
 
 void saludar(char* quien);
+
+uint32_t recibir_operacion_no_bloqueante(int socket_cliente);
 
 #endif

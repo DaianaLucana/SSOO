@@ -1,7 +1,9 @@
 #ifndef AUXILIARES_MEMORIA_H
 #define AUXILIARES_MEMORIA_H
+
 #include <utils/hello.h>
 
+#define SIN_PID  UINT32_MAX
 // La entrada final, la que apunta a memoria de verdad
 typedef struct {
     uint32_t nivel;
@@ -17,7 +19,7 @@ typedef struct {
 
 // Entrada para la ultima tabla de paginas, que apunta a memoria real
 typedef struct {
-    uint32_t nroFrame;
+    int nroFrame;
     //uint8_t validez; //Ya no va: 0 si no es valida, 1 si es valida
 } t_entrada_ult_tabla;
 
@@ -27,6 +29,19 @@ Pag 2 -> entradas = [ptrProxTabla,ptrProxTabla,ptrProxTabla,ptrProxTabla] ¿Seri
 ...
 Ultima pag -> entradas = [Frame,Frame,Frame,Frame]
 */
+
+typedef struct {
+    uint32_t pid; //PID del proceso que solicita la instruccion
+    uint32_t direccion; //Direccion fisica donde se va a leer
+    uint32_t tamanio; //Tamanio de la lectura
+} t_recepcion_lectura;
+
+typedef struct {
+    uint32_t pid; //PID del proceso que solicita la escritura
+    uint32_t direccion; //Direccion fisica donde se va a escribir
+    uint32_t tamanio; //Tamanio de la escritura
+    char* datos; //Datos a escribir, puede ser un string o un numero
+} t_recepcion_escritura;
 
 typedef struct {
     uint32_t cant_accesos_a_TTDPP; //TTDPP = tablas de paginas
@@ -52,6 +67,11 @@ typedef struct { // Elementos de la lista que gestiona frames
 } t_info_frame;
 
 typedef struct {
+    uint32_t pid;
+    t_list* entradas_por_nivel;
+} t_peticion_marco;
+
+typedef struct {
     char* puertoEscucha;
     uint32_t tamanio_memoria;
     uint32_t tamanio_pagina;
@@ -68,13 +88,13 @@ typedef struct {
 void* atender_cliente(void* datos_cliente);
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso);
 char* buscar_instruccion(uint32_t pid, uint32_t pc);
-void imprimir_diccionario_instrucciones(t_dictionary*);
 char* destruirProceso(char* pid);
 void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
-t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones);
+t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones, t_tabla_de_pagina* tabla_global_L1);
 t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla);
 void guardar_configs(t_config* config);
 void destruir_lista_frames(t_list* lista_frames);
+void enviar_info_configs_a_mmu(int conexion);
 
 int encontrar_primer_frame_libre_en_lista();
 uint32_t contar_frames_libres_en_lista();
@@ -82,11 +102,20 @@ void liberar_frame_en_lista(int nro_frame);
 void liberar_frames_de_proceso(uint32_t pid);
 void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_necesarias,int pid_proceso);
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid_proceso, uint32_t pagina);
+void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla);
+void liberar_frames_de_proceso(uint32_t pid);
+t_tabla_de_pagina* crear_tablas_de_paginas();
+
+//Relacionados a DUMP
+char* realizar_dump(uint32_t pid_a_dump);
+int obtener_cantidad_paginas(uint32_t pid);
+void* inicio_frame(int indice_frame);
 
 //RECIBIR COSAS
+uint32_t recibir_proceso_dump(int conexion_kernel);
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
-void recibir_instruccion_escritura(int socket_cliente);
-void recibir_instruccion_lectura(int socket_cliente);
+t_recepcion_lectura* recibir_instruccion_lectura(int socket_cliente);
+t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente);
 
 //DES_SERIALIZAR COSAS
 //uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso);
@@ -99,5 +128,16 @@ extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
 extern pthread_mutex_t mutex_frames; // USAR
+
+
+t_tabla_de_pagina* crear_estructura_de_paginacion_global();
+void asignar_frames_requeridos(t_tabla_de_pagina* tabla_L1, int paginas_necesarias, int pid_proceso);
+int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina);
+t_peticion_marco* recibir_peticion_marco(int socket_cliente);
+uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion);
+void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame);
+char* leer_direccion(t_recepcion_lectura* recepcionL);
+void atender_peticion_escritura(t_recepcion_escritura* recepcion_E);
+t_value_proceso* obtener_value_proceso(uint32_t pid);
 
 #endif
