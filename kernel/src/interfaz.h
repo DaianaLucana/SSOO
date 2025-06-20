@@ -40,7 +40,7 @@ typedef struct {
 	char* algoritmo_corto_plazo;
 	char * ip_memoria;
 	char* puerto_memoria;
-	int alfa;
+	double alfa;
 	uint64_t estimadorInicial;
 }datos_para_planificador;
 extern datos_para_planificador*datos_planificador; 
@@ -86,7 +86,6 @@ void agregar_pcb_listaExec(pcb* pcb_proceso);
 pcb* sacar_proceso_de_lista(uint32_t pid,pthread_mutex_t* mutex,t_list* listaASacar);
 
 
-void planificador_largo_plazo_fifo(char*,char*);
 
 void enviar_paquete_proceso_cpu(int conexion,uint32_t pid,uint32_t pc);
 
@@ -97,7 +96,7 @@ void *atender_cliente_kernel(void *datosSinTipo);
 
 void atenderConexion(void* datosServidorSinTipo);
 
-void cambiar_estado_cpu(int conexion,char nuevo_estado);
+void cambiar_estado_cpu(int conexion,char nuevo_estado,pcb*);
 
 cpu_datos* buscar_cpu_por_conexion(int conexion);
 
@@ -155,10 +154,6 @@ void inicializo_datos();
 
 void esperar_enter();
 
-void planificador_corto_plazo_fifo();
-
-void planificador_largo_plazo_pmcp(char *puerto_memoria, char *ip_memoria);
-
 pcb * obtener_pcb_lista(t_list *, pthread_mutex_t * mutex);
 
 void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
@@ -167,7 +162,6 @@ void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
 void  crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso);
 
 
-void agregar_pcb_lista(pcb* pcb,t_list* lista, pthread_mutex_t* mutex);
 
 bool hayProcesosEnEspera(t_queue * pids);
 
@@ -182,15 +176,19 @@ bool comparacionEsMasChicoTamanioBytes(void* a, void* b);
 
 void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_list* lista,pthread_mutex_t* mutex);
 
-void planificador_corto_plazo_srt();
-
-void planificador_corto_plazo_sjf();
-
-uint64_t estimacionSiguiente(uint64_t tiempoEjecutado,uint64_t estimacionAnterior);
-
+int estimacionSiguiente(int tiempoEjecutado,int estimacionAnterior);
 
 void actualizar_tiempo(pcb *pcb, int estado);
 
 bool comparacionRafagaMasChica(void* a, void* b);
+
+bool estaLibre(void* ptr) ;
+
+bool cpuLibres();
+
+void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso);
+
+void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado);
+
 
 #endif

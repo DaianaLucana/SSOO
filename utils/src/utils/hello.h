@@ -52,8 +52,8 @@ typedef enum {
 	SOLICITUD_DATOS_PAGINAS,
 	RESPUESTA_DATOS_PAGINAS,
 	REPLANIFICAR,
-	PETICION_DUMP //memoria
-
+	PETICION_DUMP, //memoria
+	PETICION_MARCO 
 }op_code;
 
 typedef struct {
@@ -101,7 +101,8 @@ typedef struct {
 	char* nombre_archivo;
 	uint32_t tamanio_bytes; 
 	uint64_t timestamp_inicio;
-	uint64_t estimacionAnterior;
+	int estimacionAnterior;
+	uint64_t rafagaAnterior;
 } pcb;
 
 typedef struct {
@@ -146,6 +147,7 @@ typedef struct{
 	int interrupt; //es parecido al struct de arriba ,pero por ahora ya que puede tener diferentes valores
 	char* identificador;
 	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
+	pcb* procesoEnEjecucion;
 }cpu_datos;
 
 typedef struct{
@@ -213,5 +215,7 @@ void *serializar_paquete(t_paquete *, uint32_t );
 */
 
 void saludar(char* quien);
+
+uint32_t recibir_operacion_no_bloqueante(int socket_cliente);
 
 #endif
