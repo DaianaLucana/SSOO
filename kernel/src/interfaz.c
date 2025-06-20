@@ -245,6 +245,7 @@ void actualizar_metrica(pcb *pcb, int estado)
 	metrica_estado_tiempo *elem = list_get(pcb->listaMetricas, estado);
 	elem->cantidadDeVecesQueEstuvo += 1;
 	pcb->timestamp_inicio = obtenerTiempoAhora();
+	 printf(">>> PID %d pasó a estado %s (contador: %d)\n", pcb->pid, ESTADOS_PROCESO[estado], elem->cantidadDeVecesQueEstuvo);
 }
 
 void actualizar_tiempo(pcb *pcb, int estado)
@@ -287,6 +288,7 @@ void agregar_pcb_listaExec(pcb *pcb_proceso)
 void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado)
 {
 	pthread_mutex_lock(mutex);
+	printf("%s\n", ESTADOS_PROCESO[estado]);
 	actualizar_metrica(pcb_proceso, estado);
 	list_add(lista, pcb_proceso);
 	pthread_mutex_unlock(mutex);
@@ -341,9 +343,7 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 
 			actualizar_tiempo(pcb_proceso,estado);
 			
-<<<<<<< HEAD
-			push_cola_ready(pcb_proceso);
-=======
+
 			
 			//ordenar por sjf 
 			if(strcmp(datos_planificador->algoritmo_corto_plazo, "FIFO") != 0){
@@ -376,8 +376,6 @@ void planificador_largo_plazo_fifo(char *puerto_memoria, char *ip_memoria)
 			agregar_pcb_a_lista(pcb_proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
 			}
 
-		
->>>>>>> main
 
 			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
 
@@ -851,7 +849,7 @@ dump_datos* recibir_datos_dump(int conexion_cpu){
 	uint32_t size_datos;
 	uint32_t desplazamiento = 0;
 	
-	void* buffer = recibir_buffer(&size_datos, fd_conexion);
+	void* buffer = recibir_buffer(&size_datos, conexion_cpu);
 	//debo recibir el pid y el pc
 	memcpy(&(datos->pid), buffer + desplazamiento, sizeof(uint32_t)); // recibo el pid
 	desplazamiento += sizeof(uint32_t);

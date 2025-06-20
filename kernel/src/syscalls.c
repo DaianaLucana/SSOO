@@ -22,6 +22,7 @@ void syscall_exit(uint32_t pid){
     }
    
     if(strcmp(respuesta, "OK") == 0){
+        //el proceso tambien podria estar el estado BLOCKED
         pcb* pcb_a_finalizar = sacar_proceso_de_lista(pid,&MUTEX_EXEC,listaExec);
         actualizar_tiempo(pcb_a_finalizar ,ESTADO_EXEC);
 
@@ -41,26 +42,64 @@ void syscall_dump_memory(uint32_t pid){
     //se supone que este proceso hara su dump
     // antes de cumplir el tiempo limite de susp.blocked asi no pasa a susp.blocked
     int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
+    if (conexion_memoria < 0) {
+        syscall_exit(pid);
+        return;
+    }
+
     enviar_proceso_dump(conexion_memoria,pid);
 
+    // espera_dump_t* args = malloc(sizeof(espera_dump_t));
+    // args->pid = pid;
+    // args->conexion_memoria = conexion_memoria;
+
+    // pthread_t hilo_dump;
+    // pthread_create(&hilo_dump, NULL, esperar_respuesta_dump, (void*)args);
+    // pthread_detach(hilo_dump);  // para no ahacer join
+
     //es correcto que se reciba aca la finalizacion del dump?
-    //ya que aunque marque el cpu libre estaria bloqueada la conexion
+    ///a que aunque marque el cpu libre estaria bloqueada la conexion
+   
     uint32_t codigo_operacion = recibir_operacion(conexion_memoria);
     char* respuesta;
-    //ver si pongo otro codigo de operacion 
-    if(codigo_operacion == MENSAJE){
-         uint32_t tamanio_buff;
-         respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
-        //terminamos la conexion sin importar si se pudo o no hacer dump
-        close(conexion_memoria);
-        if(respuesta == "finalizo_dump"){
+     //ver si pongo otro codigo de operacion 
+     if(codigo_operacion == MENSAJE){
+          uint32_t tamanio_buff;
+          respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
+         //terminamos la conexion sin importar si se pudo o no hacer dump
+        
+         if(strcmp(respuesta,"FIN_DUMP")==0){
             
             log_info(logger, "## %d finalizó DUMP MEMORY y pasa a READY",pid);
             proceso_blocked_a_ready(pid);
+            close(conexion_memoria);
         }else{
             syscall_exit(pid);
         }
     }
+    }
+
+void* espera_respuesta_dump(void* espera_dump){
+     espera_dump_t* datos_espera_dump = (espera_dump_t*) espera_dump;
+
+    uint32_t codigo_operacion = recibir_operacion(datos_espera_dump->conexion_memoria);
+    if (codigo_operacion == MENSAJE) {
+        uint32_t tamanio;
+        char* respuesta = recibir_buffer(&tamanio, datos_espera_dump->conexion_memoria);
+
+        if (strcmp(respuesta, "FIN_DUMP") == 0) {
+            log_info(logger, "## %d finalizó DUMP MEMORY y pasa a READY", datos_espera_dump->pid);
+            proceso_blocked_a_ready(datos_espera_dump->pid);
+        } else {
+            syscall_exit(datos_espera_dump->pid);
+        }
+
+        free(respuesta);
+    }
+
+    close(datos_espera_dump->conexion_memoria);
+    free(datos_espera_dump);
+    return NULL;
 
 }
 

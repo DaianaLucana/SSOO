@@ -3,6 +3,7 @@
 
 #include <utils/hello.h>
 
+#define SIN_PID  UINT32_MAX
 // La entrada final, la que apunta a memoria de verdad
 typedef struct {
     uint32_t nivel;
