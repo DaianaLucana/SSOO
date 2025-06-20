@@ -142,7 +142,11 @@ void planificador_largo_plazo()
 
 						cpu_datos * cpuAux = list_get(lista_cpus, i);
 
-						//calculo la estimacion de lproceso ready						
+						//calculo la estimacion de lproceso ready	
+
+						if(cpuAux->procesoEnEjecucion != NULL){
+
+					
 						uint64_t ahora = obtenerTiempoAhora();
 						int diferencia_milisegundos = ahora - cpuAux->procesoEnEjecucion->timestamp_inicio;
 						
@@ -154,6 +158,7 @@ void planificador_largo_plazo()
 
 						if(estimacionProcesoNuevo < estimacionMenosEjecutado){
 							lanzarInterrupcion(cpuAux,pcb_proceso);
+						}
 						}
 
 					}
@@ -622,11 +627,11 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 				uint64_t ahora = obtenerTiempoAhora();
 				int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
-
+				//LA ESTIMACION cambia , pero la rafaga sigue siendo la misma
 				procesoEnEjecucion->estimacionAnterior -= diferencia_milisegundos_a;
 
 
-				actualizar_tiempo(proceso, ESTADO_EXEC);
+				actualizar_tiempo(procesoEnEjecucion, ESTADO_EXEC);
 				
 				//SACO EL PROCESO EN EJECUCION LO METO A READY
 
@@ -639,7 +644,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 			//proceso que tiene MAS prioridad que el que ejecuta lo saco de ready
 				pcb *procesoAEjecutar = sacar_proceso_de_lista(pid_a_replanificar, &MUTEX_COLA_READY, listaReady);
-				actualizar_tiempo(proceso, ESTADO_READY);
+				actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
 				// lo meto a ejecutar
 				agregar_pcb_listaExec(procesoAEjecutar);
 
@@ -852,6 +857,18 @@ void bloqueo_proceso(uint32_t pid)
 	// poner metrica log
 	actualizar_tiempo(pcb_proceso, ESTADO_EXEC);
 
+
+	metrica_estado_tiempo *elem = list_get(pcb_proceso->listaMetricas, ESTADO_EXEC);
+	uint64_t ahora = obtenerTiempoAhora();
+	uint64_t diferencia_milisegundos = ahora - pcb_proceso->timestamp_inicio;
+	elem->milisegundos += diferencia_milisegundos;
+
+	//si lo bloqueo tengo que actualizar su rafaga anterior y su estimacionanterior
+	if(strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0)
+	{
+		pcb_proceso->estimacionAnterior = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
+		pcb_proceso->rafagaAnterior = diferencia_milisegundos;
+	}
 
 	agregar_pcb_a_lista(pcb_proceso,listaBlocked,&MUTEX_BLOCKED,ESTADO_BLOCKED);
 
@@ -1162,13 +1179,16 @@ bool comparacionRafagaMasChica(void* a, void* b) {
     pcb* proceso_b = (pcb*) b;
 	
 
-	uint64_t ahora = obtenerTiempoAhora();
-	int diferencia_milisegundos_a = ahora - proceso_a->timestamp_inicio;
-	int diferencia_milisegundos_b = ahora - proceso_b->timestamp_inicio;
+	// uint64_t ahora = obtenerTiempoAhora();
+	// int diferencia_milisegundos_a = ahora - proceso_a->timestamp_inicio;
+	// int diferencia_milisegundos_b = ahora - proceso_b->timestamp_inicio;
 
 	
-	int estimacion_a = estimacionSiguiente(diferencia_milisegundos_a,proceso_a->estimacionAnterior);
-	int estimacion_b = estimacionSiguiente(diferencia_milisegundos_b ,proceso_b->estimacionAnterior);
+	int estimacion_a = estimacionSiguiente(proceso_a->rafagaAnterior,proceso_a->estimacionAnterior);
+	int estimacion_b = estimacionSiguiente(proceso_b->rafagaAnterior,proceso_b->estimacionAnterior);
+
+	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d   y su rafaga anterior era : %d", proceso_a->nombre_archivo,estimacion_a,proceso_a->rafagaAnterior);
+	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d  y su rafaga anterior era: %d", proceso_b->nombre_archivo,estimacion_b,proceso_b->rafagaAnterior);
 
 	// -1   -2 
     return estimacion_a < estimacion_b;
