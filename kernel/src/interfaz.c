@@ -52,8 +52,10 @@ void planificador_corto_plazo()
 
 			cpu->procesoEnEjecucion = proceso;
 
-			enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid, proceso->pc);
+
 			agregar_pcb_listaExec(proceso);
+
+			enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid, proceso->pc);
 
 
 			log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
@@ -639,9 +641,9 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				pcb *procesoAEjecutar = sacar_proceso_de_lista(pid_a_replanificar, &MUTEX_COLA_READY, listaReady);
 				actualizar_tiempo(proceso, ESTADO_READY);
 				// lo meto a ejecutar
-				
-				enviar_paquete_proceso_cpu(cpu_a_replanificar->dispatch, procesoAEjecutar->pid, procesoAEjecutar->pc);
 				agregar_pcb_listaExec(procesoAEjecutar);
+
+				enviar_paquete_proceso_cpu(cpu_a_replanificar->dispatch, procesoAEjecutar->pid, procesoAEjecutar->pc);
 
 		break;
 		case -1:
@@ -1153,8 +1155,8 @@ bool comparacionEsMasChicoTamanioBytes(void* a, void* b) {
 //Est(n+1) =  R(n) + (1-) Est(n) ;     [0,1]
 
 
-
-
+								//proceso3 //proceso2
+								//proceso2   //proceso3
 bool comparacionRafagaMasChica(void* a, void* b) {
     pcb* proceso_a = (pcb*) a;
     pcb* proceso_b = (pcb*) b;
@@ -1169,7 +1171,7 @@ bool comparacionRafagaMasChica(void* a, void* b) {
 	int estimacion_b = estimacionSiguiente(diferencia_milisegundos_b ,proceso_b->estimacionAnterior);
 
 	// -1   -2 
-    return estimacion_a <= estimacion_b;
+    return estimacion_a < estimacion_b;
 }
 
 
