@@ -73,24 +73,45 @@ void *atender_cliente(void *datosSinTipo)
 			
             enviar_mensaje_codigo_operacion(instr_a_enviar, fd_conexion, LINEA_DE_INSTRUCCION);
 
-            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
+            log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",
+                info_instruccion->pid,info_instruccion->pc,instr_a_enviar);
 
 			free(info_instruccion);
             break;
-		case PETICION_LECTURA: // yo
+		case PETICION_LECTURA:                    
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
-			//recibo la direccion fisica y tamanio de la lectura
 			t_recepcion_lectura* recepcionL = recibir_instruccion_lectura(fd_conexion);
-			//char* datos = buscar_instruccion_con_direccion(direccion); //busco el dato en la direccion fisica del void
+			char* datos = leer_direccion(recepcionL); //busco el dato en la direccion fisica del void
+            
+            t_value_proceso* valueL = obtener_value_proceso(recepcionL->pid);
+            valueL->metricas->cant_lecturas_memoria++;
 
-			enviar_mensaje("001", fd_conexion); //Envia los datos leídos al CPU
+			enviar_mensaje(datos, fd_conexion); //Envia los datos leídos al CPU
+            
+            log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d",
+                recepcionL->pid, recepcionL->direccion, recepcionL->tamanio);
+            
+            free(datos); // Tal vez no deberia ir esto
+            free(recepcionL);
 			break;
 		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
-			t_recepcion_escritura* recepcionE = recibir_instruccion_escritura(fd_conexion); //Recibe la instrucción a agregar
+			t_recepcion_escritura* recepcion_E = recibir_instruccion_escritura(fd_conexion);
+    
+            // Llamar a la función que maneja la escritura
+            atender_peticion_escritura(recepcion_E);
 
-			enviar_mensaje("OK", fd_conexion); //Envia la instrucción leída al CPU
-			break;
+            t_value_proceso* valueE = obtener_value_proceso(recepcion_E->pid);
+            valueE->metricas->cant_escrituras_memoria++;
+            
+            enviar_mensaje("OK", fd_conexion);
+            log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
+                    recepcion_E->pid, recepcion_E->direccion, recepcion_E->tamanio);
+            
+            // Liberar recursos
+            free(recepcion_E->datos);
+            free(recepcion_E);
+            break;
 		case PETICION_MARCO:
 			// CPU pasa, pid, entrada 1,2,3
 			// Memoria responde con el nro de frame solicitado
@@ -121,6 +142,47 @@ void *atender_cliente(void *datosSinTipo)
 	}
 
 	return NULL;
+}
+
+t_value_proceso* obtener_value_proceso(uint32_t pid) {
+    char key_pid[11];
+    sprintf(key_pid, "%d", pid);
+    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    return value;
+}
+
+void atender_peticion_escritura(t_recepcion_escritura* recepcion_E){
+    uint32_t direccion = recepcion_E->direccion; //direccion fisica
+    char* datos = recepcion_E->datos; //datos a escribir
+    uint32_t tamanio = recepcion_E->tamanio; //tamanio de la escritura
+
+    if (direccion + tamanio > configs->tamanio_memoria) {
+        log_error(logger, "Intento de escritura fuera de los límites de la memoria: Dirección %d, Tamaño %d", direccion, tamanio);
+        return; // o manejar el error de otra manera
+    }
+    
+    usleep(configs->retardo_memoria * 1000); // Simular retardo
+
+    memcpy(memoria_usuario + direccion, datos, tamanio); //escribo en la memoria
+}
+
+char* leer_direccion(t_recepcion_lectura* recepcionL){ //lee la direccion de la memoria segun el tamanio
+    uint32_t direccion = recepcionL->direccion; //direccion fisica
+    uint32_t tamanio = recepcionL->tamanio; //tamanio de la lectura
+
+    if (direccion + tamanio > configs->tamanio_memoria) {
+        log_error(logger, "Intento de lectura fuera de los límites de la memoria: Dirección %d, Tamaño %d", direccion, tamanio);
+        return NULL; // o manejar el error de otra manera
+    }
+    usleep(configs->retardo_memoria * 1000);
+
+    char* datos = malloc(tamanio + 1); // +1 para el terminador nulo
+    memcpy(datos, memoria_usuario + direccion, tamanio);
+    datos[tamanio] = '\0'; // Asegurar que la cadena esté terminada en nulo
+
+    return datos;
 }
 
 void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame) {
@@ -219,12 +281,13 @@ char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
         return "ERROR_PROCESO_NO_EXISTE";
     }
 
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
-
 	// Liberar los frames físicos que usaba el proceso
     pthread_mutex_lock(&mutex_frames);
+
     liberar_frames_de_proceso(pid_entero);
+
     pthread_mutex_unlock(&mutex_frames);
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones); // aca y no antes para que no se genere deadlock
 
 	// Destruir toda la jerarquía de tablas de páginas de forma recursiva
     destruir_tablas_recursivamente(value->tabla_primer_nvl);
@@ -538,13 +601,17 @@ uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size,
     return desplazamiento; //devuelvo el desplazamiento para saber si se recibio todo el buffer (comparando con el size)
 }
 
-t_recepcion_lectura* recibir_instruccion_lectura(int socket_cliente) { //se recibe direccion y tamanio de la lectura
+t_recepcion_lectura* recibir_instruccion_lectura(int socket_cliente) { 
+    //se recibe pid, direccion y tamanio de la lectura
 	uint32_t size;
     t_recepcion_lectura* recepcion = malloc(sizeof(t_recepcion_lectura));
 
 	void *buffer = recibir_buffer(&size, socket_cliente);
 
 	int desplazamiento = 0;
+    memcpy(&recepcion->pid, buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+    
+    desplazamiento += sizeof(uint32_t);
 	memcpy(&recepcion->direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
 	
 	desplazamiento += sizeof(uint32_t);
@@ -555,23 +622,25 @@ t_recepcion_lectura* recibir_instruccion_lectura(int socket_cliente) { //se reci
     return recepcion; 
 }
 
-t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente) { //se recibe direccion, tamanio de la cadena y la cadena de datos
+t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente) { 
+    //se recibe pid, direccion, tamanio de la cadena y la cadena de datos
 	uint32_t size;
-	uint32_t size_cadena;
-
     t_recepcion_escritura* recepcion = malloc(sizeof(t_recepcion_escritura)); 
 
     void *buffer = recibir_buffer(&size, socket_cliente);
 
     int desplazamiento = 0;
+    memcpy(&recepcion->pid, buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+    
+    desplazamiento += sizeof(uint32_t);
     memcpy(&recepcion->direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
 
     desplazamiento += sizeof(uint32_t);
-    memcpy(&size_cadena, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
+    memcpy(&recepcion->tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
 
-	recepcion->datos = malloc(size_cadena);
+	recepcion->datos = malloc(recepcion->tamanio);
 	desplazamiento += sizeof(uint32_t);
-	memcpy(&recepcion->datos, buffer + desplazamiento, size_cadena); //recibo la cadena de datos
+	memcpy(recepcion->datos, buffer + desplazamiento, recepcion->tamanio); //recibo la cadena de datos
 
     free(buffer);
 	
