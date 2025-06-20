@@ -77,7 +77,7 @@ void *atender_cliente(void *datosSinTipo)
 
 			free(info_instruccion);
             break;
-		case PETICION_LECTURA: //WRITE
+		case PETICION_LECTURA: // yo
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
 			//recibo la direccion fisica y tamanio de la lectura
 			t_recepcion_lectura* recepcionL = recibir_instruccion_lectura(fd_conexion);
@@ -85,7 +85,7 @@ void *atender_cliente(void *datosSinTipo)
 
 			enviar_mensaje("001", fd_conexion); //Envia los datos leídos al CPU
 			break;
-		case PETICION_ESCRITURA: //READ
+		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
 			t_recepcion_escritura* recepcionE = recibir_instruccion_escritura(fd_conexion); //Recibe la instrucción a agregar
 
