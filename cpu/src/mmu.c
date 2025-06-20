@@ -67,7 +67,6 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
     uint32_t frame;
 
     // Primero se verifica la cache de paginas, luego la TLB y finalmente se consulta a la memoria
-
     if((entrada_tlb = verificar_en_tlb(num_pagina)) != NULL) { 
         // TLB hit, se hace el calculo con la entrada de la TLB 
         log_info(logger, "PID: %d - TLB HIT - Pagina: %d", pid, num_pagina);
@@ -141,7 +140,7 @@ void iniciar_mmu(int conexion, valores_cache* config) {
         crear_TLB(entradas_tlb, reemplazo_tlb);
     } 
     
-    if(entradas_cache > 0 {
-        crear_cache_paginas(entradas_cache, reemplazo_cache, retardo_cache);
-    })
+    if(entradas_cache > 0) {
+        crear_cache_paginas(entradas_cache, reemplazo_cache, retardo_cache, tamanioPagina);
+    }
 }

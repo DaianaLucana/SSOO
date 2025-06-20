@@ -179,6 +179,16 @@ void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t taman
     free(respuesta); // Liberar el buffer recibido
 }
 
+void ejecutar_write_en_cache(t_entrada_cache* entrada, char* datos) {
+    //Se escribe directamente en la cache
+
+}
+
+void ejecutar_read_en_cache(t_entrada_cache* entrada, uint32_t tamanio) {
+    // Se lee directamente de la cache
+
+}
+
 void ejecutar_goto(t_proceso_actual* proceso, uint32_t valor) {
     // Modificar valor del pc 
     proceso->pc = valor;
