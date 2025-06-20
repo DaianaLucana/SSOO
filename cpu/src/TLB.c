@@ -4,21 +4,15 @@ t_tabla_entradas* tlb = NULL;
 uint32_t cant_entradas_tlb = 0;
 char* algoritmo_reemplazo = NULL;
 uint32_t num_pag_solicitado;
-uint32_t contador_uso = 0; // Contador global relativo para llevar registro de los accesos a TLB segun LRU
 
 // Auxiliares para LRU
 
-void check_contador_uso() {
-    // Verifica que contador_uso no desborde
-    if (contador_uso == UINT32_MAX) {
-        contador_uso = 0; // Reinicia el contador si llega al máximo
+uint64_t obtenerTiempoAhora() {
+	struct timeval tv;
+	gettimeofday(&tv, NULL);
 
-        // Actualiza todos los valores de uso_reciente en la TLB para mantener consistencia
-        for (int i = 0; i < list_size(tlb->entradas); i++) {
-            t_entrada_tlb* entrada = list_get(tlb->entradas, i);
-            entrada->uso_reciente = 0; // Reinicia los valores de uso_reciente
-        }
-    }
+    // Devuelve el tiempo actual en milisegundos
+	return (tv.tv_sec * 1000) + (tv.tv_usec / 1000); 
 }
 
 void* elegir_mas_antigua(void* entrada1, void* entrada2) {
@@ -26,7 +20,7 @@ void* elegir_mas_antigua(void* entrada1, void* entrada2) {
     t_entrada_tlb* e2 = (t_entrada_tlb*)entrada2;
 
     // Compara el uso reciente de las dos entradas y devuelve el menor
-    return e1->uso_reciente <= e2->uso_reciente ? entrada1 : entrada2; 
+    return e1->tiempo_acceso <= e2->tiempo_acceso ? entrada1 : entrada2; 
 }
 
 
@@ -44,7 +38,7 @@ agregar_bajo_fifo(t_entrada_tlb* nueva_entrada) {
 
 agregar_bajo_lru(t_entrada_tlb* nueva_entrada) {
 
-    nueva_entrada->uso_reciente  = ++contador_uso; // Se asigna el uso más reciente (valor mas alto) a la nueva entrada
+    nueva_entrada->tiempo_acceso  = obtenerTiempoAhora(); // Se asigna el uso más reciente (valor mas alto) a la nueva entrada
     
     if(list_size(tlb->entradas) >= cant_entradas_tlb) {
         // Si la TLB esta llena, se elimina la entrada con el uso mas antiguo (valor más bajo)
@@ -53,7 +47,6 @@ agregar_bajo_lru(t_entrada_tlb* nueva_entrada) {
         // Para eliminar el elemento, se usa list_remove_element que devuelve true si lo pudo eliminar.
         if (list_remove_element(tlb->entradas, entrada_a_reemplazar)) free(entrada_a_reemplazar);
     }
-    check_contador_uso(); 
     list_add(tlb->entradas, nueva_entrada);
 }
 
@@ -89,8 +82,7 @@ t_entrada_tlb* verificar_en_tlb(uint32_t num_pagina) {
 
     if(entrada != NULL && strcmp(algoritmo_reemplazo, "LRU") == 0) {
         // Si se usa LRU, se actualiza el uso reciente de la entrada encontrada
-        entrada->uso_reciente = ++contador_uso;  // Se asigna el uso más reciente (valor mas alto)
-        check_contador_uso(); 
+        entrada->tiempo_acceso = obtenerTiempoAhora();  // Se asigna el uso más reciente (valor mas alto)
     }
 
     return entrada;  // Retorna NULL si no se encuentra la pagina en la TLB
@@ -106,5 +98,21 @@ void crear_TLB(int cant_entradas, char* algoritmo) {
     cant_entradas_tlb = cant_entradas;  // Se guarda la cantidad de entradas de la TLB
     algoritmo_reemplazo = algoritmo;  // Se guarda el algoritmo de reemplazo para la TLB
     tlb = tabla;  // la tabla creada sera la tlb del modulo
+}
+
+// Limpiar paginas de/y TLB
+
+void vaciar_entradas() {
+    if (tlb != NULL) {
+        list_clean_and_destroy_elements(tlb->entradas, free);  // Libera las entradas de la TLB
+    }
+}
+
+void vaciar_tlb() {
+    if(tlb != NULL) {
+        list_remove_and_destroy_elements(tlb->entradas, free);  // Libera las entradas de la TLB
+        free(tlb);  // Libera la estructura de la tabla de entradas
+        tlb = NULL;  // Resetea el puntero a NULL
+    }
 }
 
