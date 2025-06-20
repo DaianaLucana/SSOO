@@ -12,9 +12,7 @@ char* algoritmo_reemplazo = NULL;
 
 // Agregar a cache dado un algoritmo
 
-
-
-void agregar_a_cache(void* datos) {
+void agregar_a_cache(char* datos) {
     t_entrada_cache* nuevaEntrada = malloc(sizeof(t_entrada_cache));
     nuevaEntrada->pagina = num_pag_solicitado; // Revisar misma logica de asignacion en TLB
     nuevaEntrada->contenido = datos; // Asignar el contenido de la pagina

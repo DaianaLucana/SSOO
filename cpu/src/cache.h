@@ -46,6 +46,6 @@ void ejecutar_write_en_cache(t_entrada_cache* entrada_cache, char* datos);
 
 void ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio);
 
-void agregar_a_cache(void* datos);
+void agregar_a_cache(char* datos);
 
 #endif

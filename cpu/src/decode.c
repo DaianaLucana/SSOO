@@ -193,7 +193,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
 
                 log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
-                void* datos = ejecutar_read(proceso, direccionFisica, tamanio);
+                char* datos = ejecutar_read(proceso, direccionFisica, tamanio);
                 agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
             }
             break;
