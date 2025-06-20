@@ -29,6 +29,16 @@ Ultima pag -> entradas = [Frame,Frame,Frame,Frame]
 */
 
 typedef struct {
+    uint32_t direccion; //Direccion fisica donde se va a leer
+    uint32_t tamanio; //Tamanio de la lectura
+} t_recepcion_lectura;
+
+typedef struct {
+    uint32_t direccion; //Direccion fisica donde se va a escribir
+    char* datos; //Datos a escribir, puede ser un string o un numero
+} t_recepcion_escritura;
+
+typedef struct {
     uint32_t cant_accesos_a_TTDPP; //TTDPP = tablas de paginas
     uint32_t cant_instruccs_solicitadas;
     uint32_t cant_bajadas_swap;
@@ -53,7 +63,6 @@ typedef struct { // Elementos de la lista que gestiona frames
 
 typedef struct {
     uint32_t pid;
-    uint32_t nro_pagina;
     t_list* entradas_por_nivel;
 } t_peticion_marco;
 
@@ -94,8 +103,8 @@ t_tabla_de_pagina* crear_tablas_de_paginas();
 
 //RECIBIR COSAS
 t_peticion_instruccion* recibir_peticion_instruccion(int socket_cliente);
-void recibir_instruccion_escritura(int socket_cliente);
-void recibir_instruccion_lectura(int socket_cliente);
+t_recepcion_lectura* recibir_instruccion_lectura(int socket_cliente);
+t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente);
 
 //DES_SERIALIZAR COSAS
 //uint32_t des_serializar_buffer_nuevo_proceso(void* buffer, uint32_t size, t_info_nuevo_proceso* info_proceso);

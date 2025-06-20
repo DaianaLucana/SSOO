@@ -33,7 +33,7 @@ void *atender_cliente(void *datosSinTipo)
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
-			imprimir_diccionario_completo();
+			//imprimir_diccionario_completo();
 			imprimir_estado_frames();
 
 			if (strcmp(respuesta_operacion, "OK") == 0)
@@ -52,6 +52,8 @@ void *atender_cliente(void *datosSinTipo)
             t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, pid_str);
             t_metricas_proceso metricasLog = *(value->metricas); // Guardar las métricas antes de destruir el proceso
 			respuesta_operacion = destruirProceso(pid_str);	//Destruyo el proceso y devuelvo "OK" o "ERROR"
+
+            imprimir_estado_frames();
 			
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 
@@ -75,22 +77,22 @@ void *atender_cliente(void *datosSinTipo)
 
 			free(info_instruccion);
             break;
-		case PETICION_LECTURA:
+		case PETICION_LECTURA: // yo
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
 			//recibo la direccion fisica y tamanio de la lectura
-			recibir_instruccion_escritura(fd_conexion);
+			t_recepcion_lectura* recepcionL = recibir_instruccion_lectura(fd_conexion);
 			//char* datos = buscar_instruccion_con_direccion(direccion); //busco el dato en la direccion fisica del void
 
 			enviar_mensaje("001", fd_conexion); //Envia los datos leídos al CPU
 			break;
 		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
-			recibir_instruccion_escritura(fd_conexion); //Recibe la instrucción a agregar
+			t_recepcion_escritura* recepcionE = recibir_instruccion_escritura(fd_conexion); //Recibe la instrucción a agregar
 
 			enviar_mensaje("OK", fd_conexion); //Envia la instrucción leída al CPU
 			break;
 		case PETICION_MARCO:
-			// CPU pasa, pid, nro pag, entrada 1,2,3
+			// CPU pasa, pid, entrada 1,2,3
 			// Memoria responde con el nro de frame solicitado
             t_peticion_marco* peticion = recibir_peticion_marco(fd_conexion); //hacer dinamico
 
@@ -98,8 +100,8 @@ void *atender_cliente(void *datosSinTipo)
 
             enviar_frame_a_cpu(fd_conexion, frame_encontrado);
 
-            log_info(logger, "## PID: %d - Petición de Marco - Página: %d - Frame: %d",
-                     peticion->pid, peticion->nro_pagina, frame_encontrado);
+            log_info(logger, "## PID: %d - Petición de Marco: %d",
+                     peticion->pid, frame_encontrado);
             
             list_destroy_and_destroy_elements(peticion->entradas_por_nivel, free);
             free(peticion);
@@ -135,7 +137,7 @@ void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame) {
     eliminar_paquete(paquete);
 }
 
-uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) {
+uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,entradasPorNivel] -> entradasPorNivel = [0,2,1]
     char key_pid[11];
     sprintf(key_pid, "%d", peticion->pid);
 
@@ -150,9 +152,9 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) {
     for(int i=0; i < configs->cant_niveles - 1; i++) { //recorro hasta la anteultima entrada guardada en la lista
         int nivel = i+1; //solo para claridad
         
-        uint32_t* ptr_indice_entrada_tabla = list_get(peticion->entradas_por_nivel, i); //porque t_list guarda punteros
-        uint32_t indice_entrada_tabla = *ptr_indice_entrada_tabla; // no es la entrada, sino el indice que debo entrar en la tabla actual
-        t_entrada* entrada_tabla = list_get(tabla_actual->entradas, indice_entrada_tabla);
+        uint32_t* ptr_indice_entrada_tabla = list_get(peticion->entradas_por_nivel, i); // puntero al cero
+        uint32_t indice_entrada_tabla = *ptr_indice_entrada_tabla; // obtengo al cero
+        t_entrada* entrada_tabla = list_get(tabla_actual->entradas, indice_entrada_tabla); // uso el cero como indice para entrar en la entrada de tabla de nvl 1
 
         // Simular retardo y actualizar métricas para el último acceso
         usleep(configs->retardo_memoria * 1000);
@@ -189,10 +191,6 @@ t_peticion_marco* recibir_peticion_marco(int socket_cliente) {
 
     // Deserializar PID
     memcpy(&peticion->pid, buffer + desplazamiento, sizeof(uint32_t));
-    desplazamiento += sizeof(uint32_t);
-
-    // Deserializar Número de Página
-    memcpy(&peticion->nro_pagina, buffer + desplazamiento, sizeof(uint32_t));
     desplazamiento += sizeof(uint32_t);
     
     // Deserializar Entradas por Nivel
@@ -399,13 +397,13 @@ t_tabla_de_pagina* crear_estructura_de_paginacion_global() {
     // Enlazar Tabla L1 con las Tablas L2
     for (int i = 0; i < list_size(tablas_L2); i++) {
         t_entrada* entrada_L1 = list_get(tabla_L1->entradas, i);
-        entrada_L1->ptrTabla = list_get(tablas_L2, i);
+        entrada_L1->ptrTabla = list_get(tablas_L2, i); //apunta la primera entrada de tabla de nvl 1 a la primera tabla de nvl 2
     }
 
     // Enlazar las Tablas L2 con las Tablas L3
-    for (int i = 0; i < list_size(tablas_L3); i++) {
-        int indice_tabla_L2 = i / configs->entradas_por_tabla;
-        int indice_entrada_L2 = i % configs->entradas_por_tabla;
+    for (int i = 0; i < list_size(tablas_L3); i++) {         // i = 0, 1, 2, 3, 4, 5, 6, 7, 8., hasta cant_tablas_L3 - 1
+        int indice_tabla_L2 = i / configs->entradas_por_tabla;   // 0, 0, 0, 1, 1, 1, 2, 2, 2, etc.
+        int indice_entrada_L2 = i % configs->entradas_por_tabla; // 0, 1, 2, 0, 1, 2, 0, 1, 2, etc.
         
         t_tabla_de_pagina* tabla_L2_origen = list_get(tablas_L2, indice_tabla_L2);
         t_entrada* entrada_L2 = list_get(tabla_L2_origen->entradas, indice_entrada_L2);
@@ -540,42 +538,44 @@ uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size,
     return desplazamiento; //devuelvo el desplazamiento para saber si se recibio todo el buffer (comparando con el size)
 }
 
-void recibir_instruccion_escritura(int socket_cliente) {
-	uint32_t direccion;
+t_recepcion_lectura* recibir_instruccion_lectura(int socket_cliente) { //se recibe direccion y tamanio de la lectura
 	uint32_t size;
-	uint32_t size_cadena;
-
-    void *buffer = recibir_buffer(&size, socket_cliente);
-
-    int desplazamiento = 0;
-    memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
-
-    desplazamiento += sizeof(uint32_t);
-    memcpy(&size_cadena, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
-
-	char* datos = malloc(size_cadena);
-	desplazamiento += sizeof(uint32_t);
-	memcpy(datos, buffer + desplazamiento, size_cadena); //recibo la cadena de datos
-
-    free(buffer);
-	free(datos); // Lo libera porque no hace nada
-}
-
-void recibir_instruccion_lectura(int socket_cliente) {
-	uint32_t direccion;
-	uint32_t tamanio;
-	uint32_t size;
+    t_recepcion_lectura* recepcion = malloc(sizeof(t_recepcion_lectura));
 
 	void *buffer = recibir_buffer(&size, socket_cliente);
 
 	int desplazamiento = 0;
-	memcpy(&direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
+	memcpy(&recepcion->direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
 	
 	desplazamiento += sizeof(uint32_t);
-	memcpy(&tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio
+	memcpy(&recepcion->tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio
 
 	free(buffer);
-	// No se hace nada con la direccion y el tamanio, solo se reciben
+	
+    return recepcion; 
+}
+
+t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente) { //se recibe direccion, tamanio de la cadena y la cadena de datos
+	uint32_t size;
+	uint32_t size_cadena;
+
+    t_recepcion_escritura* recepcion = malloc(sizeof(t_recepcion_escritura)); 
+
+    void *buffer = recibir_buffer(&size, socket_cliente);
+
+    int desplazamiento = 0;
+    memcpy(&recepcion->direccion, buffer + desplazamiento, sizeof(uint32_t)); //recibo la direccion
+
+    desplazamiento += sizeof(uint32_t);
+    memcpy(&size_cadena, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
+
+	recepcion->datos = malloc(size_cadena);
+	desplazamiento += sizeof(uint32_t);
+	memcpy(&recepcion->datos, buffer + desplazamiento, size_cadena); //recibo la cadena de datos
+
+    free(buffer);
+	
+    return recepcion;
 }
 
 void enviar_info_configs_a_mmu(int conexion) {
