@@ -86,7 +86,7 @@ void *atender_cliente(void *datosSinTipo)
             t_value_proceso* valueL = obtener_value_proceso(recepcionL->pid);
             valueL->metricas->cant_lecturas_memoria++;
 
-			enviar_mensaje(datos, fd_conexion); //Envia los datos leídos al CPU
+			enviar_mensaje(datos, fd_conexion); //Envia los datos leídos al CPU (Cuando CPU lo implemente)
             
             log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d",
                 recepcionL->pid, recepcionL->direccion, recepcionL->tamanio);
@@ -104,7 +104,7 @@ void *atender_cliente(void *datosSinTipo)
             t_value_proceso* valueE = obtener_value_proceso(recepcion_E->pid);
             valueE->metricas->cant_escrituras_memoria++;
             
-            enviar_mensaje("OK", fd_conexion);
+            enviar_mensaje("OK", fd_conexion); // Cuando CPU lo implemente, enviar mensaje de confirmación
             log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
                     recepcion_E->pid, recepcion_E->direccion, recepcion_E->tamanio);
             
@@ -178,7 +178,7 @@ char* leer_direccion(t_recepcion_lectura* recepcionL){ //lee la direccion de la 
     }
     usleep(configs->retardo_memoria * 1000);
 
-    char* datos = malloc(tamanio + 1); // +1 para el terminador nulo
+    char* datos = malloc(tamanio+1);
     memcpy(datos, memoria_usuario + direccion, tamanio);
     datos[tamanio] = '\0'; // Asegurar que la cadena esté terminada en nulo
 
