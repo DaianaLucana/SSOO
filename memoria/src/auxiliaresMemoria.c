@@ -230,7 +230,7 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,e
         value->metricas->cant_accesos_a_TTDPP++;
 
         log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Puntero a Tabla Nivel %d",
-        nivel, peticion->pid, indice_entrada_tabla, nivel+1);
+        peticion->pid, nivel, indice_entrada_tabla, nivel+1);
 
         tabla_actual = entrada_tabla->ptrTabla; // a traves de la entrada ingreso a la proxima tabla
     }
