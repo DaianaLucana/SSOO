@@ -103,13 +103,19 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
     return direccionFisica;
 }
 
-void eliminar_paginas_en_tlb(t_operacion_eliminar codOp) {
+void eliminar_paginas(t_operacion_eliminar codOp) {
     switch(codOp) {
-        case ELIMINAR_ENTRADAS:
-            vaciar_entradas();
+        case ELIMINAR_ENTRADAS_TLB:
+            vaciar_entradas_tlb();
             break;
         case ELIMINAR_TLB:
             vaciar_tlb();
+            break;
+        case ELIMINAR_ENTRADAS_CACHE:
+            vaciar_entradas_cache();
+            break;
+        case ELIMINAR_CACHE:
+            vaciar_cache();
             break;
     }
 }

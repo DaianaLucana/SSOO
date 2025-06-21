@@ -165,14 +165,15 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
                 log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
                 ejecutar_write(proceso, direccionFisica, datos); 
-                //agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
+                agregar_a_cache(datos, pid); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
             }
             break;
         }
             
         case INST_READ: { // READ <direccion[int]> <tamanio[int]>
             uint32_t direccion = 0;
-            uint32_t tamanio   = 0;    
+            uint32_t tamanio   = 0;
+            char* datos;    
 
             ptr = instruccion + i;
             direccion = obtener_entero(instruccion, ptr, &i);
@@ -185,14 +186,15 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             /* EXECUTE */
             if((entrada_cache = verificar_en_cache(direccion)) != NULL) {
                 log_info(logger, "PID: %d - Cache Hit - Pagina: %d", pid, entrada_cache->pagina);
-                ejecutar_read_en_cache(entrada_cache, tamanio);
-
+                datos = ejecutar_read_en_cache(entrada_cache, tamanio); 
+                printf("## PID: %d - READ - Datos leidos: %s\n", pid, datos);
+                
             } else {
                 uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
 
                 log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
-                char* datos = ejecutar_read(proceso, direccionFisica, tamanio);
-                //agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
+                datos = ejecutar_read(proceso, direccionFisica, tamanio);
+                agregar_a_cache(datos, pid); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
             }
             break;
         }

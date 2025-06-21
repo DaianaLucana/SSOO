@@ -115,13 +115,15 @@ int main(int argc, char* argv[]) {
 
         proceso->pid = 0; // Reinicia pid y pc para la proxima iteracion
         proceso->pc  = 0;
-        eliminar_paginas_en_tlb(ELIMINAR_ENTRADAS); // Limpia la TLB al desalojar el proceso
+        eliminar_paginas(ELIMINAR_ENTRADAS_TLB); // Limpia la TLB al desalojar el proceso
+        //eliminar_paginas(ELIMINAR_ENTRADAS_CACHE); // Limpia la cache al desalojar el proceso
     }
     log_info(logger, "La CPU %s ha finalizado su ejecucion", id_cpu); // Mensaje de finalización de la CPU
 
 
     /* FINALIZACION DEL CPU */
-    eliminar_paginas_en_tlb(ELIMINAR_TLB); // Limpia la TLB al desalojar el proceso
+    eliminar_paginas(ELIMINAR_TLB); // Elimina la TLB al finalizar la cpu
+    eliminar_paginas(ELIMINAR_CACHE); // Elimina la TLB al finalizar la cpu
     free(configCache);
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);
