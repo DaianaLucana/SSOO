@@ -154,11 +154,20 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             ptr = instruccion + i;
             datos = obtener_alfanumerico(instruccion, ptr, &i);
             
-            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
-
+            t_entrada_cache* entrada_cache;
             /* EXECUTE */
-            log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
-            ejecutar_write(proceso, direccionFisica, datos);   
+            if((entrada_cache = verificar_en_cache(direccion)) != NULL) {
+                log_info(logger, "PID: %d - Cache HIT - Pagina: %d", pid, entrada_cache->pagina);
+                ejecutar_write_en_cache(entrada_cache, datos);
+
+            } else {
+                log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, entrada_cache->pagina);
+                uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
+
+                log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
+                ejecutar_write(proceso, direccionFisica, datos); 
+                agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
+            }
             break;
         }
             
@@ -173,11 +182,20 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             ptr = instruccion + i;
             tamanio = obtener_entero(instruccion, ptr, &i);
 
-            uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
-
+            t_entrada_cache* entrada_cache;
             /* EXECUTE */
-            log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
-            ejecutar_read(proceso, direccionFisica, tamanio);
+            if((entrada_cache = verificar_en_cache(direccion)) != NULL) {
+                log_info(logger, "PID: %d - Cache Hit - Pagina: %d", pid, entrada_cache->pagina);
+                ejecutar_read_en_cache(entrada_cache, tamanio);
+
+            } else {
+                log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, entrada_cache->pagina);
+                uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
+
+                log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
+                char* datos = ejecutar_read(proceso, direccionFisica, tamanio);
+                agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
+            }
             break;
         }
             

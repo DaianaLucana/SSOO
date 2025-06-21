@@ -79,8 +79,8 @@ int main(int argc, char* argv[]) {
     enviar_mensaje(id_cpu,fd_conexion_memoria);
     recibir_mensaje_desde_memoria(fd_conexion_memoria);
     // Iniciar modulo de MMU y cache
-
-    //iniciar_mmu(fd_conexion_memoria, configCache);
+    iniciar_mmu(fd_conexion_memoria, configCache);
+    log_info(logger, "CPU: %s - MMU iniciada correctamente", id_cpu); 
 
 
     /* CICLO FETCH-DECODE-EXECUTE-CHECKINTERRUPT */
@@ -115,12 +115,13 @@ int main(int argc, char* argv[]) {
 
         proceso->pid = 0; // Reinicia pid y pc para la proxima iteracion
         proceso->pc  = 0;
+        eliminar_paginas_en_tlb(ELIMINAR_ENTRADAS); // Limpia la TLB al desalojar el proceso
     }
     log_info(logger, "La CPU %s ha finalizado su ejecucion", id_cpu); // Mensaje de finalización de la CPU
 
 
     /* FINALIZACION DEL CPU */
-
+    eliminar_paginas_en_tlb(ELIMINAR_TLB); // Limpia la TLB al desalojar el proceso
     free(configCache);
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);

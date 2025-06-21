@@ -164,7 +164,7 @@ void ejecutar_write(t_proceso_actual* proceso, uint32_t direccion, char* datos) 
     free(respuesta); // Liberar el buffer recibido
 }
 
-void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t tamanio) {
+char* ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t tamanio) {
     uint32_t cadenaSize;
     uint32_t pid = proceso->pid;
     int conexion_memoria = proceso->fd_conexion_memoria; // Se obtiene el fd de conexion de memoria
@@ -179,7 +179,18 @@ void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t taman
     }
     respuesta = recibir_buffer(&cadenaSize, conexion_memoria);
 
-    free(respuesta); // Liberar el buffer recibido
+    printf("## PID: %d - READ - Datos leidos: %s\n", pid, respuesta);
+    return respuesta; // Retorna la cadena leida desde memoria
+}
+
+void ejecutar_write_en_cache(t_entrada_cache* entrada, char* datos) {
+    //Se escribe directamente en la cache
+
+}
+
+void ejecutar_read_en_cache(t_entrada_cache* entrada, uint32_t tamanio) {
+    // Se lee directamente de la cache
+
 }
 
 void ejecutar_goto(t_proceso_actual* proceso, uint32_t valor) {
