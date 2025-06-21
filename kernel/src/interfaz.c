@@ -514,13 +514,13 @@ void *atender_cliente_cpu(void *datosSinTipo)
 	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
 	int fd_conexion = *(datos->fd_conexion_ptr);
 	char *servidor = datos->servidor;
-	char *pathInstrucciones = datos->path; // path de instrucciones (lo necesita memoria)
+	//char *pathInstrucciones = datos->path; // path de instrucciones (lo necesita memoria)
 	// (*datos).fd_conexion_ptr == datos->fd_conexion_ptr   (RECORDANDO UN POCO LA SINTAXIS)
 
 	free(datos->fd_conexion_ptr);
 	free(datos); // Liberamos memoria reservada
 
-	t_list *lista;
+	//t_list *lista;
 
 	while (1) // habria que agregar una condicion de salida para cortar el programa manualmente
 	{
@@ -1151,15 +1151,14 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 
 	uint32_t nuevo_pid = obtener_pid();
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
-	actualizar_metrica(pcb_inicial,ESTADO_NEW);
-	//actualiza 2 veces NEW 1
+	
 	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0){
+		actualizar_metrica(pcb_inicial,ESTADO_NEW);
 		pthread_mutex_lock(&MUTEX_NEW);
 		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChicoTamanioBytes);
 		pthread_mutex_unlock(&MUTEX_NEW);
 	}
 	else{
-		//new 2
 		agregar_pcb_a_lista(pcb_inicial,listaNew,&MUTEX_NEW,ESTADO_NEW);
 	}
 	
@@ -1220,8 +1219,8 @@ bool comparacionRafagaMasChica(void* a, void* b) {
 	int estimacion_a = estimacionSiguiente(proceso_a->rafagaAnterior,proceso_a->estimacionAnterior);
 	int estimacion_b = estimacionSiguiente(proceso_b->rafagaAnterior,proceso_b->estimacionAnterior);
 
-	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d   y su rafaga anterior era : %d", proceso_a->nombre_archivo,estimacion_a,proceso_a->rafagaAnterior);
-	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d  y su rafaga anterior era: %d", proceso_b->nombre_archivo,estimacion_b,proceso_b->rafagaAnterior);
+	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d   y su rafaga anterior era : %ld", proceso_a->nombre_archivo,estimacion_a,proceso_a->rafagaAnterior);
+	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d  y su rafaga anterior era: %ld", proceso_b->nombre_archivo,estimacion_b,proceso_b->rafagaAnterior);
 
 	// -1   -2 
     return estimacion_a < estimacion_b;
