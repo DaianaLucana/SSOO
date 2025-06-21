@@ -29,12 +29,14 @@ void *atender_cliente(void *datosSinTipo)
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
+            pthread_mutex_lock(&mutex_frames_y_diccionario);
 			respuesta_operacion = guardar_proceso(info_proceso); //hacer dinamico
+            pthread_mutex_unlock(&mutex_frames_y_diccionario);
 
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
 			//imprimir_diccionario_completo();
-			imprimir_estado_frames();
+			//imprimir_estado_frames();
 
 			if (strcmp(respuesta_operacion, "OK") == 0)
 			log_info(logger, "## PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
@@ -48,20 +50,30 @@ void *atender_cliente(void *datosSinTipo)
 			//Transformo el pid a string
 			char* pid_str = string_itoa(pid_entero);
 
-            pthread_mutex_lock(&mutex_diccionario_instrucciones); //unlock se hace en destruirProceso
-            t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, pid_str);
-            t_metricas_proceso metricasLog = *(value->metricas); // Guardar las métricas antes de destruir el proceso
-			respuesta_operacion = destruirProceso(pid_str);	//Destruyo el proceso y devuelvo "OK" o "ERROR"
+            pthread_mutex_lock(&mutex_frames_y_diccionario); // <-- LOCK UNA SOLA VEZ
 
-            imprimir_estado_frames();
+            t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, pid_str);
+            
+            // Es más seguro verificar si el proceso existe ANTES de intentar acceder a sus métricas
+            if (value == NULL) {
+                respuesta_operacion = "ERROR_PROCESO_NO_EXISTE";
+            } else {
+                t_metricas_proceso metricasLog = *(value->metricas); // Copia segura
+                respuesta_operacion = destruirProceso(pid_str); // Ahora destruirProceso solo remueve y libera
+                
+                if (strcmp(respuesta_operacion, "OK") == 0) {
+                    log_info(logger, "## PID: %s - Proceso Destruido - Metricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+                        pid_str,metricasLog.cant_accesos_a_TTDPP,metricasLog.cant_instruccs_solicitadas,
+                        metricasLog.cant_bajadas_swap,metricasLog.cant_subidas_memoria,
+                        metricasLog.cant_lecturas_memoria,metricasLog.cant_escrituras_memoria);
+                }
+            }
+            
+            pthread_mutex_unlock(&mutex_frames_y_diccionario);
+            
+            //imprimir_estado_frames();
 			
 			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
-
-			if (strcmp(respuesta_operacion, "OK") == 0)
-				log_info(logger, "## PID: %s - Proceso Destruido - Metricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
-                    pid_str,metricasLog.cant_accesos_a_TTDPP,metricasLog.cant_instruccs_solicitadas,
-                    metricasLog.cant_bajadas_swap,metricasLog.cant_subidas_memoria,
-                    metricasLog.cant_lecturas_memoria,metricasLog.cant_escrituras_memoria); //Despues se le agregaran las metricas
 			
 			free(pid_str); //libero el pid que recibi como string
 			break;
@@ -80,19 +92,21 @@ void *atender_cliente(void *datosSinTipo)
             break;
 		case PETICION_LECTURA:                    
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
-			t_recepcion_lectura* recepcionL = recibir_instruccion_lectura(fd_conexion);
-			char* datos = leer_direccion(recepcionL); //busco el dato en la direccion fisica del void
+			t_recepcion_lectura* recepcion_L = recibir_instruccion_lectura(fd_conexion);
+			char* datos = leer_direccion(recepcion_L); //busco el dato en la direccion fisica del void
             
-            t_value_proceso* valueL = obtener_value_proceso(recepcionL->pid);
+            pthread_mutex_lock(&mutex_diccionario_instrucciones);
+            t_value_proceso* valueL = dictionary_get(dicc_pids_con_instrucciones, string_itoa(recepcion_L->pid));
             valueL->metricas->cant_lecturas_memoria++;
+            pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
 			enviar_mensaje(datos, fd_conexion); //Envia los datos leídos al CPU (Cuando CPU lo implemente)
             
             log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d",
-                recepcionL->pid, recepcionL->direccion, recepcionL->tamanio);
+                recepcion_L->pid, recepcion_L->direccion, recepcion_L->tamanio);
             
             free(datos); // Tal vez no deberia ir esto
-            free(recepcionL);
+            free(recepcion_L);
 			break;
 		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
@@ -101,8 +115,10 @@ void *atender_cliente(void *datosSinTipo)
             // Llamar a la función que maneja la escritura
             atender_peticion_escritura(recepcion_E);
 
-            t_value_proceso* valueE = obtener_value_proceso(recepcion_E->pid);
+            pthread_mutex_lock(&mutex_diccionario_instrucciones);
+            t_value_proceso* valueE = dictionary_get(dicc_pids_con_instrucciones, string_itoa(recepcion_E->pid));
             valueE->metricas->cant_escrituras_memoria++;
+            pthread_mutex_unlock(&mutex_diccionario_instrucciones);
             
             enviar_mensaje("OK", fd_conexion); // Cuando CPU lo implemente, enviar mensaje de confirmación
             log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
@@ -115,9 +131,9 @@ void *atender_cliente(void *datosSinTipo)
 		case PETICION_MARCO:
 			// CPU pasa, pid, entrada 1,2,3
 			// Memoria responde con el nro de frame solicitado
-            t_peticion_marco* peticion = recibir_peticion_marco(fd_conexion); //hacer dinamico
+            t_peticion_marco* peticion = recibir_peticion_marco(fd_conexion);
 
-            uint32_t frame_encontrado = buscar_frame_para_pagina(peticion); //hacer dinamico
+            uint32_t frame_encontrado = buscar_frame_para_pagina(peticion);
 
             enviar_frame_a_cpu(fd_conexion, frame_encontrado);
 
@@ -151,15 +167,6 @@ void *atender_cliente(void *datosSinTipo)
 	return NULL;
 }
 
-t_value_proceso* obtener_value_proceso(uint32_t pid) {
-    char key_pid[11];
-    sprintf(key_pid, "%d", pid);
-    pthread_mutex_lock(&mutex_diccionario_instrucciones);
-    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
-    return value;
-}
-
 void atender_peticion_escritura(t_recepcion_escritura* recepcion_E){
     uint32_t direccion = recepcion_E->direccion; //direccion fisica
     char* datos = recepcion_E->datos; //datos a escribir
@@ -172,7 +179,9 @@ void atender_peticion_escritura(t_recepcion_escritura* recepcion_E){
     
     usleep(configs->retardo_memoria * 1000); // Simular retardo
 
+    pthread_mutex_lock(&mutex_memoria_usuario);
     memcpy(memoria_usuario + direccion, datos, tamanio); //escribo en la memoria
+    pthread_mutex_unlock(&mutex_memoria_usuario);
 }
 
 char* leer_direccion(t_recepcion_lectura* recepcionL){ //lee la direccion de la memoria segun el tamanio
@@ -246,7 +255,7 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,e
     value->metricas->cant_accesos_a_TTDPP++;
     
     log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Frame Encontrado: %d",
-            configs->cant_niveles, peticion->pid, indice_entrada_tabla_final, entrada_tabla_final->nroFrame);
+        peticion->pid, configs->cant_niveles, indice_entrada_tabla_final, entrada_tabla_final->nroFrame);
 
     return entrada_tabla_final->nroFrame;
 }
@@ -277,31 +286,18 @@ t_peticion_marco* recibir_peticion_marco(int socket_cliente) {
     return peticion;
 }
 
-char* destruirProceso(char* pid) { // pid es la clave (string) del cliente
-	uint32_t pid_entero = atoi(pid); // Convertir el pid de string a entero
-    // pthread_mutex_lock(&mutex_diccionario_instrucciones); Se hace en el switch
-
+char* destruirProceso(char* pid) {
+    uint32_t pid_entero = atoi(pid);
+    
+    // Ya no se verifica si existe, se asume que el llamador lo hizo.
     t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
-    if (!value){ //si es NULL, significa que no se encontro el pid en el diccionario
-        pthread_mutex_unlock(&mutex_diccionario_instrucciones);
-        log_warning(logger, "destruirProceso: PID '%s' no encontrado en diccionario.", pid);
-        return "ERROR_PROCESO_NO_EXISTE";
-    }
-
-	// Liberar los frames físicos que usaba el proceso
-    pthread_mutex_lock(&mutex_frames);
 
     liberar_frames_de_proceso(pid_entero);
-
-    pthread_mutex_unlock(&mutex_frames);
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones); // aca y no antes para que no se genere deadlock
-
-	// Destruir toda la jerarquía de tablas de páginas de forma recursiva
     destruir_tablas_recursivamente(value->tabla_primer_nvl);
-	
     list_destroy_and_destroy_elements(value->instrucciones, free);
-	free(value->metricas);
-	free(value); // Liberar el value_proceso
+    
+    free(value->metricas);
+    free(value);
 
     return "OK";
 }
@@ -405,7 +401,6 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	//Busco el pid en el diccionario
 	pthread_mutex_lock(&mutex_diccionario_instrucciones);
 	t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
-	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
 	if (pc >= list_size(value->instrucciones)) {
         return "INSTRUCCION_INVALIDA";
@@ -413,6 +408,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 
 	t_list* instrucciones = value->instrucciones;
     value->metricas->cant_instruccs_solicitadas++;
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
 	return list_get(instrucciones, pc); //retorna la instruccion en el indice indicado por pc
 }
@@ -444,11 +440,8 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 	
 	// Calcular páginas y verificar espacio
     int paginas_necesarias = (int)ceil((double)info_proceso->tamanio_bytes_archivo / configs->tamanio_pagina);
-
-    pthread_mutex_lock(&mutex_frames);
 	
     if (contar_frames_libres_en_lista() < paginas_necesarias) {
-		pthread_mutex_unlock(&mutex_frames);
 		log_error(logger, "No hay suficientes frames libres para el proceso %d. Necesarios: %d, Libres: %d", 
 				info_proceso->pid, paginas_necesarias, contar_frames_libres_en_lista());
 		list_destroy_and_destroy_elements(instrucciones, free);
@@ -459,12 +452,8 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 	t_value_proceso* value_proceso = llenar_contenido_proceso(info_proceso, instrucciones,tabla_global_primer_nvl);
     asignar_frames_requeridos(tabla_global_primer_nvl, paginas_necesarias, info_proceso->pid);
 
-	pthread_mutex_unlock(&mutex_frames);
-
     //Guardo en diccionario
-	pthread_mutex_lock(&mutex_diccionario_instrucciones);
     dictionary_put(dicc_pids_con_instrucciones, key_pid, value_proceso);
-	pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
     log_info(logger, "Se guardo el proceso %d en la memoria", info_proceso->pid);
 
@@ -716,7 +705,7 @@ t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente) {
     desplazamiento += sizeof(uint32_t);
     memcpy(&recepcion->tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
 
-	recepcion->datos = malloc(recepcion->tamanio);
+	recepcion->datos = malloc(sizeof(recepcion->tamanio));
 	desplazamiento += sizeof(uint32_t);
 	memcpy(recepcion->datos, buffer + desplazamiento, recepcion->tamanio); //recibo la cadena de datos
 

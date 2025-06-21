@@ -102,7 +102,7 @@ void crear_TLB(int cant_entradas, char* algoritmo) {
 
 // Limpiar paginas de/y TLB
 
-void vaciar_entradas() {
+void vaciar_entradas_tlb() {
     if (tlb != NULL) {
         list_clean_and_destroy_elements(tlb->entradas, free);  // Libera las entradas de la TLB
     }

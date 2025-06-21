@@ -124,11 +124,15 @@ uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size,
 
 //Variables globales
 extern t_dictionary* dicc_pids_con_instrucciones; //su key es el pid y el valor es un puntero a la estructura pid_instrucciones_t
-extern pthread_mutex_t mutex_diccionario_instrucciones;
 extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
-extern pthread_mutex_t mutex_frames; // USAR
+
+// Semaforos y mutex
+extern pthread_mutex_t mutex_diccionario_instrucciones;
+extern pthread_mutex_t mutex_frames;
+extern pthread_mutex_t mutex_memoria_usuario;
+extern pthread_mutex_t mutex_frames_y_diccionario; //protege a ambos cuando se tienen que utilizar juntos
 
 
 t_tabla_de_pagina* crear_estructura_de_paginacion_global();
@@ -139,6 +143,5 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion);
 void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame);
 char* leer_direccion(t_recepcion_lectura* recepcionL);
 void atender_peticion_escritura(t_recepcion_escritura* recepcion_E);
-t_value_proceso* obtener_value_proceso(uint32_t pid);
 
 #endif
