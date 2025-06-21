@@ -719,7 +719,7 @@ t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente) {
     desplazamiento += sizeof(uint32_t);
     memcpy(&recepcion->tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
 
-	recepcion->datos = malloc(recepcion->tamanio);
+	recepcion->datos = malloc(sizeof(recepcion->tamanio));
 	desplazamiento += sizeof(uint32_t);
 	memcpy(recepcion->datos, buffer + desplazamiento, recepcion->tamanio); //recibo la cadena de datos
 

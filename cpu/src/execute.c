@@ -17,10 +17,10 @@ void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos, u
     //	op_code | size buffer | pid | direccion | size datos | datos
 
     int desplazamiento = 0;
-    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    memcpy(paquete->buffer->stream, &pid, sizeof(uint32_t));
     
     desplazamiento += sizeof(uint32_t);
-    memcpy(paquete->buffer->stream , &direccion, sizeof(uint32_t));
+    memcpy(paquete->buffer->stream + desplazamiento, &direccion, sizeof(uint32_t));
 
     desplazamiento += sizeof(uint32_t);
     memcpy(paquete->buffer->stream + desplazamiento, &tam_datos, sizeof(uint32_t));
@@ -45,10 +45,10 @@ void enviar_solicitud_lectura(int conexion, uint32_t direccion, uint32_t tamanio
     //	op_code | size buffer | pid | direccion | tamanio
 
     int desplazamiento = 0;
-    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    memcpy(paquete->buffer->stream, &pid, sizeof(uint32_t));
     
     desplazamiento += sizeof(uint32_t);
-    memcpy(paquete->buffer->stream , &direccion, sizeof(uint32_t));
+    memcpy(paquete->buffer->stream + desplazamiento, &direccion, sizeof(uint32_t));
 
     desplazamiento += sizeof(uint32_t);
     memcpy(paquete->buffer->stream + desplazamiento, &tamanio, sizeof(uint32_t));
