@@ -2,6 +2,7 @@
 #define AUXILIARES_MEMORIA_H
 
 #include <utils/hello.h>
+#include <commons/memory.h>
 
 #define SIN_PID  UINT32_MAX
 // La entrada final, la que apunta a memoria de verdad

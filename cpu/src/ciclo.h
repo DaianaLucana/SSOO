@@ -37,6 +37,8 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso);
 
 uint32_t check_interrupt(int conexion);
 
+void enviar_dump_a_kernel(int conexion, uint32_t pid, uint32_t pc, uint32_t codOp);
+
 void enviar_paquete_proceso_kernel_segun(int conexion, uint32_t pid, uint32_t pc, uint32_t codOp);
 
 char* fetch(t_proceso_actual* proceso);
@@ -51,7 +53,7 @@ void ejecutar_io(t_proceso_actual* proceso, char* dispositivo, uint32_t tiempo);
 
 void ejecutar_init_proc(t_proceso_actual* proceso, char* archivo, uint32_t tamanio);
 
-void ejecutar_dump_memory();
+void ejecutar_dump_memory(t_proceso_actual* proceso);
 
 void ejecutar_exit(t_proceso_actual* proceso);
 
