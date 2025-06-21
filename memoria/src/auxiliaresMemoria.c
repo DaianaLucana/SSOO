@@ -334,16 +334,13 @@ char* realizar_dump(uint32_t pid_a_dump){
 		
 			//suponiendo que todos estan en memoria_usuario y no en swap
 			if(aux_frame->pid_proceso==pid_a_dump){
-                log_info(logger, "Frame %d: PID=%d", nro_frame, aux_frame->pid_proceso);
-
-                
-				//void* contenido = inicio_frame(nro_frame);
-            //	fwrite(contenido, 1, configs->tamanio_pagina, archivo_dump);
-                uint8_t* contenido = (uint8_t*)inicio_frame(nro_frame);
-                for (int i = 0; i < configs->tamanio_pagina; i++) {
-                fprintf(archivo_dump, "%02X ", contenido[i]);
-                    }
-                fprintf(archivo_dump, "\n");
+                //log_info(logger, "Frame %d: PID=%d", nro_frame, aux_frame->pid_proceso);
+                char* contenido = mem_hexstring(inicio_frame(nro_frame),configs->tamanio_pagina);
+                //for (int i = 0; i < configs->tamanio_pagina; i++) {
+                fprintf(archivo_dump,"%s\n", contenido);
+                free(contenido);
+                //    }
+                //fprintf(archivo_dump, "\n");
 			    }
  
 		}

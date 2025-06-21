@@ -139,6 +139,9 @@ void enviar_paquete_proceso_kernel_segun(int conexion, uint32_t pid, uint32_t pc
 
     int offset = 0;
     memcpy(paquete->buffer->stream + offset, &pid, sizeof(uint32_t));
+    offset+=sizeof(uint32_t);
+    memcpy(paquete->buffer->stream + offset, &pc, sizeof(uint32_t));
+
 
     enviar_paquete(paquete, conexion);
     eliminar_paquete(paquete);

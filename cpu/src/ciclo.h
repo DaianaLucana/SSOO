@@ -51,7 +51,7 @@ void ejecutar_io(t_proceso_actual* proceso, char* dispositivo, uint32_t tiempo);
 
 void ejecutar_init_proc(t_proceso_actual* proceso, char* archivo, uint32_t tamanio);
 
-void ejecutar_dump_memory();
+void ejecutar_dump_memory(t_proceso_actual* proceso);
 
 void ejecutar_exit(t_proceso_actual* proceso);
 
