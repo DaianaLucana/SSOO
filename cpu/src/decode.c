@@ -161,12 +161,11 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 ejecutar_write_en_cache(entrada_cache, datos);
 
             } else {
-                log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, entrada_cache->pagina);
                 uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
 
                 log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
                 ejecutar_write(proceso, direccionFisica, datos); 
-                agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
+                //agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
             }
             break;
         }
@@ -189,12 +188,11 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 ejecutar_read_en_cache(entrada_cache, tamanio);
 
             } else {
-                log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, entrada_cache->pagina);
                 uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
 
                 log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
                 char* datos = ejecutar_read(proceso, direccionFisica, tamanio);
-                agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
+                //agregar_a_cache(datos); // Al revisar en cache, se guarda la pagina solicitada en la misma
             }
             break;
         }

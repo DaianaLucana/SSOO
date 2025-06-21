@@ -5,6 +5,18 @@
 #include "utils/hello.h"
 #include <stdbool.h>
 
+/* extern uint32_t cant_entradas_tlb;
+extern char* algoritmo_reemplazo_tlb;
+extern uint32_t num_pag_solicitado_tlb; 
+
+extern void* memoria_cache;
+
+extern uint32_t cant_entradas_cache;
+extern uint32_t retardo_cache;
+extern uint32_t tamanio_pagina;
+extern uint32_t num_pag_solicitado_cache;
+extern char* algoritmo_reemplazo_cache; */
+
 // Estructura principal para TLB
 typedef struct {
     t_list* entradas;

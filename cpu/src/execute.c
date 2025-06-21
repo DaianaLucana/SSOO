@@ -14,7 +14,7 @@ void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos, u
 
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 
-    //	op_code | size buffer | direccion | size datos | datos
+    //	op_code | size buffer | pid | direccion | size datos | datos
 
     int desplazamiento = 0;
     memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
@@ -42,7 +42,7 @@ void enviar_solicitud_lectura(int conexion, uint32_t direccion, uint32_t tamanio
 
     paquete->buffer->stream = malloc(paquete->buffer->size);
 
-    //	op_code | size buffer | direccion | tamanio
+    //	op_code | size buffer | pid | direccion | tamanio
 
     int desplazamiento = 0;
     memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));

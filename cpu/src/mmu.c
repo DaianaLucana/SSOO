@@ -25,7 +25,7 @@ void recibir_datos_memoria(uint32_t* cantNiveles, uint32_t* cantEntradasTabla, u
     free(buffer);
 }
 
-enviar_entradas_memoria(uint32_t pid, t_list* entradas, int conexion) {
+void enviar_entradas_memoria(uint32_t pid, t_list* entradas, int conexion) {
     t_paquete *paquete = malloc(sizeof(t_paquete));
     uint32_t cantEntradas = list_size(entradas);
     
@@ -54,10 +54,13 @@ enviar_entradas_memoria(uint32_t pid, t_list* entradas, int conexion) {
 
 
 /* Funciones principal para traducciones */
-uint32_t traducir_a_direccion_fisica(uint32_t direccion) {
-    uint32_t direccionFisica;
+uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
+    uint32_t size;
+    uint32_t codOp = EN_ESPERA;
 
     // Datos para acceder a las tablas de paginas
+    uint32_t num_pagina = floor(direccion / tamanioPagina);
+    log_info(logger, "PID: %d - Cache Miss - Pagina: %d", pid, num_pagina);
 
     // Datos para acceder a los frames por cualquiera de los casos
     t_entrada_tlb* entrada_tlb;
@@ -75,8 +78,8 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion) {
         t_list* entrada_niveles = list_create();
         uint32_t idNivel = 1;
         for(int i = 0; i < cantNiveles; i++) {
-            uint32_t entrada = floor(num_pagina / cantEntradasTabla ^ (cantNiveles - idNivel)) % cantEntradasTabla;
-            list_add(entrada_niveles, entrada);
+            uint32_t entrada = (uint32_t)floor(num_pagina / pow(cantEntradasTabla, (cantNiveles - idNivel))) % cantEntradasTabla;
+            list_add(entrada_niveles, &entrada);
             idNivel++;
         }
 
@@ -93,10 +96,7 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion) {
         list_destroy(entrada_niveles);
     }
 
-    // if(verificar_en_TLB(num_pagina)) { // implementar
-    //     direccionFisica = (uint32_t)obtener_frame(num_pagina);  // Hubo un TLB hit
-    //     return direccionFisica;
-    // }
+    uint32_t desplazamiento = direccion % tamanioPagina;
 
     uint32_t direccionFisica = frame * tamanioPagina + desplazamiento; // Calculo final de la direccion fisica -> tamanioPagina es igual al tamanio de cada frame
 
@@ -144,3 +144,7 @@ void iniciar_mmu(int conexion, valores_cache* config) {
         crear_cache_paginas(entradas_cache, reemplazo_cache, retardo_cache, tamanioPagina);
     }
 }
+
+
+
+

@@ -1,9 +1,9 @@
 #include "cache.h"  // implementa
 
-t_tabla_entradas* tlb = NULL;
+t_tabla_entradas* tlb;
 uint32_t cant_entradas_tlb = 0;
-char* algoritmo_reemplazo = NULL;
-uint32_t num_pag_solicitado;
+char* algoritmo_reemplazo_tlb = NULL;
+uint32_t num_pag_solicitado_tlb;
 
 // Auxiliares para LRU
 
@@ -26,7 +26,7 @@ void* elegir_mas_antigua(void* entrada1, void* entrada2) {
 
 // Agregar entradas a la TLB dado un algoritmo
 
-agregar_bajo_fifo(t_entrada_tlb* nueva_entrada) {
+void agregar_bajo_fifo(t_entrada_tlb* nueva_entrada) {
 
     if(list_size(tlb->entradas) >= cant_entradas_tlb) {
         // Si la TLB esta llena, se elimina la primera entrada de la lista (la mas antigua)
@@ -36,7 +36,7 @@ agregar_bajo_fifo(t_entrada_tlb* nueva_entrada) {
     list_add(tlb->entradas, nueva_entrada);
 }
 
-agregar_bajo_lru(t_entrada_tlb* nueva_entrada) {
+void agregar_bajo_lru(t_entrada_tlb* nueva_entrada) {
 
     nueva_entrada->tiempo_acceso  = obtenerTiempoAhora(); // Se asigna el uso más reciente (valor mas alto) a la nueva entrada
     
@@ -55,13 +55,13 @@ void agregar_a_tlb(uint32_t pagina, uint32_t frame) {
     nuevaEntrada->pagina = pagina;
     nuevaEntrada->frame  = frame;
 
-    if (strcmp(algoritmo_reemplazo, "FIFO") == 0) {
+    if (strcmp(algoritmo_reemplazo_tlb, "FIFO") == 0) {
         agregar_bajo_fifo(nuevaEntrada);
-    } else if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
+    } else if (strcmp(algoritmo_reemplazo_tlb, "LRU") == 0) {
         agregar_bajo_lru(nuevaEntrada);
     } else {
         // Implementar otro algoritmo de reemplazo si es necesario
-        log_error(logger, "Algoritmo de reemplazo no soportado: %s", algoritmo_reemplazo);
+        log_error(logger, "Algoritmo de reemplazo no soportado: %s", algoritmo_reemplazo_tlb);
         free(nuevaEntrada);
         return;
     }
@@ -71,16 +71,16 @@ void agregar_a_tlb(uint32_t pagina, uint32_t frame) {
 
 bool pagina_esta_en_tlb(void* entrada) {
     t_entrada_tlb* e = (t_entrada_tlb*)entrada;
-    return e->pagina == num_pag_solicitado;
+    return e->pagina == num_pag_solicitado_tlb;
 }
 
 t_entrada_tlb* verificar_en_tlb(uint32_t num_pagina) {
     t_entrada_tlb* entrada;
-    num_pag_solicitado = num_pagina;
+    num_pag_solicitado_tlb = num_pagina;
 
     entrada = list_find(tlb->entradas, pagina_esta_en_tlb);
 
-    if(entrada != NULL && strcmp(algoritmo_reemplazo, "LRU") == 0) {
+    if(entrada != NULL && strcmp(algoritmo_reemplazo_tlb, "LRU") == 0) {
         // Si se usa LRU, se actualiza el uso reciente de la entrada encontrada
         entrada->tiempo_acceso = obtenerTiempoAhora();  // Se asigna el uso más reciente (valor mas alto)
     }
@@ -96,7 +96,7 @@ void crear_TLB(int cant_entradas, char* algoritmo) {
     tabla->entradas = list_create();
 
     cant_entradas_tlb = cant_entradas;  // Se guarda la cantidad de entradas de la TLB
-    algoritmo_reemplazo = algoritmo;  // Se guarda el algoritmo de reemplazo para la TLB
+    algoritmo_reemplazo_tlb = algoritmo;  // Se guarda el algoritmo de reemplazo para la TLB
     tlb = tabla;  // la tabla creada sera la tlb del modulo
 }
 
@@ -110,7 +110,7 @@ void vaciar_entradas() {
 
 void vaciar_tlb() {
     if(tlb != NULL) {
-        list_remove_and_destroy_elements(tlb->entradas, free);  // Libera las entradas de la TLB
+        list_destroy_and_destroy_elements(tlb->entradas, free);  // Libera las entradas de la TLB
         free(tlb);  // Libera la estructura de la tabla de entradas
         tlb = NULL;  // Resetea el puntero a NULL
     }

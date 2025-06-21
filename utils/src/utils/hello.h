@@ -23,6 +23,7 @@
 #include <stdint.h>
 #include <math.h>
 #include <commons/temporal.h>
+#include <sys/time.h>
 
 typedef enum {
 	MENSAJE, //0

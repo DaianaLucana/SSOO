@@ -43,7 +43,7 @@ char* fetch(t_proceso_actual* proceso);
 
 void ejecutar_write(t_proceso_actual* proceso, uint32_t direccion, char* datos);
 
-void ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t tamanio);
+char* ejecutar_read(t_proceso_actual* proceso, uint32_t direccion, uint32_t tamanio);
 
 void ejecutar_goto(t_proceso_actual* proceso, uint32_t valor); 
 

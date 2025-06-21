@@ -6,42 +6,42 @@ void* memoria_cache = NULL;
 uint32_t cant_entradas_cache = 0;
 uint32_t retardo_cache = 0;
 uint32_t tamanio_pagina;
-uint32_t num_pag_solicitado;
-char* algoritmo_reemplazo = NULL;
+uint32_t num_pag_solicitado_cache;
+char* algoritmo_reemplazo_cache = NULL;
 
 
 // Agregar a cache dado un algoritmo
 
-void agregar_a_cache(char* datos) {
+/* void agregar_a_cache(char* datos) {
     t_entrada_cache* nuevaEntrada = malloc(sizeof(t_entrada_cache));
-    nuevaEntrada->pagina = num_pag_solicitado; // Revisar misma logica de asignacion en TLB
+    nuevaEntrada->pagina = num_pag_solicitado_cache; // Revisar misma logica de asignacion en TLB
     nuevaEntrada->contenido = datos; // Asignar el contenido de la pagina
 
-    if (strcmp(algoritmo_reemplazo, "CLOCK") == 0) {
+    if (strcmp(algoritmo_reemplazo_cache, "CLOCK") == 0) {
         agregar_bajo_clock(nuevaEntrada);
-    } else if (strcmp(algoritmo_reemplazo, "CLOCK-M") == 0) {
+    } else if (strcmp(algoritmo_reemplazo_cache, "CLOCK-M") == 0) {
         agregar_bajo_clock_m(nuevaEntrada);
     } else {
         // Implementar otro algoritmo de reemplazo si es necesario
-        log_error(logger, "Algoritmo de reemplazo no soportado: %s", algoritmo_reemplazo);
+        log_error(logger, "Algoritmo de reemplazo no soportado: %s", algoritmo_reemplazo_cache);
         free(nuevaEntrada);
         return;
     }
-}
+} */
 
 // Busqueda de paginas
 
 bool pagina_esta_en_cache(void* entrada) {
     t_entrada_cache* e = (t_entrada_cache*)entrada;
-    return e->pagina == num_pag_solicitado;
+    return e->pagina == num_pag_solicitado_cache;
 }
 
 t_entrada_cache* verificar_en_cache(uint32_t direccion) {
-    t_entrada_cache* entrada;
-    num_pag_solicitado = direccion / tamanio_pagina;
+    t_entrada_cache* entrada = NULL;
+    /* num_pag_solicitado_cache = direccion / tamanio_pagina;
 
-    entrada = list_find(cache->entradas, pagina_esta_en_cache);
-
+    entrada = list_find(cache->entradas, pagina_esta_en_cache); */
+    
     return entrada; // Retorna NULL si no se encuentra la pagina en la cache
 }
                                                                               
@@ -54,7 +54,7 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
     tabla->entradas = list_create();
 
     cant_entradas_cache = cant_entradas;
-    algoritmo_reemplazo = algoritmo;
+    algoritmo_reemplazo_cache = algoritmo;
     retardo_cache = retardo;
     tamanio_pagina = tamanioPag;
     cache = tabla;
