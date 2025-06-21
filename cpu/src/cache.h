@@ -30,8 +30,9 @@ typedef struct {
 
 typedef struct {
     uint32_t pagina;
-    void* contenido;
-    uint64_t tiempo_acceso; // En caso de necesitarse
+    void* contenido;    // Este puntero guarda los datos que se reciben, pero el contenido se copia aparte en la cache
+    int bit_referencia; // Clock
+    int bit_modificado; // Clock-M
 }t_entrada_cache;
 
 uint32_t traducir_a_direccion_fisica(uint32_t direccion_logica, uint32_t pid);
@@ -44,9 +45,13 @@ t_entrada_tlb* verificar_en_tlb(uint32_t num_pagina);
 
 void agregar_a_tlb(uint32_t pagina, uint32_t frame);
 
-void vaciar_entradas();
+void vaciar_entradas_tlb();
 
 void vaciar_tlb();
+
+void vaciar_entradas_cache();
+
+void vaciar_cache();
 
 // Cache de paginas
 
@@ -56,8 +61,8 @@ t_entrada_cache* verificar_en_cache(uint32_t direccion);
 
 void ejecutar_write_en_cache(t_entrada_cache* entrada_cache, char* datos);
 
-void ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio);
+char* ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio);
 
-void agregar_a_cache(char* datos);
+void agregar_a_cache(char* datos, uint32_t pid);
 
 #endif

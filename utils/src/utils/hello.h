@@ -49,7 +49,8 @@ typedef enum {
 	RESPUESTA_DATOS_PAGINAS,
 	REPLANIFICAR,
 	PETICION_DUMP, //memoria
-	PETICION_MARCO 
+	PETICION_MARCO,
+	ACTUALIZAR_MEMORIA 
 }op_code;
 
 typedef struct {
