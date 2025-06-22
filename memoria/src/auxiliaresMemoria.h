@@ -2,6 +2,7 @@
 #define AUXILIARES_MEMORIA_H
 
 #include <utils/hello.h>
+#include <commons/memory.h>
 
 #define SIN_PID  UINT32_MAX
 // La entrada final, la que apunta a memoria de verdad
@@ -104,7 +105,6 @@ void asignar_frames_al_proceso(t_value_proceso* value_proceso, int paginas_neces
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid_proceso, uint32_t pagina);
 void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla);
 void liberar_frames_de_proceso(uint32_t pid);
-t_tabla_de_pagina* crear_tablas_de_paginas();
 
 //Relacionados a DUMP
 char* realizar_dump(uint32_t pid_a_dump);
@@ -123,21 +123,27 @@ uint32_t des_serializar_buffer_peticion_instruccion(void* buffer, uint32_t size,
 
 //Variables globales
 extern t_dictionary* dicc_pids_con_instrucciones; //su key es el pid y el valor es un puntero a la estructura pid_instrucciones_t
-extern pthread_mutex_t mutex_diccionario_instrucciones;
 extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
-extern pthread_mutex_t mutex_frames; // USAR
 
+// Semaforos y mutex
+extern pthread_mutex_t mutex_diccionario_instrucciones;
+extern pthread_mutex_t mutex_frames;
+extern pthread_mutex_t mutex_memoria_usuario;
+extern pthread_mutex_t mutex_frames_y_diccionario; //protege a ambos cuando se tienen que utilizar juntos
 
-t_tabla_de_pagina* crear_estructura_de_paginacion_global();
-void asignar_frames_requeridos(t_tabla_de_pagina* tabla_L1, int paginas_necesarias, int pid_proceso);
+//t_tabla_de_pagina* crear_tablas_de_paginas(); ANTES
+//t_tabla_de_pagina* crear_estructura_de_paginacion_global(); ANTES
+//void asignar_frames_requeridos(t_tabla_de_pagina* tabla_L1, int paginas_necesarias, int pid_proceso); ANTES
+
+t_tabla_de_pagina* crear_arbol_de_paginacion_completo();
+void asignar_frames_a_proceso(t_value_proceso* value_proceso, int paginas_necesarias, uint32_t pid);
 int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina);
 t_peticion_marco* recibir_peticion_marco(int socket_cliente);
 uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion);
 void enviar_frame_a_cpu(int socket_cpu, uint32_t nro_frame);
 char* leer_direccion(t_recepcion_lectura* recepcionL);
 void atender_peticion_escritura(t_recepcion_escritura* recepcion_E);
-t_value_proceso* obtener_value_proceso(uint32_t pid);
 
 #endif

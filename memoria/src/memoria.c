@@ -2,14 +2,15 @@
 #include <auxiliaresMemoria.h>
 #include <liberarRecursosMemoria.h>
 
-t_dictionary* dicc_pids_con_instrucciones; //para que pueda ser usada por distintos modulos, la declaro globalmente
-pthread_mutex_t mutex_diccionario_instrucciones; // Definición del mutex
-
-//Creo memoria de usuario
+t_dictionary* dicc_pids_con_instrucciones;
 void* memoria_usuario;
 memoria_configs* configs;
-t_list* lista_frames; //lista de frames (reemplaza bitmap)
-pthread_mutex_t mutex_frames; //usar
+t_list* lista_frames;
+
+pthread_mutex_t mutex_diccionario_instrucciones;
+pthread_mutex_t mutex_frames_y_diccionario;
+pthread_mutex_t mutex_frames;
+pthread_mutex_t mutex_memoria_usuario;
 
 int main(int argc, char* argv[]){
     saludar("memoria");
@@ -19,7 +20,9 @@ int main(int argc, char* argv[]){
 	
 	// Inicializo el mutex
 	pthread_mutex_init(&mutex_diccionario_instrucciones, NULL);
+	pthread_mutex_init(&mutex_frames_y_diccionario, NULL);
 	pthread_mutex_init(&mutex_frames, NULL);
+	pthread_mutex_init(&mutex_memoria_usuario, NULL);
 
 	// Inicializo logger
     logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
