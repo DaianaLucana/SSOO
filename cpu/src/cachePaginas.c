@@ -189,6 +189,7 @@ void vaciar_entradas_cache(uint32_t pid, int conexion) {
     if (cache != NULL) {
         //actualizar_paginas_en_memoria(pid, conexion); // Actualiza las paginas modificadas en memoria antes de liberar la cache
         list_clean_and_destroy_elements(cache->entradas, free);  // Libera las entradas de la TLB
+        log_info(logger, "Entradas de cache eliminadas correctamente para el PID: %d", pid);
     }
 }
 
@@ -197,5 +198,6 @@ void vaciar_cache() {
         list_destroy_and_destroy_elements(cache->entradas, free);  // Libera las entradas de la TLB
         free(cache);  // Libera la estructura de la tabla de entradas
         cache = NULL;  // Resetea el puntero a NULL
+        log_info(logger, "Cache de paginas eliminada correctamente");
     }
 }

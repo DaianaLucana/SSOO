@@ -110,9 +110,10 @@ void crear_TLB(int cant_entradas, char* algoritmo) {
 
 // Limpiar paginas de/y TLB
 
-void vaciar_entradas_tlb() {
+void vaciar_entradas_tlb(uint32_t pid) {
     if (tlb != NULL) {
         list_clean_and_destroy_elements(tlb->entradas, free);  // Libera las entradas de la TLB
+        log_info(logger, "Entradas de TLB eliminadas correctamente para el PID: %d", pid);
     }
 }
 
@@ -121,6 +122,7 @@ void vaciar_tlb() {
         list_destroy_and_destroy_elements(tlb->entradas, free);  // Libera las entradas de la TLB
         free(tlb);  // Libera la estructura de la tabla de entradas
         tlb = NULL;  // Resetea el puntero a NULL
+        log_info(logger, "Tabla de TLB eliminada correctamente"); 
     }
 }
 

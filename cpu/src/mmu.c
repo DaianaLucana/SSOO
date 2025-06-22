@@ -98,7 +98,7 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
         log_info(logger, "PID: %d - OBTENER MARCO - Pagina: %d - Marco: %d", pid, num_pagina, frame);
 
         agregar_a_tlb(num_pagina, frame); // Como hubo un TLB miss, se agrega la entrada a la TLB
-        list_destroy_and_destroy_elements(entrada_niveles);
+        list_destroy_and_destroy_elements(entrada_niveles, free);
     }
 
     uint32_t desplazamiento = direccion % tamanioPagina;
@@ -109,23 +109,19 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
 }
 
 void eliminar_paginas_tlb(uint32_t pid) {
-    vaciar_entradas_tlb(); 
-    log_info(logger, "Entradas de TLB eliminadas correctamente para el PID: %d", pid);
+    vaciar_entradas_tlb(pid); 
 }
 
 void eliminar_paginas_cache(uint32_t pid, int conexion) {
     vaciar_entradas_cache(pid, conexion);
-    log_info(logger, "Entradas de cache eliminadas correctamente para el PID: %d", pid);
 }
 
 void eliminar_tabla_tlb() {
     vaciar_tlb();
-    log_info(logger, "Tabla de TLB eliminada correctamente"); 
 }
 
 void eliminar_tabla_cache() {
     vaciar_cache();
-    log_info(logger, "Cache de paginas eliminada correctamente");
 }
 
 

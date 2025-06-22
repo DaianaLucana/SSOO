@@ -46,7 +46,7 @@ t_entrada_tlb* verificar_en_tlb(uint32_t num_pagina);
 
 void agregar_a_tlb(uint32_t pagina, uint32_t frame);
 
-void vaciar_entradas_tlb();
+void vaciar_entradas_tlb(uint32_t pid);
 
 void vaciar_tlb();
 
