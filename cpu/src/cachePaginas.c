@@ -115,6 +115,7 @@ bool pagina_esta_en_cache(void* entrada) {
 
 t_entrada_cache* verificar_en_cache(uint32_t direccion) {
     t_entrada_cache* entrada = NULL;
+
     num_pag_solicitado_cache = direccion / tamanio_pagina;
 
     entrada = list_find(cache->entradas, pagina_esta_en_cache);
