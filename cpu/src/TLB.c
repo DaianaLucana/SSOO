@@ -51,6 +51,11 @@ void agregar_bajo_lru(t_entrada_tlb* nueva_entrada) {
 }
 
 void agregar_a_tlb(uint32_t pagina, uint32_t frame) {
+
+    if(cant_entradas_tlb == 0) { // Verifica que la TLB este activada
+        return;
+    }
+
     t_entrada_tlb* nuevaEntrada = malloc(sizeof(t_entrada_tlb));
     nuevaEntrada->pagina = pagina;
     nuevaEntrada->frame  = frame;
@@ -75,14 +80,17 @@ bool pagina_esta_en_tlb(void* entrada) {
 }
 
 t_entrada_tlb* verificar_en_tlb(uint32_t num_pagina) {
-    t_entrada_tlb* entrada;
-    num_pag_solicitado_tlb = num_pagina;
+    t_entrada_tlb* entrada = NULL;
 
-    entrada = list_find(tlb->entradas, pagina_esta_en_tlb);
+    if(cant_entradas_tlb != 0) { // Verifica que la TLB este activada
+        num_pag_solicitado_tlb = num_pagina;
 
-    if(entrada != NULL && strcmp(algoritmo_reemplazo_tlb, "LRU") == 0) {
-        // Si se usa LRU, se actualiza el uso reciente de la entrada encontrada
-        entrada->tiempo_acceso = obtenerTiempoAhora();  // Se asigna el uso más reciente (valor mas alto)
+        entrada = list_find(tlb->entradas, pagina_esta_en_tlb);
+
+        if(entrada != NULL && strcmp(algoritmo_reemplazo_tlb, "LRU") == 0) {
+            // Si se usa LRU, se actualiza el uso reciente de la entrada encontrada
+            entrada->tiempo_acceso = obtenerTiempoAhora();  // Se asigna el uso más reciente (valor mas alto)
+        }
     }
 
     return entrada;  // Retorna NULL si no se encuentra la pagina en la TLB

@@ -78,8 +78,13 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
         t_list* entrada_niveles = list_create();
         uint32_t idNivel = 1;
         for(int i = 0; i < cantNiveles; i++) {
-            uint32_t entrada = (uint32_t)floor(num_pagina / pow(cantEntradasTabla, (cantNiveles - idNivel))) % cantEntradasTabla;
-            list_add(entrada_niveles, &entrada);
+            // Reservamos memoria para el entero
+            uint32_t* entrada_ptr = malloc(sizeof(uint32_t)); 
+        
+            *entrada_ptr = (uint32_t)floor(num_pagina / pow(cantEntradasTabla, (cantNiveles - idNivel))) % cantEntradasTabla;
+        
+            // Guardamos el puntero a la memoria reservada
+            list_add(entrada_niveles, entrada_ptr); 
             idNivel++;
         }
 
@@ -93,7 +98,7 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
         log_info(logger, "PID: %d - OBTENER MARCO - Pagina: %d - Marco: %d", pid, num_pagina, frame);
 
         agregar_a_tlb(num_pagina, frame); // Como hubo un TLB miss, se agrega la entrada a la TLB
-        list_destroy(entrada_niveles);
+        list_destroy_and_destroy_elements(entrada_niveles,free);
     }
 
     uint32_t desplazamiento = direccion % tamanioPagina;
