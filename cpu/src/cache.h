@@ -30,6 +30,7 @@ typedef struct {
 
 typedef struct {
     uint32_t pagina;
+    uint32_t direccion_fisica;
     void* contenido;    // Este puntero guarda los datos que se reciben, pero el contenido se copia aparte en la cache
     int bit_referencia; // Clock
     int bit_modificado; // Clock-M
@@ -49,7 +50,7 @@ void vaciar_entradas_tlb();
 
 void vaciar_tlb();
 
-void vaciar_entradas_cache();
+void vaciar_entradas_cache(uint32_t pid, int conexion);
 
 void vaciar_cache();
 
@@ -63,6 +64,6 @@ void ejecutar_write_en_cache(t_entrada_cache* entrada_cache, char* datos);
 
 char* ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio);
 
-void agregar_a_cache(char* datos, uint32_t pid);
+void agregar_a_cache(uint32_t direccion_fisica, char* datos, uint32_t pid);
 
 #endif

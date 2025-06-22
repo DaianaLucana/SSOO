@@ -113,17 +113,18 @@ int main(int argc, char* argv[]) {
             log_info(logger, "Syscall detectada, se espera un nuevo proceso a ejecutar");
         }
 
+        eliminar_paginas_tlb(proceso->pid); // Limpia la TLB al desalojar el proceso
+        eliminar_paginas_cache(proceso->pid, fd_conexion_memoria); // Limpia la cache al desalojar el proceso
         proceso->pid = 0; // Reinicia pid y pc para la proxima iteracion
         proceso->pc  = 0;
-        eliminar_paginas(ELIMINAR_ENTRADAS_TLB); // Limpia la TLB al desalojar el proceso
-        //eliminar_paginas(ELIMINAR_ENTRADAS_CACHE); // Limpia la cache al desalojar el proceso
+        
     }
     log_info(logger, "La CPU %s ha finalizado su ejecucion", id_cpu); // Mensaje de finalización de la CPU
 
 
     /* FINALIZACION DEL CPU */
-    eliminar_paginas(ELIMINAR_TLB); // Elimina la TLB al finalizar la cpu
-    eliminar_paginas(ELIMINAR_CACHE); // Elimina la TLB al finalizar la cpu
+    eliminar_tabla_tlb(); // Elimina la TLB al finalizar la cpu
+    eliminar_tabla_cache(); // Elimina la TLB al finalizar la cpu
     free(configCache);
     close(fd_conexion_dispatch);
     close(fd_conexion_interrupt);

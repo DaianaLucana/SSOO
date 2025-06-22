@@ -11,15 +11,14 @@ typedef struct {
     char* retardo_cache;
 } valores_cache;
 
-typedef enum {
-    ELIMINAR_ENTRADAS_TLB,
-    ELIMINAR_TLB,
-    ELIMINAR_ENTRADAS_CACHE,
-    ELIMINAR_CACHE
-} t_operacion_eliminar;
-
 void iniciar_mmu(int fd_conexion, valores_cache* configuracion);
 
-void eliminar_paginas(t_operacion_eliminar codOp);
+void eliminar_paginas_tlb(uint32_t pid);
+
+void eliminar_paginas_cache(uint32_t pid, int conexion_memoria);
+
+void eliminar_tabla_tlb();
+
+void eliminar_tabla_cache();
 
 #endif

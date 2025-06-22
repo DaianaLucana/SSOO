@@ -103,21 +103,24 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
     return direccionFisica;
 }
 
-void eliminar_paginas(t_operacion_eliminar codOp) {
-    switch(codOp) {
-        case ELIMINAR_ENTRADAS_TLB:
-            vaciar_entradas_tlb();
-            break;
-        case ELIMINAR_TLB:
-            vaciar_tlb();
-            break;
-        case ELIMINAR_ENTRADAS_CACHE:
-            vaciar_entradas_cache();
-            break;
-        case ELIMINAR_CACHE:
-            vaciar_cache();
-            break;
-    }
+void eliminar_paginas_tlb(uint32_t pid) {
+    vaciar_entradas_tlb(); 
+    log_info(logger, "Entradas de TLB eliminadas correctamente para el PID: %d", pid);
+}
+
+void eliminar_paginas_cache(uint32_t pid, int conexion) {
+    vaciar_entradas_cache(pid, conexion);
+    log_info(logger, "Entradas de cache eliminadas correctamente para el PID: %d", pid);
+}
+
+void eliminar_tabla_tlb() {
+    vaciar_tlb();
+    log_info(logger, "Tabla de TLB eliminada correctamente"); 
+}
+
+void eliminar_tabla_cache() {
+    vaciar_cache();
+    log_info(logger, "Cache de paginas eliminada correctamente");
 }
 
 

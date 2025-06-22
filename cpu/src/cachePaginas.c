@@ -1,7 +1,6 @@
 #include "cache.h"  // implementa
 
 t_tabla_entradas* cache = NULL;
-void* memoria_cache = NULL;
 
 uint32_t cant_entradas_cache = 0;
 uint32_t retardo_cache = 0;
@@ -34,7 +33,8 @@ void agregar_bajo_clock(t_entrada_cache* nueva_entrada) {
 
                 // Se reemplaza la entrada actual con la nueva entrada
                 entrada_actual->pagina = nueva_entrada->pagina;
-                ejecutar_write_en_cache(entrada_actual, nueva_entrada->contenido); // Escribir el contenido en la cache
+                entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica; 
+                entrada_actual->contenido = nueva_entrada->contenido; 
                 entrada_actual->bit_referencia = 0; // Reiniciar bit de referencia
                 list_iterator_destroy(iterador);    // liberar el iterador
                 return;                             // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
@@ -61,7 +61,8 @@ void agregar_bajo_clock_modificado(t_entrada_cache* nueva_entrada) {
             if(tiene_bit_ref_cero(entrada_actual) && tiene_bit_mod_cero(entrada_actual)) {  // Ref = 0 ; Mod = 0 -> Mejor victima
                 // Se reemplaza la entrada actual con la nueva entrada
                 entrada_actual->pagina = nueva_entrada->pagina;
-                ejecutar_write_en_cache(entrada_actual, nueva_entrada->contenido); // Escribir el contenido en la cache
+                entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica;
+                entrada_actual->contenido = nueva_entrada->contenido;
                 entrada_actual->bit_referencia = 0; // Reiniciar bit de referencia
                 entrada_actual->bit_modificado = 0; // Reiniciar bit de modificado
                 list_iterator_destroy(iterador);    // liberar el iterador
@@ -85,9 +86,10 @@ void agregar_bajo_clock_modificado(t_entrada_cache* nueva_entrada) {
     }    
 }
 
-void agregar_a_cache(char* datos, uint32_t pid) {
+void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid) {
     t_entrada_cache* nuevaEntrada = malloc(sizeof(t_entrada_cache));
     nuevaEntrada->pagina = num_pag_solicitado_cache; // Revisar misma logica de asignacion en TLB
+    nuevaEntrada->direccion_fisica = direccion; // Direccion fisica donde se guarda la pagina
     nuevaEntrada->contenido = datos; // Asignar el contenido de la pagina
 
     log_info(logger, "PID: %d - Cache Add - Pagina: %d", pid, nuevaEntrada->pagina);
@@ -119,52 +121,11 @@ t_entrada_cache* verificar_en_cache(uint32_t direccion) {
     
     return entrada; // Retorna NULL si no se encuentra la pagina en la cache
 }
-
-// Escribir y leer en cache
-
-void ejecutar_write_en_cache(t_entrada_cache* entrada, char* datos) {
-    //Se escribe directamente en la cache
-    uint32_t direccion = entrada->pagina * tamanio_pagina; // Calculo la direccion de inicio de la pagina en la cache
-    uint32_t tamanio = strlen(datos) + 1; // +1 para incluir el terminador nulo
-
-    if (direccion + tamanio > tamanio_pagina) {
-        log_error(logger, "Intento de escritura fuera de los límites de la cache: Dirección %d, Tamaño %d", direccion, tamanio);
-        return; // o manejar el error de otra manera
-    }
-
-    usleep(retardo_cache * 1000); // Simular retardo
-    memcpy(memoria_cache + direccion, datos, tamanio); //escribo en la cache
-
-    // entrada->contenido = memoria_cache + direccion; Actualizar el contenido de la entrada con la direccion en la cache?
-    entrada->bit_referencia = 1; // Se marca como referenciado
-    entrada->bit_modificado = 1; // Se marca como modificado
-}
-
-char* ejecutar_read_en_cache(t_entrada_cache* entrada, uint32_t tamanio) {
-    // Se lee directamente de la cache
-    uint32_t direccion = entrada->pagina * tamanio_pagina; // Calculo la direccion de inicio de la pagina en la cache
-
-    if (direccion + tamanio > tamanio_pagina) {
-        log_error(logger, "Intento de lectura fuera de los límites de la cache: Dirección %d, Tamaño %d", direccion, tamanio);
-        return NULL; // o manejar el error de otra manera
-    }
-
-    usleep(retardo_cache * 1000); // Simular retardo
-
-    char* datos = malloc(tamanio + 1); // +1 para incluir el terminador nulo
-    memcpy(datos, memoria_cache + direccion, tamanio);
-    datos[tamanio] = '\0'; // Asegurar que la cadena esté terminada en nulo
-
-    // entrada->contenido = memoria_cache + direccion; Actualizar el contenido de la entrada con la direccion en la cache?
-    entrada->bit_referencia = 1; // Se marca como referenciado
-    return datos;
-}
                                                                               
 // Creacion de cache de paginas
 
 void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32_t tamanioPag) {
     t_tabla_entradas* tabla = malloc(sizeof(t_tabla_entradas));
-    memoria_cache = malloc(cant_entradas * tamanioPag); // Reservar memoria para el contenido de la cache
 
     tabla->entradas = list_create();
 
@@ -177,10 +138,53 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
 
 // Limpiar paginas de/y cache
 
-void vaciar_entradas_cache() {
+void actualizar_paginas_en_memoria(uint32_t pid, int conexion) {
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+    uint32_t cantEntradas = list_size(cache->entradas);
+    
+	paquete->codigo_operacion = (uint32_t)ACTUALIZAR_MEMORIA;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t) + sizeof(uint32_t) * cantEntradas;
+
+	paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    //	op_code | size buffer | pid | cantEntradas | dir_fisica1 | tam_contenido1 | contenido1 | ...
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &cantEntradas, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    // Se copia dir_fisica, tam_contenido y contenido de cada entrada de la cache
+    for(int i = 0; i < list_size(cache->entradas); i++) {
+        t_entrada_cache* entrada = (t_entrada_cache*)list_get(cache->entradas, i);
+
+        uint32_t pagina = entrada->pagina; // Necesario para el log
+        uint32_t direccion = entrada->direccion_fisica;
+        uint32_t tam_contenido = strlen(entrada->contenido) + 1; // +1 para el terminador \0
+
+        memcpy(paquete->buffer->stream + offset, &direccion, sizeof(uint32_t));
+        offset += sizeof(uint32_t);
+
+        memcpy(paquete->buffer->stream + offset, &tam_contenido, sizeof(uint32_t));
+        offset += sizeof(uint32_t);
+
+        memcpy(paquete->buffer->stream + offset, entrada->contenido, tam_contenido);
+        offset += tam_contenido; 
+
+        log_info(logger, "PID: %d - Memory Update - Pagina: %d - Frame: %d", pid, pagina, direccion);
+    }
+
+    enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
+}
+
+void vaciar_entradas_cache(uint32_t pid, int conexion) {
 
     if (cache != NULL) {
-        // actualizar_paginas_en_memoria(); Actualiza las paginas modificadas en memoria antes de liberar la cache
+        //actualizar_paginas_en_memoria(pid, conexion); // Actualiza las paginas modificadas en memoria antes de liberar la cache
         list_clean_and_destroy_elements(cache->entradas, free);  // Libera las entradas de la TLB
     }
 }
