@@ -4,7 +4,7 @@ t_tabla_entradas* cache = NULL;
 
 uint32_t cant_entradas_cache = 0;
 uint32_t retardo_cache = 0;
-uint32_t tamanio_pagina;
+uint32_t tamanio_pagina = 0;
 uint32_t num_pag_solicitado_cache;
 char* algoritmo_reemplazo_cache = NULL;
 
@@ -87,6 +87,11 @@ void agregar_bajo_clock_modificado(t_entrada_cache* nueva_entrada) {
 }
 
 void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid) {
+
+    if(cant_entradas_cache == 0) { // Verifica que la cache este activada
+        return;
+    }
+    
     t_entrada_cache* nuevaEntrada = malloc(sizeof(t_entrada_cache));
     nuevaEntrada->pagina = num_pag_solicitado_cache; // Revisar misma logica de asignacion en TLB
     nuevaEntrada->direccion_fisica = direccion; // Direccion fisica donde se guarda la pagina
@@ -98,12 +103,7 @@ void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid) {
         agregar_bajo_clock(nuevaEntrada);
     } else if (strcmp(algoritmo_reemplazo_cache, "CLOCK-M") == 0) {
         agregar_bajo_clock_modificado(nuevaEntrada);
-    } else {
-        // Implementar otro algoritmo de reemplazo si es necesario
-        log_error(logger, "Algoritmo de reemplazo no soportado: %s", algoritmo_reemplazo_cache);
-        free(nuevaEntrada);
-        return;
-    }
+    } 
 }
 
 // Busqueda de paginas
@@ -115,9 +115,12 @@ bool pagina_esta_en_cache(void* entrada) {
 
 t_entrada_cache* verificar_en_cache(uint32_t direccion) {
     t_entrada_cache* entrada = NULL;
-    num_pag_solicitado_cache = direccion / tamanio_pagina;
 
-    entrada = list_find(cache->entradas, pagina_esta_en_cache);
+    if(cant_entradas_cache != 0) { // Verifica que la cache este activada
+        num_pag_solicitado_cache = direccion / tamanio_pagina;
+
+        entrada = list_find(cache->entradas, pagina_esta_en_cache); 
+    }
     
     return entrada; // Retorna NULL si no se encuentra la pagina en la cache
 }
