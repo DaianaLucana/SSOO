@@ -187,4 +187,28 @@ void vaciar_cache() {
     }
 }
 
+// Log para debugging
+
+void log_cache(uint32_t pid, const char* momento) {
+    if (cache == NULL || list_is_empty(cache->entradas)) {
+        log_info(logger, "PID: %d - DUMP Cache (%s): La Cache de páginas está vacía.", pid, momento);
+        return;
+    }
+
+    log_info(logger, "--- Inicio DUMP Cache para PID: %d (%s) ---", pid, momento);
+    int cantidad_entradas = list_size(cache->entradas);
+
+    for (int i = 0; i < cantidad_entradas; i++) {
+        t_entrada_cache* entrada = (t_entrada_cache*)list_get(cache->entradas, i);
+        if (entrada != NULL) {
+            // Calculamos el frame a partir de la dirección física y el tamaño de página
+            uint32_t frame = entrada->direccion_fisica / tamanio_pagina;
+            log_info(logger, "  [Cache] Entrada %d: | Pagina: %-5u | Frame: %-5u | R: %d | M: %d", 
+                     i, entrada->pagina, frame, entrada->bit_referencia, entrada->bit_modificado);
+        }
+    }
+    log_info(logger, "--- Fin DUMP Cache ---");
+}
+
+
 

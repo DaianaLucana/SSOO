@@ -141,11 +141,11 @@ void iniciar_mmu(int conexion, valores_cache* config) {
 
 /* Limpieza de TLB y caches */
 
-void eliminar_paginas_tlb(uint32_t pid) {
-    vaciar_entradas_tlb(pid); 
+void eliminar_entradas_tlb(uint32_t pid) {
+    vaciar_entradas_tlb(pid);
 }
 
-void eliminar_paginas_cache(uint32_t pid, int conexion) {
+void eliminar_entradas_cache(uint32_t pid, int conexion) {
     vaciar_entradas_cache(pid, conexion);
 }
 
@@ -157,3 +157,12 @@ void eliminar_tabla_cache() {
     vaciar_cache();
 }
 
+// Logs para debugging
+
+void log_estado_tlb(uint32_t pid, const char* mensaje) {
+    log_tlb(pid, mensaje);
+}
+
+void log_estado_cache(uint32_t pid, const char* mensaje) {
+    log_cache(pid, mensaje);
+}

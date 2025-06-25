@@ -103,6 +103,14 @@ int main(int argc, char* argv[]) {
                 break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
             }
             
+            // >>> INICIO: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION <<<
+            log_info(logger, "------------------------------------------------------");
+            log_info(logger, "CPU recibe Proceso PID: %d. Estado de TLB y Cache:", proceso->pid);
+            log_estado_tlb(proceso->pid, "Al ejecutar una instruccion");
+            log_estado_cache(proceso->pid, "Al ejecutar una instruccion");
+            log_info(logger, "------------------------------------------------------");
+            // >>> FIN: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION <<<
+
             if(operacion != INST_GOTO) proceso->pc++; // GOTO no incrementa el pc
         }
 
@@ -110,11 +118,13 @@ int main(int argc, char* argv[]) {
         if(operacion == INST_EXIT) {
             log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", proceso->pid);
         } else {
-            log_info(logger, "Syscall detectada, se espera un nuevo proceso a ejecutar");
-        }
+            // Si no es INST_EXIT, pero se desaloja el proceso, se actualiza la memoria y se limpia la cache
+            eliminar_entradas_tlb(proceso->pid); 
+            eliminar_entradas_cache(proceso->pid, fd_conexion_memoria);
 
-        eliminar_paginas_tlb(proceso->pid); // Limpia la TLB al desalojar el proceso
-        eliminar_paginas_cache(proceso->pid, fd_conexion_memoria); // Limpia la cache al desalojar el proceso
+            log_info(logger, "Proceso: %d desalojado. Se espera un nuevo proceso a ejecutar", proceso->pid);
+        }
+        
         proceso->pid = 0; // Reinicia pid y pc para la proxima iteracion
         proceso->pc  = 0;
         

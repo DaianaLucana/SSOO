@@ -256,6 +256,11 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
         case INST_EXIT: // FINALIZA EL PROCESO
 
+            //Esta actualización es innecesaria dado que luego del EXIT el proceso termina
+            //Pero se implementa para realizar las pruebas con un solo proceso
+            vaciar_entradas_tlb(pid); 
+            vaciar_entradas_cache(pid, proceso->fd_conexion_memoria); 
+
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_EXIT", pid); 
             ejecutar_exit(proceso);
