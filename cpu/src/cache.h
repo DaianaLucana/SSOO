@@ -66,4 +66,6 @@ char* ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio);
 
 void agregar_a_cache(uint32_t direccion_fisica, char* datos, uint32_t pid);
 
+void enviar_solicitud_escritura(int conexion, uint32_t direccion, char* datos, uint32_t pid); // necesario para actualizar la memoria
+
 #endif

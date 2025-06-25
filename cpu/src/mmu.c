@@ -108,25 +108,8 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
     return direccionFisica;
 }
 
-void eliminar_paginas_tlb(uint32_t pid) {
-    vaciar_entradas_tlb(pid); 
-}
-
-void eliminar_paginas_cache(uint32_t pid, int conexion) {
-    vaciar_entradas_cache(pid, conexion);
-}
-
-void eliminar_tabla_tlb() {
-    vaciar_tlb();
-}
-
-void eliminar_tabla_cache() {
-    vaciar_cache();
-}
-
 
 /* Funcion de inicio de MMU */
-
 void iniciar_mmu(int conexion, valores_cache* config) {
     int entradas_tlb      = atoi(config->entradas_tlb);
     char* reemplazo_tlb   = config->reemplazo_tlb;
@@ -156,5 +139,21 @@ void iniciar_mmu(int conexion, valores_cache* config) {
 }
 
 
+/* Limpieza de TLB y caches */
 
+void eliminar_paginas_tlb(uint32_t pid) {
+    vaciar_entradas_tlb(pid); 
+}
+
+void eliminar_paginas_cache(uint32_t pid, int conexion) {
+    vaciar_entradas_cache(pid, conexion);
+}
+
+void eliminar_tabla_tlb() {
+    vaciar_tlb();
+}
+
+void eliminar_tabla_cache() {
+    vaciar_cache();
+}
 

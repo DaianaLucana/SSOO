@@ -139,55 +139,40 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
     cache = tabla;
 }
 
-// Limpiar paginas de/y cache
-
-void actualizar_paginas_en_memoria(uint32_t pid, int conexion) {
-    t_paquete *paquete = malloc(sizeof(t_paquete));
-    uint32_t cantEntradas = list_size(cache->entradas);
-    
-	paquete->codigo_operacion = (uint32_t)ACTUALIZAR_MEMORIA;
-	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t) + sizeof(uint32_t) * cantEntradas;
-
-	paquete->buffer->stream = malloc(paquete->buffer->size);
-
-    //	op_code | size buffer | pid | cantEntradas | dir_fisica1 | tam_contenido1 | contenido1 | ...
-
-    int offset = 0;
-    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    memcpy(paquete->buffer->stream + offset, &cantEntradas, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    // Se copia dir_fisica, tam_contenido y contenido de cada entrada de la cache
-    for(int i = 0; i < list_size(cache->entradas); i++) {
-        t_entrada_cache* entrada = (t_entrada_cache*)list_get(cache->entradas, i);
-
-        uint32_t pagina = entrada->pagina; // Necesario para el log
-        uint32_t direccion = entrada->direccion_fisica;
-        uint32_t tam_contenido = strlen(entrada->contenido) + 1; // +1 para el terminador \0
-
-        memcpy(paquete->buffer->stream + offset, &direccion, sizeof(uint32_t));
-        offset += sizeof(uint32_t);
-
-        memcpy(paquete->buffer->stream + offset, &tam_contenido, sizeof(uint32_t));
-        offset += sizeof(uint32_t);
-
-        memcpy(paquete->buffer->stream + offset, entrada->contenido, tam_contenido);
-        offset += tam_contenido; 
-
-        log_info(logger, "PID: %d - Memory Update - Pagina: %d - Frame: %d", pid, pagina, direccion);
-    }
-
-    enviar_paquete(paquete, conexion);
-	eliminar_paquete(paquete);
-}
+// Limpieza de cache
 
 void vaciar_entradas_cache(uint32_t pid, int conexion) {
 
     if (cache != NULL) {
-        //actualizar_paginas_en_memoria(pid, conexion); // Actualiza las paginas modificadas en memoria antes de liberar la cache
+        uint32_t pagina, direccion;
+        char* contenido;
+        
+        // Antes de vaciar la cache, se actualizan las paginas en memoria
+        for(int i = 0; i < list_size(cache->entradas); i++) {
+            t_entrada_cache* entrada_cache = (t_entrada_cache*)list_get(cache->entradas, i);
+            pagina = entrada_cache->pagina; // Necesario para el log
+            direccion = entrada_cache->direccion_fisica;
+            contenido = entrada_cache->contenido;
+
+            // Enviar la solicitud de escritura a memoria para actualizar los datos
+            enviar_solicitud_escritura(conexion, direccion, contenido, pid);
+
+            // Confirmar que la operacion se realizo correctamente
+            uint32_t codOp = EN_ESPERA;
+            uint32_t cadenaSize;
+
+            while(codOp != MENSAJE) {
+                codOp = recibir_operacion(conexion);
+            }
+            char* respuesta = recibir_buffer(&cadenaSize, conexion);
+            
+            strcmp(respuesta, "OK") == 0 ? 
+                log_info(logger, "PID: %d - Memory Update - Pagina: %d - Frame: %d", pid, pagina, direccion) : 
+                log_error(logger, "Error al actualizar la pagina %d en memoria para el PID: %d", pagina, pid);
+            
+            free(respuesta);
+        }
+
         list_clean_and_destroy_elements(cache->entradas, free);  // Libera las entradas de la TLB
         log_info(logger, "Entradas de cache eliminadas correctamente para el PID: %d", pid);
     }
@@ -201,3 +186,5 @@ void vaciar_cache() {
         log_info(logger, "Cache de paginas eliminada correctamente");
     }
 }
+
+
