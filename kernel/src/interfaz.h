@@ -27,6 +27,8 @@ extern pthread_mutex_t MUTEX_LISTA_CPUS;
 extern pthread_mutex_t MUTEX_PID;
 extern pthread_mutex_t MUTEX_BLOCKED;
 extern pthread_mutex_t MUTEX_COLA_PIDS_PROCESOS_ESPERA;
+extern pthread_mutex_t MUTEX_SUSPD_BLOCKED;
+extern pthread_mutex_t MUTEX_SUSPD_READY;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_ready;
 extern sem_t sem_cpu_libre; 
@@ -34,6 +36,7 @@ extern t_list* lista_dispositivos_io;
 extern t_list* lista_cpus;
 extern t_list* lista_procesos_espera_entrada_salida;
 extern bool Ingresar_tiempo;
+extern t_list *listaSuspBlocked;
 typedef struct {
 	char* algoritmo_largo_plazo;
 	char* algoritmo_corto_plazo;
@@ -41,6 +44,7 @@ typedef struct {
 	char* puerto_memoria;
 	double alfa;
 	uint64_t estimadorInicial;
+	double tiempo_suspension;
 }datos_para_planificador;
 extern datos_para_planificador*datos_planificador; 
 
