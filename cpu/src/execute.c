@@ -214,6 +214,7 @@ char* ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio) {
     char* datos = malloc(tamanio + 1); // +1 para el terminador \0
     memcpy(datos, entrada_cache->contenido, tamanio);
     datos[tamanio] = '\0'; // Asegurar que la cadena este terminada en \0
+    entrada_cache->bit_referencia = 1;
     return datos;
 }
 
