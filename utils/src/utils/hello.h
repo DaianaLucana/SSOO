@@ -50,7 +50,8 @@ typedef enum {
 	REPLANIFICAR,
 	PETICION_DUMP, //memoria
 	PETICION_MARCO,
-	ACTUALIZAR_MEMORIA 
+	ACTUALIZAR_MEMORIA,
+	BLOCKED_SUSP
 }op_code;
 
 typedef struct {
