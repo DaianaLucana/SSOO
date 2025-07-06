@@ -21,10 +21,4 @@ void eliminar_tabla_tlb();
 
 void eliminar_tabla_cache();
 
-// logs para debugging
-
-void log_estado_tlb(uint32_t pid, const char* mensaje);
-
-void log_estado_cache(uint32_t pid, const char* mensaje);
-
 #endif
