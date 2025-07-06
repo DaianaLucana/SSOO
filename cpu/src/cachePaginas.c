@@ -133,6 +133,28 @@ t_entrada_cache* verificar_en_cache(uint32_t direccion) {
     
     return entrada; // Retorna NULL si no se encuentra la pagina en la cache
 }
+
+// Escritura y lectura en cache
+
+void ejecutar_write_en_cache(t_entrada_cache* entrada_cache, char* datos) {
+
+    usleep(retardo_cache * 1000);
+    // Actualiza el contenido de la entrada de cache con los nuevos datos
+    entrada_cache->contenido = datos; // Asignar el contenido de la pagina
+    entrada_cache->bit_referencia = 1; // Marcar como referenciada
+    entrada_cache->bit_modificado = 1; // Marcar como modificado
+}
+
+char* ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio) {
+
+    usleep(retardo_cache * 1000);
+    // Retorna los datos leidos desde la cache
+    char* datos = malloc(tamanio + 1); // +1 para el terminador \0
+    memcpy(datos, entrada_cache->contenido, tamanio);
+    datos[tamanio] = '\0'; // Asegurar que la cadena este terminada en \0
+    entrada_cache->bit_referencia = 1;
+    return datos;
+}
                                                                               
 // Creacion de cache de paginas
 

@@ -169,7 +169,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
             }
 
-            log_estado_caches();
+            log_estado_caches(pid);
             break;
         }
             
@@ -201,7 +201,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
             }
 
-            log_estado_caches();
+            log_estado_caches(pid);
             break;
         }
             
@@ -286,12 +286,12 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
 // logs para debugging
 
-void log_estado_caches() {
+void log_estado_caches(uint32_t pid) {
     // >>> INICIO: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION READ/WRITE <<<
     log_info(logger, "------------------------------------------------------");
-    log_info(logger, "CPU recibe Proceso PID: %d. Estado de TLB y Cache:", proceso->pid);
-    log_tlb(proceso->pid, "Al ejecutar una instruccion");
-    log_cache(proceso->pid, "Al ejecutar una instruccion");
+    log_info(logger, "CPU recibe Proceso PID: %d. Estado de TLB y Cache:", pid);
+    log_tlb(pid, "Al ejecutar una instruccion");
+    log_cache(pid, "Al ejecutar una instruccion");
     log_info(logger, "------------------------------------------------------");
     // >>> FIN: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION <<<
 }
