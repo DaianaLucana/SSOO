@@ -159,11 +159,11 @@ void esperar_enter();
 
 pcb * obtener_pcb_lista(t_list *, pthread_mutex_t * mutex);
 
+pcb* obtener_pcb_lista_segun_pid(t_list* lista, pthread_mutex_t * mutex,uint32_t pid);
+
 void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
 
-
 void  crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso);
-
 
 
 bool hayProcesosEnEspera(t_queue * pids);
@@ -173,7 +173,6 @@ void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada);
 uint32_t cantidadPids(t_queue * pids);
 
 bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex);
-
 
 bool comparacionEsMasChicoTamanioBytes(void* a, void* b);
 
@@ -193,9 +192,11 @@ void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso);
 
 void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado);
 
-
 void  enviar_suspension_memoria(uint32_t pid);
 
 void iniciar_timer_bloqueo(void* arg);
+
+void  enviar_suspension_memoria(uint32_t pid);
+
 
 #endif
