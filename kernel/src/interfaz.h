@@ -32,6 +32,7 @@ extern pthread_mutex_t MUTEX_SUSPD_READY;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_ready;
 extern sem_t sem_cpu_libre; 
+extern sem_t sem_inicio_planificador;
 extern t_list* lista_dispositivos_io;
 extern t_list* lista_cpus;
 extern t_list* lista_procesos_espera_entrada_salida;

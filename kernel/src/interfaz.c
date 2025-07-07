@@ -30,6 +30,7 @@ pthread_mutex_t MUTEX_SUSPD_BLOCKED;
 sem_t sem_nuevo_proceso;
 sem_t sem_ready;							  // Indica que hay un proceso listo
 sem_t sem_cpu_libre;						  // se activa cuando una CPU termina y queda disponible
+sem_t sem_inicio_planificador;
 t_list *lista_dispositivos_io;				  // las io que tengo conectadas
 t_list *lista_cpus;							  // cpu que tengo
 t_list *lista_procesos_espera_entrada_salida; // estos procesos esperan por algun dispositivo
@@ -88,6 +89,7 @@ cpu_datos *seleccionar_cpu_libre()
 
 void planificador_largo_plazo()
 {
+	sem_wait(&sem_inicio_planificador);
 
 	while (1)
 	{
@@ -182,8 +184,12 @@ void planificador_largo_plazo()
 			}
 
 		
+			if(estado == ESTADO_NEW){
 
 			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
+			}else{
+			log_info(logger, "## (%d) Pasa de READY SUSPENDED a READY", pcb_proceso->pid);
+			}
 
 			sem_post(&sem_ready);
 		}
@@ -230,6 +236,7 @@ void iniciar_semaforos()
 	sem_init(&sem_nuevo_proceso, 0, 0);
 	sem_init(&sem_ready, 0, 0);
 	sem_init(&sem_cpu_libre, 0, 0);
+	sem_init(&sem_inicio_planificador, 0, 0);
 }
 
 void finalizar_semaforos()
@@ -247,6 +254,7 @@ void finalizar_semaforos()
 	sem_destroy(&sem_nuevo_proceso);
 	sem_destroy(&sem_ready);
 	sem_destroy(&sem_cpu_libre);
+	sem_destroy(&sem_inicio_planificador);
 }
 
 char *recibir_mensaje_desde_cliente_memoria_kernel(int socket_cliente)

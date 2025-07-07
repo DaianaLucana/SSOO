@@ -46,7 +46,6 @@ int main(int argc, char *argv[])
     datos_planificador->estimadorInicial = estimadorInicial;
     datos_planificador->tiempo_suspension = tiempo_suspension;
 
-    esperar_enter();
     
     // Crear proceso inicial
     crear_proceso(proceso_pseudocodigo,tamanio_proceso);
@@ -77,6 +76,8 @@ int main(int argc, char *argv[])
     pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion, (void *)datosDispatch);
     pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion, (void *)datosInterrupt);
 
+    esperar_enter();
+    sem_post(&sem_inicio_planificador);
     // Esperar hilos de conexión (los otros ya están detached)
     pthread_join(hiloServidorIO, NULL);
     pthread_join(hiloServidorCPUDispatch, NULL);
