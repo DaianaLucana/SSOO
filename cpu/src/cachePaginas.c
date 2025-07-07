@@ -29,17 +29,34 @@ void reemplazar_entrada_en_cache(t_entrada_cache* nueva_entrada, t_entrada_cache
     entrada_actual->bit_modificado = 1; // Reiniciar bit de modificado
 }
 
+void verificar_contadores(uint8_t* iteracion, uint16_t* accesos) {
+    // Se incrementa iteracion cuando se recorren todos los accesos
+    if((*accesos) == cant_entradas_cache) { 
+        (*iteracion) = 2;
+    // Si se recorren todos los accesos de nuevo, se resetea al estado inicial
+    } else if ((*accesos) == 2* cant_entradas_cache) { 
+        (*iteracion) = 1;
+        (*accesos)   = 0;
+    }
+}
+
 // Agregar a cache dado un algoritmo
 
 void agregar_bajo_clock(t_entrada_cache* nueva_entrada) {
-    
+
     // Si la cache esta llena, se busca una victima para reemplazar
     if(list_size(cache->entradas) >= cant_entradas_cache) {
-        // El iterador ya fue incializado al crear la cache
-        while(list_iterator_has_next(iterador)) {
-            t_entrada_cache* entrada_actual = (t_entrada_cache*)list_iterator_next(iterador);
 
-            if(tiene_bit_ref_cero(entrada_actual)) {  // Ref = 0 -> Mejor victima
+        // El iterador ya fue incializado al crear la cache
+        while(1) {
+            if(!list_iterator_has_next(iterador)) {
+                list_iterator_destroy(iterador);
+                iterador = list_iterator_create(cache->entradas);
+            } // se resetea la iteracion si llega al final
+
+            t_entrada_cache* entrada_actual = (t_entrada_cache*)list_iterator_next(iterador);
+            // Se busca una entrada con Ref = 0 -> Mejor victima
+            if(tiene_bit_ref_cero(entrada_actual)) {  
                 reemplazar_entrada_en_cache(nueva_entrada, entrada_actual);
                 return; // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
             }
@@ -57,35 +74,37 @@ void agregar_bajo_clock_modificado(t_entrada_cache* nueva_entrada) {
 
     // Si la cache esta llena, se busca una victima para reemplazar
     if(list_size(cache->entradas) >= cant_entradas_cache) {
+        uint8_t cont_iteracion = 1;
+        uint16_t cont_accesos  = 0;
+
         // El iterador ya fue inicializado al crear la cache
-        while(list_iterator_has_next(iterador)) {
+        while(1) {
+            if(!list_iterator_has_next(iterador)) {
+                list_iterator_destroy(iterador);
+                iterador = list_iterator_create(cache->entradas);
+            } // se resetea la iteracion si llega al final
+            verificar_contadores(&cont_iteracion, &cont_accesos);
+
             t_entrada_cache* entrada_actual = (t_entrada_cache*)list_iterator_next(iterador);
-            int contador_iteraciones = 0;
-            
             // Primera iteracion -> se busca un par (0,0) -> mejor victima - sin modificaciones
-            if(contador_iteraciones < cant_entradas_cache) {
+            if(cont_iteracion == 1) {
                 if(tiene_bit_ref_cero(entrada_actual) && tiene_bit_mod_cero(entrada_actual)) {
                     reemplazar_entrada_en_cache(nueva_entrada, entrada_actual);
                     return; // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
-                } else {
-                    contador_iteraciones++;
-                }   
-            
+                } 
+                cont_accesos++;
+
             // Segunda iteracion -> se busca un par (0,1) -> victima - se modifica el bit de ref   
-            } else if(contador_iteraciones >= cant_entradas_cache && contador_iteraciones < (2* cant_entradas_cache)) {
+            } else if(cont_iteracion == 2) {
                 if(tiene_bit_ref_cero(entrada_actual) && !tiene_bit_mod_cero(entrada_actual)) {
                     reemplazar_entrada_en_cache(nueva_entrada, entrada_actual);
                     return; // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
                 } else {
                     // Si no tiene bit_ref = 0, se lo setea a 0 y se sigue buscando
                     entrada_actual->bit_referencia = 0;
-                    contador_iteraciones++;
+                    cont_accesos++;
                 }
-
-            // Tercera iteracion -> se reinicia el contador para volver a buscar un par (0,0)
-            } else if(contador_iteraciones == (2 * cant_entradas_cache)) {
-                contador_iteraciones = 0;
-            }
+            } 
         }
     // De lo contrario, solo se agrega la nueva entrada a la cache
     } else {
@@ -163,13 +182,12 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
 
     tabla->entradas = list_create();
     cant_entradas_cache = cant_entradas;
-
     algoritmo_reemplazo_cache = algoritmo;
-    iterador = list_iterator_create(tabla->entradas); // Inicializa el iterador para recorrer la cache
-
     retardo_cache = retardo;
     tamanio_pagina = tamanioPag;
     cache = tabla; // Asigna la tabla global de la cache
+
+    iterador = list_iterator_create(cache->entradas); // Inicializa el iterador por unica vez
 }
 
 // Limpieza de cache
