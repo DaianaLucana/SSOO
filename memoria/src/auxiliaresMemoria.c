@@ -155,6 +155,11 @@ void *atender_cliente(void *datosSinTipo)
 			enviar_mensaje(respuesta_dump,fd_conexion);
 
 			break;
+        case BLOCKED_SUSP:
+            uint32_t pid_ent = recibir_pid(fd_conexion);
+            printf("%d", pid_ent);
+            break;
+
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
