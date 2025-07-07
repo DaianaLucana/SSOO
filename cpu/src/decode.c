@@ -168,6 +168,8 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 ejecutar_write(proceso, direccionFisica, datos); 
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
             }
+
+            log_estado_caches(pid);
             break;
         }
             
@@ -198,6 +200,8 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 datos = ejecutar_read(proceso, direccionFisica, tamanio);
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
             }
+
+            log_estado_caches(pid);
             break;
         }
             
@@ -277,5 +281,18 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
     // si todo se ejecuto correctamente, termina la funcion y prosigue a la siguiente etapa
     free(instruccion);
     return operacion; // se retorna la operacion para verificar si debe terminarse el ciclo
+}
+
+
+// logs para debugging
+
+void log_estado_caches(uint32_t pid) {
+    // >>> INICIO: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION READ/WRITE <<<
+    log_info(logger, "------------------------------------------------------");
+    log_info(logger, "CPU recibe Proceso PID: %d. Estado de TLB y Cache:", pid);
+    log_tlb(pid, "Al ejecutar una instruccion");
+    log_cache(pid, "Al ejecutar una instruccion");
+    log_info(logger, "------------------------------------------------------");
+    // >>> FIN: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION <<<
 }
 

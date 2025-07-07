@@ -102,14 +102,6 @@ int main(int argc, char* argv[]) {
                 enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, pidReady, proceso->pc, REPLANIFICAR);
                 break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
             }
-            
-            // >>> INICIO: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION <<<
-            log_info(logger, "------------------------------------------------------");
-            log_info(logger, "CPU recibe Proceso PID: %d. Estado de TLB y Cache:", proceso->pid);
-            log_estado_tlb(proceso->pid, "Al ejecutar una instruccion");
-            log_estado_cache(proceso->pid, "Al ejecutar una instruccion");
-            log_info(logger, "------------------------------------------------------");
-            // >>> FIN: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION <<<
 
             if(operacion != INST_GOTO) proceso->pc++; // GOTO no incrementa el pc
         }
