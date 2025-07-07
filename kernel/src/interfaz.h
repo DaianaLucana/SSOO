@@ -79,7 +79,7 @@ dispositivo_io* seleccionar_io_libre(char* dispositivo);
 void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
 
-char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
+char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* ,int);
 void actualizar_metrica(pcb* pcb,int estado);
 
 
@@ -197,6 +197,8 @@ void  enviar_suspension_memoria(uint32_t pid);
 void iniciar_timer_bloqueo(void* arg);
 
 void  enviar_suspension_memoria(uint32_t pid);
+
+void desuspender_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes);
 
 
 #endif

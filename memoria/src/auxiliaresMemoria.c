@@ -155,7 +155,7 @@ void *atender_cliente(void *datosSinTipo)
 			enviar_mensaje(respuesta_dump,fd_conexion);
 
 			break;
-        case BLOCKED_SUSP:
+        case SUSPENDER_PROCESO:
             uint32_t pid_ent = recibir_pid(fd_conexion);
             printf("%d", pid_ent);
             break;

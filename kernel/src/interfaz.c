@@ -97,6 +97,7 @@ void planificador_largo_plazo()
 		t_list* listaCopia ;
 		pthread_mutex_t* mutex;
 		//antes verifrico en la lista de suspendidoReady
+
 		if(hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
 			//saco de suspd.ready
 			pcb_proceso = obtener_pcb_lista(listaSuspReady,&MUTEX_SUSPD_READY);
@@ -111,8 +112,13 @@ void planificador_largo_plazo()
 			mutex = &MUTEX_NEW;
 		}
 
-	
-		char *memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo, pcb_proceso->tamanio_bytes, pcb_proceso->pid, datos_planificador->puerto_memoria, datos_planificador->ip_memoria);
+		if(pcb_proceso != NULL)
+		{
+			
+		
+		char *memoriaConEspacio = validarConMemoria(pcb_proceso->nombre_archivo, pcb_proceso->tamanio_bytes, 
+		pcb_proceso->pid, datos_planificador->puerto_memoria, datos_planificador->ip_memoria,estado);
+
 		if (strcmp(memoriaConEspacio, "OK") == 0)
 		{ // si devuelve 0 es que no hay espacio entonces no entra al if
 			// printf("Llego el OK\n");
@@ -181,13 +187,8 @@ void planificador_largo_plazo()
 
 			sem_post(&sem_ready);
 		}
-		else
-		{
-			// en este else tengo que esperar finalizacion de otro proceso para poder
-			// meterlo en memoria
-			// Esto como es mock todavia no se va  a implementar ya que no tenemos la tabla de paginas y todo eso
-		}
 		free(memoriaConEspacio);
+		}
 	}
 }
 
@@ -255,12 +256,17 @@ char *recibir_mensaje_desde_cliente_memoria_kernel(int socket_cliente)
 	return buffer;
 }
 
-char *validarConMemoria(char *nombreArchivo, uint32_t tamanioBytes, uint32_t pid, char *puerto_memoria, char *ip_memoria)
+char *validarConMemoria(char *nombreArchivo, uint32_t tamanioBytes, uint32_t pid, char *puerto_memoria, char *ip_memoria,int estado)
 {
 
 	int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
 
+	if(estado == ESTADO_NEW){
+
 	enviar_paquete_proceso_memoria(fd_conexion_memoria, pid, nombreArchivo, tamanioBytes);
+	}else{
+		desuspender_proceso_memoria(fd_conexion_memoria, pid, nombreArchivo, tamanioBytes);
+	}
 	// recibir_mensaje_confirmacion_memoria();
 	int codOperacion = recibir_operacion(fd_conexion_memoria);
 	char *valor_retorno_memoria;
@@ -1048,7 +1054,7 @@ void proceso_blocked_a_ready(uint32_t pid)
 					agregar_pcb_a_lista(proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
 					log_info(logger, "## %d finalizó IO y pasa a READY", pid);
 					log_info(logger, "## %d Pasa del estado BLOCKED al estado READY", pid);
-					sem_post(&sem_ready);
+					sem_post(&sem_nuevo_proceso);
 			}
 			
         }	
@@ -1062,9 +1068,9 @@ void proceso_blocked_a_ready(uint32_t pid)
 			actualizar_tiempo(proceso, ESTADO_SUSP_BLOCKED);
 			// lo meto en ready
 			agregar_pcb_a_lista(proceso,listaSuspReady,&MUTEX_SUSPD_READY,ESTADO_SUSP_READY);
-
-			sem_post(&sem_ready);
+				
 			log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
+			sem_post(&sem_nuevo_proceso);
 	}
 
 	pthread_mutex_unlock(&MUTEX_BLOCKED);
@@ -1354,29 +1360,14 @@ void iniciar_timer_bloqueo(void* arg) {
 					agregar_pcb_a_lista(proceso,listaSuspBlocked, &MUTEX_SUSPD_BLOCKED,ESTADO_SUSP_BLOCKED);
 
 					log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED", pid);
+
+					//ahora hay mas espacio en la ram entonces... verifico si hay procesos en espera tanto en new 
+					//como en susp ready , y si es asi lanzo el signal
+					sem_post(&sem_nuevo_proceso);
 			}			
         }	
 		
-    /*if (proceso != NULL) {
-        // Si sigue en BLOCKED, lo pasamos a SUSP.BLOCKED
-        list_remove_element(listaBlocked,proceso);
-		pthread_mutex_unlock(&MUTEX_BLOCKED);
-        log_info(logger, "## %d Pasa del estado BLOCKED al estado SUSP.BLOCKED", pid);
-
-      
-
-        actualizar_tiempo(proceso, ESTADO_BLOCKED);        
-
-
-        // Notificar a memoria (por socket)
-        enviar_suspension_memoria(pid);
-
-		actualizar_metrica(proceso, ESTADO_SUSP_BLOCKED);
-        // Agregar a lista de SUSP.BLOCKED
-        agregar_pcb_a_lista(proceso,listaSuspBlocked,&MUTEX_SUSPD_BLOCKED,ESTADO_SUSP_BLOCKED);
-
-        // Señal al largo plazo para que intente ingresar procesos
-        sem_post(&sem_nuevo_proceso);*/
+ 
     } 
 	pthread_mutex_unlock(&MUTEX_BLOCKED);
 }
@@ -1387,7 +1378,7 @@ void  enviar_suspension_memoria(uint32_t pid){
 
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 
-	paquete->codigo_operacion = (uint32_t)BLOCKED_SUSP;
+	paquete->codigo_operacion = (uint32_t)SUSPENDER_PROCESO;
 	paquete->buffer = malloc(sizeof(t_buffer));
 	paquete->buffer->size = sizeof(uint32_t);
 
@@ -1403,3 +1394,35 @@ void  enviar_suspension_memoria(uint32_t pid){
 
 
 }
+
+
+void desuspender_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes)
+{
+	t_paquete *paquete = malloc(sizeof(t_paquete));
+
+    uint32_t largo_nombre = strlen(nombreArchivo) + 1;
+
+	paquete->codigo_operacion = (uint32_t)DESUSPENDER_PROCESO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t)*3 + largo_nombre;  
+	
+//   op_code | size bufer | pid | strlen nombre_archivo | nombre_archivo | tamanio_bytes
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    int offset = 0;
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, &largo_nombre, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(paquete->buffer->stream + offset, nombreArchivo, largo_nombre);
+    offset += largo_nombre;
+
+    memcpy(paquete->buffer->stream + offset, &tamanio_bytes, sizeof(uint32_t));
+
+	enviar_paquete(paquete, conexion);
+	eliminar_paquete(paquete);
+}
+

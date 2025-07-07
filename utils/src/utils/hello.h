@@ -51,7 +51,8 @@ typedef enum {
 	PETICION_DUMP, //memoria
 	PETICION_MARCO,
 	ACTUALIZAR_MEMORIA,
-	BLOCKED_SUSP
+	SUSPENDER_PROCESO,
+	DESUSPENDER_PROCESO
 }op_code;
 
 typedef struct {
