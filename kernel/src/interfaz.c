@@ -483,7 +483,6 @@ void *atender_cliente_io(void *datosSinTipo)
 			// si finalizo entonces recibo solo el codigo unicamente
 			// aca tengo que verificar que mis dos listas
 			dispositivo_io *dispositivio_io = encuentro_dispositivo_io(fd_conexion);
-			log_info(logger, "## %d finalizó IO y pasa a READY", dispositivio_io->proceso_actual);
 			proceso_blocked_a_ready(dispositivio_io->proceso_actual);
 			
 			dispositivio_io->estado = 'L';
@@ -1047,54 +1046,28 @@ void proceso_blocked_a_ready(uint32_t pid)
 					actualizar_tiempo(proceso, ESTADO_BLOCKED);
 					// lo meto en ready
 					agregar_pcb_a_lista(proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
-
-					sem_post(&sem_ready);
+					log_info(logger, "## %d finalizó IO y pasa a READY", pid);
 					log_info(logger, "## %d Pasa del estado BLOCKED al estado READY", pid);
+					sem_post(&sem_ready);
 			}
 			
         }	
-		
-		if(validar) {
-		// remove de la lista con ese pid
-		pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_SUSPD_BLOCKED, listaSuspBlocked);
-		// actualizo el tiempo
-
-		actualizar_tiempo(proceso, ESTADO_SUSP_BLOCKED);
-		// lo meto en ready
-		agregar_pcb_a_lista(proceso,listaSuspReady,&MUTEX_SUSPD_READY,ESTADO_SUSP_READY);
-
-		sem_post(&sem_ready);
-		log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
-		}
-		pthread_mutex_unlock(&MUTEX_BLOCKED);
 	}
-
-	/*if (proceso_pcb != NULL)
+	if(validar) 
 	{
-		// remove de la lista con ese pid
-		pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
-		// actualizo el tiempo
+			// remove de la lista con ese pid
+			pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_SUSPD_BLOCKED, listaSuspBlocked);
+			// actualizo el tiempo
 
-		actualizar_tiempo(proceso, ESTADO_BLOCKED);
-		// lo meto en ready
-		agregar_pcb_a_lista(proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
+			actualizar_tiempo(proceso, ESTADO_SUSP_BLOCKED);
+			// lo meto en ready
+			agregar_pcb_a_lista(proceso,listaSuspReady,&MUTEX_SUSPD_READY,ESTADO_SUSP_READY);
 
-		sem_post(&sem_ready);
-		log_info(logger, "## %d Pasa del estado BLOCKED al estado READY", pid);
+			sem_post(&sem_ready);
+			log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
 	}
-	
-	else {
-		// remove de la lista con ese pid
-		pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_SUSPD_BLOCKED, listaSuspBlocked);
-		// actualizo el tiempo
 
-		actualizar_tiempo(proceso, ESTADO_SUSP_BLOCKED);
-		// lo meto en ready
-		agregar_pcb_a_lista(proceso,listaSuspReady,&MUTEX_SUSPD_READY,ESTADO_SUSP_READY);
-
-		sem_post(&sem_ready);
-		log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
-	}*/
+	pthread_mutex_unlock(&MUTEX_BLOCKED);
 }
 
 
@@ -1120,6 +1093,7 @@ void iniciar_colas_y_listas(){
 	
     listaReady = list_create();
     listaSuspReady = list_create();
+	listaSuspBlocked = list_create();
 	listaNew = list_create();
     lista_dispositivos_io = list_create();
     lista_cpus = list_create();
@@ -1369,7 +1343,7 @@ void iniciar_timer_bloqueo(void* arg) {
         	{
 					// remove de la lista con ese pid
 					//pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
-					pcb *proceso = list_remove(listaBlocked, proceso_pcb);
+					pcb *proceso = list_remove(listaBlocked, i);
 					// actualizo el tiempo
 
 					actualizar_tiempo(proceso, ESTADO_BLOCKED);
@@ -1380,10 +1354,7 @@ void iniciar_timer_bloqueo(void* arg) {
 					agregar_pcb_a_lista(proceso,listaSuspBlocked, &MUTEX_SUSPD_BLOCKED,ESTADO_SUSP_BLOCKED);
 
 					log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED", pid);
-
-					sem_post(&sem_nuevo_proceso);
-			}
-			
+			}			
         }	
 		
     /*if (proceso != NULL) {
@@ -1407,6 +1378,7 @@ void iniciar_timer_bloqueo(void* arg) {
         // Señal al largo plazo para que intente ingresar procesos
         sem_post(&sem_nuevo_proceso);*/
     } 
+	pthread_mutex_unlock(&MUTEX_BLOCKED);
 }
 
 
