@@ -260,10 +260,15 @@ void liberar_bloque(int indice){
         log_error(logger, "Índice inválido al liberar bloque de SWAP: %d", indice);
         return;
     }
-    pthread_mutex_lock(&mutex_bloques);
-    // Reemplazar el valor del bloque con -1 lo marca como libre
-    list_replace(lista_bloques_swap, indice, (void*)(intptr_t)(-1));
+     pthread_mutex_lock(&mutex_bloques);
+
+    int* libre = malloc(sizeof(int));
+    *libre = -1;
+
+    list_replace_and_destroy_element(lista_bloques_swap, indice, libre, free);
+
     pthread_mutex_unlock(&mutex_bloques);
+
     log_info(logger, "Bloque %d liberado de SWAP", indice);
 }
 
