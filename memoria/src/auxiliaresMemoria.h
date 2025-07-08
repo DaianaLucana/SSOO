@@ -85,6 +85,12 @@ typedef struct {
     char* pathInstrucciones; // Path donde se encuentran las instrucciones de los procesos
 } memoria_configs;
 
+typedef struct {
+uint32_t pid;
+uint32_t nro_pagina;
+uint32_t indice_bloque;
+}t_pagina_en_swap;
+
 //GENERICOS
 void* atender_cliente(void* datos_cliente);
 char* guardar_proceso(t_info_nuevo_proceso* info_proceso);
@@ -126,12 +132,18 @@ extern t_dictionary* dicc_pids_con_instrucciones; //su key es el pid y el valor 
 extern void* memoria_usuario;
 extern memoria_configs* configs; // Estructura que contiene la configuracion de memoria
 extern t_list* lista_frames; //lista de frames (reemplaza bitmap)
+extern t_list* lista_bloques_swap; //lista de bloques en swap
+extern int fd_swap;
+
 
 // Semaforos y mutex
 extern pthread_mutex_t mutex_diccionario_instrucciones;
 extern pthread_mutex_t mutex_frames;
 extern pthread_mutex_t mutex_memoria_usuario;
 extern pthread_mutex_t mutex_frames_y_diccionario; //protege a ambos cuando se tienen que utilizar juntos
+extern pthread_mutex_t mutex_bloques;
+extern pthread_mutex_t mutex_fd_swap;
+
 
 //t_tabla_de_pagina* crear_tablas_de_paginas(); ANTES
 //t_tabla_de_pagina* crear_estructura_de_paginacion_global(); ANTES

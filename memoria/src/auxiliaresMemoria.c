@@ -155,6 +155,14 @@ void *atender_cliente(void *datosSinTipo)
 			enviar_mensaje(respuesta_dump,fd_conexion);
 
 			break;
+        case SUSPENDER_PROCESO:
+            uint32_t pid_suspender = recibir_pid(fd_conexion);
+            pasar_a_swap(pid_suspender);
+        case DESUSPENDER_PROCESO:
+            uint32_t pid_desuspender = recibir_pid(fd_conexion);
+            respuesta_operacion = sacar_de_swap(pid_desuspender);
+            enviar_mensaje(respuesta_operacion, fd_conexion);
+
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -166,6 +174,131 @@ void *atender_cliente(void *datosSinTipo)
 	}
 
 	return NULL;
+}
+char* sacar_de_swap(uint32_t pid_a_sacar){
+    t_value_proceso* aux = dictionary_get(dicc_pids_con_instrucciones,string_itoa(pid_a_sacar));
+    int pag_necesarias = (int)ceil((double)aux->tamanio_proceso/configs->tamanio_pagina);
+    if(entra_en_memoria_principal(pid_a_sacar, pag_necesarias)){
+        
+            
+        asignar_frames_a_proceso(aux,pag_necesarias,pid_a_sacar);
+        
+        //recorremos los frames en busca del que tiene asignado la pagina i del proceso
+        //falta agregar si ya encontro todas las paginas
+		for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++){
+			t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
+	
+			if(aux_frame->pid_proceso==pid_a_sacar){
+                int nro_bloque = encontrar_pagina_en_swap(pid_a_sacar);
+                void* buffer = malloc(configs->tamanio_pagina);
+                off_t offset = nro_bloque * configs->tamanio_pagina;
+
+                pthread_mutex_lock(&mutex_fd_swap);
+                lseek(fd_swap, offset, SEEK_SET);
+                read(fd_swap, buffer, configs->tamanio_pagina);
+                pthread_mutex_unlock(&mutex_fd_swap);
+
+                // Escribir en memoria principal
+                pthread_mutex_lock(&mutex_memoria_usuario);
+                memcpy(memoria_usuario + nro_frame * configs->tamanio_pagina, buffer, configs->tamanio_pagina);
+                pthread_mutex_unlock(&mutex_memoria_usuario);
+                
+                liberar_bloque(nro_bloque);
+                free(buffer);
+            }
+        }
+        
+    
+        return "OK";
+    }
+    return "ERROR";
+}
+int encontrar_pagina_en_swap(uint32_t pid_a_sacar){
+    for (int i = 0; i < list_size(lista_bloques_swap); i++) {
+        int valor = (int)(intptr_t)list_get(lista_bloques_swap, i);
+        if (valor == pid_a_sacar) {
+            return i;
+        }
+    }
+    return -1; // No se encontró ninguna página para ese PID
+}
+
+bool entra_en_memoria_principal(uint32_t proceso,int cantidad_paginas){
+    
+    return contar_frames_libres_en_lista(lista_frames )>= cantidad_paginas;
+     
+}
+
+void pasar_a_swap(uint32_t proceso){
+    // tengo que mover esto, voy a inicializar el swap en memoria.c
+     fd_swap = open(configs->pathSwapfile, O_RDWR | O_CREAT, S_IRUSR | S_IWUSR);
+    if (fd_swap == -1) {
+        log_error(logger, "No se pudo crear el archivo %s", configs->pathSwapfile);
+        return "ERROR";
+    }
+    struct stat st;
+    fstat(fd_swap,&st);
+    if((long)st.st_size == 0){
+        ftruncate(fd_swap, configs->tamanio_memoria);
+        int cant_bloques_swap = configs->tamanio_memoria/ configs->tamanio_pagina;
+        lista_bloques_swap = list_create();
+        //inicializamos la lista_bloques_swap con -1
+         agregar_a_lista_bloques(cant_bloques_swap);
+    }
+    //Busco el proceso para saber cuantas paginas ocupa , mutex para el dictionary?
+    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, string_itoa(proceso));
+
+    int cant_paginas = (int)ceil((double)value->tamanio_proceso/configs->tamanio_pagina);
+    
+    if(bloques_swap_libres()< cant_paginas){
+        int bloques_faltantes = cant_paginas - bloques_swap_libres();
+        //entonces truncamos el archivo con la cantidad de bloques
+        //que faltan al final del archivo
+    
+        fstat(fd_swap, &st);  // Obtener tamaño actual
+        off_t tamanio_actual = st.st_size;
+
+        off_t nuevo_tamano = tamanio_actual + (bloques_faltantes * configs->tamanio_pagina);
+        ftruncate(fd_swap, nuevo_tamano);
+        agregar_a_lista_bloques(bloques_faltantes);
+
+    }
+    
+    escribir_en_swap(proceso);
+    close(fd_swap);
+}
+
+void agregar_a_lista_bloques(int cantidad_bloques){
+
+    for(int i = 0; i < cantidad_bloques; i++) {
+		list_add(lista_bloques_swap,(void*)(intptr_t)-1);
+	}
+}
+int encontrar_asignar_bloque_libre(uint32_t pid){
+    for (int i = 0; i < list_size(lista_bloques_swap); i++) {
+        
+        if (list_get(lista_bloques_swap, i)==-1) {
+            list_replace_and_destroy_element(lista_bloques_swap ,i ,(void*)(intptr_t)pid, NULL);
+            return i; // Retorna el índice del frame, que es su número
+        }
+    }
+    return -1; // No hay bloques libres
+
+}
+void escribir_en_swap(uint32_t proceso){
+
+    for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++ ){
+        t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
+        if(aux_frame->pid_proceso == proceso){
+            int bloque_libre = encontrar_asignar_bloque_libre(proceso);
+            char* buffer = leer_direccion(nro_frame*(configs->tamanio_pagina));
+            int offset = bloque_libre * configs->tamanio_pagina;
+            lseek(fd_swap, offset, SEEK_SET);
+            write(fd_swap, buffer, configs->tamanio_pagina);
+        }
+    }
+    liberar_frames_de_proceso(proceso);
+    
 }
 
 void atender_peticion_escritura(t_recepcion_escritura* recepcion_E){
@@ -333,11 +466,10 @@ char* realizar_dump(uint32_t pid_a_dump){
 			if(aux_frame->pid_proceso==pid_a_dump){
                 //log_info(logger, "Frame %d: PID=%d", nro_frame, aux_frame->pid_proceso);
                 char* contenido = mem_hexstring(inicio_frame(nro_frame),configs->tamanio_pagina);
-                //for (int i = 0; i < configs->tamanio_pagina; i++) {
+                
                 fprintf(archivo_dump,"%s\n", contenido);
                 free(contenido);
-                //    }
-                //fprintf(archivo_dump, "\n");
+                
 			    }
  
 		}

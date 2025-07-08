@@ -6,6 +6,8 @@ t_dictionary* dicc_pids_con_instrucciones;
 void* memoria_usuario;
 memoria_configs* configs;
 t_list* lista_frames;
+t_list* lista_bloques_swap;
+int fd_swap;
 
 pthread_mutex_t mutex_diccionario_instrucciones;
 pthread_mutex_t mutex_frames_y_diccionario;
@@ -23,6 +25,8 @@ int main(int argc, char* argv[]){
 	pthread_mutex_init(&mutex_frames_y_diccionario, NULL);
 	pthread_mutex_init(&mutex_frames, NULL);
 	pthread_mutex_init(&mutex_memoria_usuario, NULL);
+	pthread_mutex_init(&mutex_bloques,NULL);
+	pthread_mutex_init(&mutex_fd_swap,NULL);
 
 	// Inicializo logger
     logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
@@ -76,7 +80,11 @@ int main(int argc, char* argv[]){
 	destruir_diccionario_instrucciones();
 	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
 	pthread_mutex_destroy(&mutex_frames);
+	pthread_mutex_destroy(&mutex_bloques);
+	pthread_mutex_destroy(&mutex_fd_swap);
+
     destruir_lista_frames(lista_frames);
+	
     free(memoria_usuario);
     free(configs);
 
