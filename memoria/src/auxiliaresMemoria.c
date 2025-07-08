@@ -213,6 +213,19 @@ char* sacar_de_swap(uint32_t pid_a_sacar){
     }
     return "ERROR";
 }
+
+void liberar_bloque(int indice){
+      if (indice < 0 || indice >= list_size(lista_bloques_swap)) {
+        log_error(logger, "Índice inválido al liberar bloque de SWAP: %d", indice);
+        return;
+    }
+    pthread_mutex_lock(&mutex_bloques);
+    // Reemplazar el valor del bloque con -1 lo marca como libre
+    list_replace(lista_bloques_swap, indice, (void*)(intptr_t)(-1));
+    pthread_mutex_unlock(&mutex_bloques);
+    log_info(logger, "Bloque %d liberado de SWAP", indice);
+}
+
 int encontrar_pagina_en_swap(uint32_t pid_a_sacar){
     for (int i = 0; i < list_size(lista_bloques_swap); i++) {
         int valor = (int)(intptr_t)list_get(lista_bloques_swap, i);
