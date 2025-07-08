@@ -24,6 +24,8 @@
 #include <math.h>
 #include <commons/temporal.h>
 #include <sys/time.h>
+#include <fcntl.h>       // Para open()
+#include <sys/stat.h>
 
 typedef enum {
 	MENSAJE, //0
@@ -52,7 +54,7 @@ typedef enum {
 	PETICION_MARCO,
 	ACTUALIZAR_MEMORIA,
 	SUSPENDER_PROCESO,
-	DESUSPENDER_PROCESO
+	DESUSPENDER_PROCESO 
 }op_code;
 
 typedef struct {
