@@ -27,13 +27,17 @@ extern pthread_mutex_t MUTEX_LISTA_CPUS;
 extern pthread_mutex_t MUTEX_PID;
 extern pthread_mutex_t MUTEX_BLOCKED;
 extern pthread_mutex_t MUTEX_COLA_PIDS_PROCESOS_ESPERA;
+extern pthread_mutex_t MUTEX_SUSPD_BLOCKED;
+extern pthread_mutex_t MUTEX_SUSPD_READY;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_ready;
 extern sem_t sem_cpu_libre; 
+extern sem_t sem_inicio_planificador;
 extern t_list* lista_dispositivos_io;
 extern t_list* lista_cpus;
 extern t_list* lista_procesos_espera_entrada_salida;
 extern bool Ingresar_tiempo;
+extern t_list *listaSuspBlocked;
 typedef struct {
 	char* algoritmo_largo_plazo;
 	char* algoritmo_corto_plazo;
@@ -41,6 +45,7 @@ typedef struct {
 	char* puerto_memoria;
 	double alfa;
 	uint64_t estimadorInicial;
+	double tiempo_suspension;
 }datos_para_planificador;
 extern datos_para_planificador*datos_planificador; 
 
@@ -75,7 +80,7 @@ dispositivo_io* seleccionar_io_libre(char* dispositivo);
 void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
 
-char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* );
+char* validarConMemoria(char* ,uint32_t ,uint32_t ,char* ,char* ,int);
 void actualizar_metrica(pcb* pcb,int estado);
 
 
@@ -155,11 +160,11 @@ void esperar_enter();
 
 pcb * obtener_pcb_lista(t_list *, pthread_mutex_t * mutex);
 
+pcb* obtener_pcb_lista_segun_pid(t_list* lista, pthread_mutex_t * mutex,uint32_t pid);
+
 void remover_pcb_de_lista(pcb* proceso,t_list* lista,pthread_mutex_t* mutex);
 
-
 void  crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso);
-
 
 
 bool hayProcesosEnEspera(t_queue * pids);
@@ -169,7 +174,6 @@ void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada);
 uint32_t cantidadPids(t_queue * pids);
 
 bool hayElementosEnLista(t_list* lista, pthread_mutex_t* mutex);
-
 
 bool comparacionEsMasChicoTamanioBytes(void* a, void* b);
 
@@ -188,6 +192,14 @@ bool cpuLibres();
 void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso);
 
 void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,uint32_t estado);
+
+void  enviar_suspension_memoria(uint32_t pid);
+
+void iniciar_timer_bloqueo(void* arg);
+
+void  enviar_suspension_memoria(uint32_t pid);
+
+void desuspender_proceso_memoria(int conexion,uint32_t pid);
 
 
 #endif

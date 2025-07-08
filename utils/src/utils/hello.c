@@ -88,12 +88,14 @@ uint32_t recibir_operacion(int socket_cliente)
 uint32_t recibir_operacion_no_bloqueante(int socket_cliente)
 {
 	uint32_t cod_op;
-	if (recv(socket_cliente, &cod_op, sizeof(uint32_t), MSG_DONTWAIT) > 0)
+	uint32_t resultado = recv(socket_cliente, &cod_op, sizeof(uint32_t), MSG_DONTWAIT);
+	if (resultado > 0)
 		return cod_op;
-	else
-	{
+	else if (resultado == 0) {
 		close(socket_cliente);
 		return -1;
+	} else {
+		return -2;
 	}
 }
 

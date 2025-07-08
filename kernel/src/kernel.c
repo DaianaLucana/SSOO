@@ -26,6 +26,7 @@ int main(int argc, char *argv[])
     char *largo_plazo = config_get_string_value(config,"ALGORITMO_INGRESO_A_READY");
     double alfa = 	config_get_double_value (config,"ALFA");
     uint64_t estimadorInicial = config_get_int_value(config,"ESTIMACION_INICIAL");
+    double tiempo_suspension = 	config_get_double_value (config,"TIEMPO_SUSPENSION");
 
         // Conexión con Memoria
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
@@ -43,9 +44,8 @@ int main(int argc, char *argv[])
     datos_planificador->puerto_memoria = puerto_memoria;
     datos_planificador->alfa = alfa;
     datos_planificador->estimadorInicial = estimadorInicial;
+    datos_planificador->tiempo_suspension = tiempo_suspension;
 
-
-    esperar_enter();
     
     // Crear proceso inicial
     crear_proceso(proceso_pseudocodigo,tamanio_proceso);
@@ -76,6 +76,8 @@ int main(int argc, char *argv[])
     pthread_create(&hiloServidorCPUDispatch, NULL, (void *)atenderConexion, (void *)datosDispatch);
     pthread_create(&hiloServidorCPUInterrupt, NULL, (void *)atenderConexion, (void *)datosInterrupt);
 
+    esperar_enter();
+    sem_post(&sem_inicio_planificador);
     // Esperar hilos de conexión (los otros ya están detached)
     pthread_join(hiloServidorIO, NULL);
     pthread_join(hiloServidorCPUDispatch, NULL);

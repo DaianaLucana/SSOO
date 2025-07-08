@@ -6,7 +6,9 @@ uint32_t cant_entradas_cache = 0;
 uint32_t retardo_cache = 0;
 uint32_t tamanio_pagina = 0;
 uint32_t num_pag_solicitado_cache;
+
 char* algoritmo_reemplazo_cache = NULL;
+t_list_iterator* iterador;
 
 // Auxiliares para CLOCK y CLOCK-M
 
@@ -18,70 +20,96 @@ bool tiene_bit_mod_cero(t_entrada_cache* entrada) {
     return entrada->bit_modificado == 0;
 }
 
+void reemplazar_entrada_en_cache(t_entrada_cache* nueva_entrada, t_entrada_cache* entrada_actual) {
+    // Se reemplaza la entrada actual con la nueva entrada
+    entrada_actual->pagina = nueva_entrada->pagina;
+    entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica; 
+    entrada_actual->contenido = nueva_entrada->contenido; 
+    entrada_actual->bit_referencia = 1; // Reiniciar bit de referencia
+    entrada_actual->bit_modificado = 1; // Reiniciar bit de modificado
+}
+
+void verificar_contadores(uint8_t* iteracion, uint16_t* accesos) {
+    // Se incrementa iteracion cuando se recorren todos los accesos
+    if((*accesos) == cant_entradas_cache) { 
+        (*iteracion) = 2;
+    // Si se recorren todos los accesos de nuevo, se resetea al estado inicial
+    } else if ((*accesos) == 2* cant_entradas_cache) { 
+        (*iteracion) = 1;
+        (*accesos)   = 0;
+    }
+}
+
 // Agregar a cache dado un algoritmo
 
 void agregar_bajo_clock(t_entrada_cache* nueva_entrada) {
 
+    // Si la cache esta llena, se busca una victima para reemplazar
     if(list_size(cache->entradas) >= cant_entradas_cache) {
-        // Si la cache esta llena, se busca una entrada con bit_referencia = 0
-        t_list_iterator* iterador = list_iterator_create(cache->entradas);
 
-        while(list_iterator_has_next(iterador)) {
+        // El iterador ya fue incializado al crear la cache
+        while(1) {
+            if(!list_iterator_has_next(iterador)) {
+                list_iterator_destroy(iterador);
+                iterador = list_iterator_create(cache->entradas);
+            } // se resetea la iteracion si llega al final
+
             t_entrada_cache* entrada_actual = (t_entrada_cache*)list_iterator_next(iterador);
-
-            if(tiene_bit_ref_cero(entrada_actual)) {  // Ref = 0 -> Mejor victima
-
-                // Se reemplaza la entrada actual con la nueva entrada
-                entrada_actual->pagina = nueva_entrada->pagina;
-                entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica; 
-                entrada_actual->contenido = nueva_entrada->contenido; 
-                entrada_actual->bit_referencia = 0; // Reiniciar bit de referencia
-                list_iterator_destroy(iterador);    // liberar el iterador
-                return;                             // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
+            // Se busca una entrada con Ref = 0 -> Mejor victima
+            if(tiene_bit_ref_cero(entrada_actual)) {  
+                reemplazar_entrada_en_cache(nueva_entrada, entrada_actual);
+                return; // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
             }
-
             // Si no tiene bit_ref = 0, se lo setea a 0 y se sigue buscando
             entrada_actual->bit_referencia = 0;
         }
+    // De lo contrario, solo se agrega la nueva entrada a la cache
     } else {
-        nueva_entrada->bit_referencia = 0;
+        nueva_entrada->bit_referencia = 1;
         list_add(cache->entradas, nueva_entrada); // Agregar la nueva entrada a la cache
     }    
 }
 
 void agregar_bajo_clock_modificado(t_entrada_cache* nueva_entrada) {
 
+    // Si la cache esta llena, se busca una victima para reemplazar
     if(list_size(cache->entradas) >= cant_entradas_cache) {
-        // Si la cache esta llena, se busca una entrada con bit_referencia = 0
-        t_list_iterator* iterador = list_iterator_create(cache->entradas);
+        uint8_t cont_iteracion = 1;
+        uint16_t cont_accesos  = 0;
 
-        while(list_iterator_has_next(iterador)) {
+        // El iterador ya fue inicializado al crear la cache
+        while(1) {
+            if(!list_iterator_has_next(iterador)) {
+                list_iterator_destroy(iterador);
+                iterador = list_iterator_create(cache->entradas);
+            } // se resetea la iteracion si llega al final
+            verificar_contadores(&cont_iteracion, &cont_accesos);
+
             t_entrada_cache* entrada_actual = (t_entrada_cache*)list_iterator_next(iterador);
+            // Primera iteracion -> se busca un par (0,0) -> mejor victima - sin modificaciones
+            if(cont_iteracion == 1) {
+                if(tiene_bit_ref_cero(entrada_actual) && tiene_bit_mod_cero(entrada_actual)) {
+                    reemplazar_entrada_en_cache(nueva_entrada, entrada_actual);
+                    return; // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
+                } 
+                cont_accesos++;
 
-            if(tiene_bit_ref_cero(entrada_actual) && tiene_bit_mod_cero(entrada_actual)) {  // Ref = 0 ; Mod = 0 -> Mejor victima
-                // Se reemplaza la entrada actual con la nueva entrada
-                entrada_actual->pagina = nueva_entrada->pagina;
-                entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica;
-                entrada_actual->contenido = nueva_entrada->contenido;
-                entrada_actual->bit_referencia = 0; // Reiniciar bit de referencia
-                entrada_actual->bit_modificado = 0; // Reiniciar bit de modificado
-                list_iterator_destroy(iterador);    // liberar el iterador
-                return;                             // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
-
-            } else if (tiene_bit_ref_cero(entrada_actual) && !tiene_bit_mod_cero(entrada_actual)) { // Ref = 0 ; Mod = 1 -> Se le da una oportunidad
-                entrada_actual->bit_modificado = 0; 
-
-            } else if (!tiene_bit_ref_cero(entrada_actual) && tiene_bit_mod_cero(entrada_actual)) { // Ref = 1 ; Mod = 0 -> Se le da una oportunidad
-                entrada_actual->bit_referencia = 0; 
-
-            } else { // Ref = 1 ; Mod = 1 -> Peor victima
-                entrada_actual->bit_referencia = 0;
-
-            }
+            // Segunda iteracion -> se busca un par (0,1) -> victima - se modifica el bit de ref   
+            } else if(cont_iteracion == 2) {
+                if(tiene_bit_ref_cero(entrada_actual) && !tiene_bit_mod_cero(entrada_actual)) {
+                    reemplazar_entrada_en_cache(nueva_entrada, entrada_actual);
+                    return; // Salir del bucle -> De esta forma sale cuando encuentra la primera entrada con bit_ref = 0
+                } else {
+                    // Si no tiene bit_ref = 0, se lo setea a 0 y se sigue buscando
+                    entrada_actual->bit_referencia = 0;
+                    cont_accesos++;
+                }
+            } 
         }
+    // De lo contrario, solo se agrega la nueva entrada a la cache
     } else {
-        nueva_entrada->bit_referencia = 0;
-        nueva_entrada->bit_modificado = 0;
+        nueva_entrada->bit_referencia = 1;
+        nueva_entrada->bit_modificado = 0; // Se entiende que las nuevas entradas no fueron modificadas
         list_add(cache->entradas, nueva_entrada); // Agregar la nueva entrada a la cache
     }    
 }
@@ -124,6 +152,28 @@ t_entrada_cache* verificar_en_cache(uint32_t direccion) {
     
     return entrada; // Retorna NULL si no se encuentra la pagina en la cache
 }
+
+// Escritura y lectura en cache
+
+void ejecutar_write_en_cache(t_entrada_cache* entrada_cache, char* datos) {
+
+    usleep(retardo_cache * 1000);
+    // Actualiza el contenido de la entrada de cache con los nuevos datos
+    entrada_cache->contenido = datos; // Asignar el contenido de la pagina
+    entrada_cache->bit_referencia = 1; // Marcar como referenciada
+    entrada_cache->bit_modificado = 1; // Marcar como modificado
+}
+
+char* ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio) {
+
+    usleep(retardo_cache * 1000);
+    // Retorna los datos leidos desde la cache
+    char* datos = malloc(tamanio + 1); // +1 para el terminador \0
+    memcpy(datos, entrada_cache->contenido, tamanio);
+    datos[tamanio] = '\0'; // Asegurar que la cadena este terminada en \0
+    entrada_cache->bit_referencia = 1;
+    return datos;
+}
                                                                               
 // Creacion de cache de paginas
 
@@ -131,12 +181,13 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
     t_tabla_entradas* tabla = malloc(sizeof(t_tabla_entradas));
 
     tabla->entradas = list_create();
-
     cant_entradas_cache = cant_entradas;
     algoritmo_reemplazo_cache = algoritmo;
     retardo_cache = retardo;
     tamanio_pagina = tamanioPag;
-    cache = tabla;
+    cache = tabla; // Asigna la tabla global de la cache
+
+    iterador = list_iterator_create(cache->entradas); // Inicializa el iterador por unica vez
 }
 
 // Limpieza de cache

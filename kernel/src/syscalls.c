@@ -34,6 +34,7 @@ void syscall_exit(uint32_t pid){
         liberar_pcb(pcb_a_finalizar);
     }
     close(conexion_memoria);
+    
 
 }
 
@@ -44,6 +45,8 @@ void syscall_dump_memory(uint32_t pid){
     int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
     if (conexion_memoria < 0) {
         syscall_exit(pid);
+        sem_post(&sem_nuevo_proceso);
+        sem_post(&sem_cpu_libre);
         return;
     }
 
@@ -75,6 +78,8 @@ void syscall_dump_memory(uint32_t pid){
             close(conexion_memoria);
         }else{
             syscall_exit(pid);
+            sem_post(&sem_nuevo_proceso);
+            sem_post(&sem_cpu_libre);
         }
     }
     }
@@ -92,6 +97,8 @@ void* espera_respuesta_dump(void* espera_dump){
             proceso_blocked_a_ready(datos_espera_dump->pid);
         } else {
             syscall_exit(datos_espera_dump->pid);
+            sem_post(&sem_nuevo_proceso);
+            sem_post(&sem_cpu_libre);
         }
 
         free(respuesta);

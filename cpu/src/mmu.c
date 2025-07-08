@@ -156,13 +156,3 @@ void eliminar_tabla_tlb() {
 void eliminar_tabla_cache() {
     vaciar_cache();
 }
-
-// Logs para debugging
-
-void log_estado_tlb(uint32_t pid, const char* mensaje) {
-    log_tlb(pid, mensaje);
-}
-
-void log_estado_cache(uint32_t pid, const char* mensaje) {
-    log_cache(pid, mensaje);
-}
