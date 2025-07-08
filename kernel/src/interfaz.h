@@ -199,7 +199,7 @@ void iniciar_timer_bloqueo(void* arg);
 
 void  enviar_suspension_memoria(uint32_t pid);
 
-void desuspender_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes);
+void desuspender_proceso_memoria(int conexion,uint32_t pid);
 
 
 #endif

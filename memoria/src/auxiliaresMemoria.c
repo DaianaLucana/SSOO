@@ -160,6 +160,7 @@ void *atender_cliente(void *datosSinTipo)
             printf("%d", pid_ent);
             break;
         case DESUSPENDER_PROCESO:
+             uint32_t pid_ent_d= recibir_pid(fd_conexion);
         	enviar_mensaje("OK", fd_conexion);
             break;
 		case -1:

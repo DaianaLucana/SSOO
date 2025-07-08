@@ -270,10 +270,9 @@ char *validarConMemoria(char *nombreArchivo, uint32_t tamanioBytes, uint32_t pid
 	int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);
 
 	if(estado == ESTADO_NEW){
-
 	enviar_paquete_proceso_memoria(fd_conexion_memoria, pid, nombreArchivo, tamanioBytes);
 	}else{
-		desuspender_proceso_memoria(fd_conexion_memoria, pid, nombreArchivo, tamanioBytes);
+		desuspender_proceso_memoria(fd_conexion_memoria, pid);
 	}
 	// recibir_mensaje_confirmacion_memoria();
 	int codOperacion = recibir_operacion(fd_conexion_memoria);
@@ -608,6 +607,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar);
 			// signal cpu liberada
+			sem_post(&sem_nuevo_proceso);
+        	sem_post(&sem_cpu_libre);
 			break;
 		case IO:
 			dispositivo_tiempo *dt = recibir_tiempo_dispositivo(fd_conexion);
@@ -677,7 +678,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			//proceso que tiene MAS prioridad que el que ejecuta lo saco de ready
 				pcb *procesoAEjecutar = sacar_proceso_de_lista(pid_a_replanificar, &MUTEX_COLA_READY, listaReady);
 				actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
-				
+
 				cpu_a_replanificar->procesoEnEjecucion = procesoAEjecutar;
 
 				// lo meto a ejecutar
@@ -837,6 +838,8 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 	{
 		// COMO NO ENCONTRE NINGUN DISPOSITIVO SALGO
 		syscall_exit(pid);
+		sem_post(&sem_nuevo_proceso);
+        sem_post(&sem_cpu_libre);
 	}
 	else
 	{
@@ -1374,7 +1377,9 @@ void iniciar_timer_bloqueo(void* arg) {
 
 					//ahora hay mas espacio en la ram entonces... verifico si hay procesos en espera tanto en new 
 					//como en susp ready , y si es asi lanzo el signal
-					sem_post(&sem_nuevo_proceso);
+					if(hayElementosEnLista(listaNew,&MUTEX_NEW) || hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
+						sem_post(&sem_nuevo_proceso);
+					}
 			}			
         }	
 		
@@ -1407,31 +1412,19 @@ void  enviar_suspension_memoria(uint32_t pid){
 }
 
 
-void desuspender_proceso_memoria(int conexion,uint32_t pid, char* nombreArchivo,uint32_t tamanio_bytes)
+void desuspender_proceso_memoria(int conexion,uint32_t pid)
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 
-    uint32_t largo_nombre = strlen(nombreArchivo) + 1;
-
 	paquete->codigo_operacion = (uint32_t)DESUSPENDER_PROCESO;
 	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = sizeof(uint32_t)*3 + largo_nombre;  
+	paquete->buffer->size = sizeof(uint32_t);  
 	
-//   op_code | size bufer | pid | strlen nombre_archivo | nombre_archivo | tamanio_bytes
+//   op_code | size bufer | pid 
 
     paquete->buffer->stream = malloc(paquete->buffer->size);
 
-    int offset = 0;
     memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    memcpy(paquete->buffer->stream + offset, &largo_nombre, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
-
-    memcpy(paquete->buffer->stream + offset, nombreArchivo, largo_nombre);
-    offset += largo_nombre;
-
-    memcpy(paquete->buffer->stream + offset, &tamanio_bytes, sizeof(uint32_t));
 
 	enviar_paquete(paquete, conexion);
 	eliminar_paquete(paquete);

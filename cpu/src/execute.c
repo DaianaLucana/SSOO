@@ -218,7 +218,6 @@ void ejecutar_io(t_proceso_actual* proceso, char* dispositivo, uint32_t tiempo) 
 
 void ejecutar_init_proc(t_proceso_actual* proceso, char* archivo, uint32_t tamanio) {
     uint32_t pid = proceso->pid;
-    uint32_t pc = proceso->pc;
     int conexion_kernel = proceso->fd_conexion_kernel; // Se obtiene el fd de conexion del kernel
 
     enviar_init_proc(conexion_kernel, pid, archivo, tamanio);

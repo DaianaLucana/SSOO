@@ -57,4 +57,6 @@ void ejecutar_dump_memory(t_proceso_actual* proceso);
 
 void ejecutar_exit(t_proceso_actual* proceso);
 
+void log_estado_caches(uint32_t pid);
+
 #endif
