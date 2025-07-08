@@ -158,6 +158,8 @@ void *atender_cliente(void *datosSinTipo)
         case SUSPENDER_PROCESO:
             uint32_t pid_suspender = recibir_pid(fd_conexion);
             pasar_a_swap(pid_suspender);
+
+            break;
         case DESUSPENDER_PROCESO:
             uint32_t pid_desuspender = recibir_pid(fd_conexion);
             respuesta_operacion = sacar_de_swap(pid_desuspender);
@@ -946,7 +948,7 @@ t_recepcion_escritura* recibir_instruccion_escritura(int socket_cliente) {
     desplazamiento += sizeof(uint32_t);
     memcpy(&recepcion->tamanio, buffer + desplazamiento, sizeof(uint32_t)); //recibo el tamanio de la cadena
 
-	recepcion->datos = malloc(sizeof(recepcion->tamanio));
+	recepcion->datos = malloc(recepcion->tamanio);
 	desplazamiento += sizeof(uint32_t);
 	memcpy(recepcion->datos, buffer + desplazamiento, recepcion->tamanio); //recibo la cadena de datos
 
