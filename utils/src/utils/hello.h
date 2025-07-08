@@ -54,11 +54,7 @@ typedef enum {
 	PETICION_MARCO,
 	ACTUALIZAR_MEMORIA,
 	SUSPENDER_PROCESO,
-<<<<<<< HEAD
-	DESUSPENDER_PROCESO 
-=======
 	DESUSPENDER_PROCESO
->>>>>>> main
 }op_code;
 
 typedef struct {
@@ -185,7 +181,7 @@ void atenderConexion(void* datosServidorSinTipo);
 
 //////////////////////// INICIO SECCION INICIAR ///////////////////////////////
 t_config* iniciar_config(char* ruta);
-t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso);
+t_log* iniciar_logger(char* nombreArchivo,char* nombreProceso,char*);
 int iniciar_servidor(char* puerto,char* nombreServidor);
 //////////////////////// FIN SECCION INICIAR //////////////////////////////////
 t_info_nuevo_proceso *recibir_nuevo_proceso(int socket_cliente); 

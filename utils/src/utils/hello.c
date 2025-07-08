@@ -40,10 +40,11 @@ int iniciar_servidor(char *puerto, char *nombreServidor)
 	return socket_servidor;
 }
 
-t_log *iniciar_logger(char *nombreArchivo, char *nombreProceso)
+t_log *iniciar_logger(char *nombreArchivo, char *nombreProceso,char* logLevel)
 {
 
-	t_log *nuevo_logger = log_create(nombreArchivo, nombreProceso, 0, LOG_LEVEL_INFO);
+
+	t_log *nuevo_logger = log_create(nombreArchivo, nombreProceso, 0, log_level_from_string(logLevel));
 
 	if (nuevo_logger == NULL)
 	{

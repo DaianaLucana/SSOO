@@ -156,23 +156,15 @@ void *atender_cliente(void *datosSinTipo)
 
 			break;
         case SUSPENDER_PROCESO:
-<<<<<<< HEAD
             uint32_t pid_suspender = recibir_pid(fd_conexion);
             pasar_a_swap(pid_suspender);
+
+            break;
         case DESUSPENDER_PROCESO:
             uint32_t pid_desuspender = recibir_pid(fd_conexion);
             respuesta_operacion = sacar_de_swap(pid_desuspender);
             enviar_mensaje(respuesta_operacion, fd_conexion);
-
-=======
-            uint32_t pid_ent = recibir_pid(fd_conexion);
-            printf("%d", pid_ent);
             break;
-        case DESUSPENDER_PROCESO:
-             uint32_t pid_ent_d= recibir_pid(fd_conexion);
-        	enviar_mensaje("OK", fd_conexion);
-            break;
->>>>>>> main
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión

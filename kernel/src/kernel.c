@@ -5,20 +5,22 @@ int main(int argc, char *argv[])
 {
     printf("Hola ingresa un enter para comenzar la planificacion de largo plazo\n");
     // Validar argumentos
-    if (argc < 3) {
-        fprintf(stderr, "Uso: %s <archivo_pseudocodigo> <tamanio_proceso>\n", argv[0]);
+    if (argc < 4) {
+        fprintf(stderr, "Uso: %s <archivo_pseudocodigo> <tamanio_proceso> <ruta_config>\n", argv[0]);
         return EXIT_FAILURE;
     }
 
     // Obtener argumentos iniciales
     char *proceso_pseudocodigo = argv[1];
     uint32_t tamanio_proceso = atoi(argv[2]);
+    char* rutaConfig = argv[3];
+
 
     inicializo_datos();
   
     // Inicializar logger y config
-    logger = iniciar_logger("kernel.log", "KERNEL_LOGGER");
-    t_config* config = iniciar_config("./kernel.config");
+    //./kernel.config
+    t_config* config = iniciar_config(rutaConfig);
 
     char* ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
@@ -27,6 +29,9 @@ int main(int argc, char *argv[])
     double alfa = 	config_get_double_value (config,"ALFA");
     uint64_t estimadorInicial = config_get_int_value(config,"ESTIMACION_INICIAL");
     double tiempo_suspension = 	config_get_double_value (config,"TIEMPO_SUSPENSION");
+    char* logLevel = config_get_string_value(config,"LOG_LEVEL");
+    
+    logger = iniciar_logger("kernel.log", "KERNEL_LOGGER",logLevel);
 
         // Conexión con Memoria
     int fd_conexion_memoria = crear_conexion(ip_memoria, puerto_memoria);

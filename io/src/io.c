@@ -8,14 +8,17 @@ int main(int argc, char* argv[]) {
 	char* ip;
 	char* puerto;
 	char* dispositivo_io_conectado = argv[1];
-	
-	logger = iniciar_logger("io.log", "IO_LOGGER");
+	char* nivel_log;
 	t_config* config = iniciar_config("./io.config");
+	ip = config_get_string_value(config, "IP_KERNEL");
+	puerto = config_get_string_value(config, "PUERTO_KERNEL");	
+	nivel_log = 	config_get_string_value(config,"LOG_LEVEL");
+	
+	logger = iniciar_logger("io.log", "IO_LOGGER",nivel_log);
+
 	
 	log_info(logger, "El logger se inició correctamente");
 
-	ip = config_get_string_value(config, "IP_KERNEL");
-	puerto = config_get_string_value(config, "PUERTO_KERNEL");	
 
 	log_info(logger, "Dispositivo conectado: %s", dispositivo_io_conectado);
 	
