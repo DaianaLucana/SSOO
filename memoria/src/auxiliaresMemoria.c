@@ -268,8 +268,8 @@ void liberar_bloque(int indice){
 int encontrar_pagina_en_swap(uint32_t pid_a_sacar){
     pthread_mutex_lock(&mutex_bloques);
     for (int i = 0; i < list_size(lista_bloques_swap); i++) {
-        int valor = (int)(intptr_t)list_get(lista_bloques_swap, i);
-        if (valor == pid_a_sacar) {
+          int* valor = list_get(lista_bloques_swap, i);
+        if (*valor == pid_a_sacar) {
             pthread_mutex_unlock(&mutex_bloques);
             return i;
         }
