@@ -9,10 +9,13 @@ int main(int argc, char* argv[]) {
 	char* puerto;
 	char* dispositivo_io_conectado = argv[1];
 	char* nivel_log;
-	t_config* config = iniciar_config("./io.config");
+	char* rutaConfig = argv[2];
+
+	t_config* config = iniciar_config(rutaConfig);
+
 	ip = config_get_string_value(config, "IP_KERNEL");
 	puerto = config_get_string_value(config, "PUERTO_KERNEL");	
-	nivel_log = 	config_get_string_value(config,"LOG_LEVEL");
+	nivel_log = config_get_string_value(config,"LOG_LEVEL");
 	
 	logger = iniciar_logger("io.log", "IO_LOGGER",nivel_log);
 

@@ -30,6 +30,7 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE; // Salir indicando un error
     }
     id_cpu = argv[1];
+    char* rutaConfig = argv[2];
 
 
     /* INICIAR LOGGER Y CONFIG */
@@ -39,7 +40,7 @@ int main(int argc, char* argv[]) {
     snprintf(nombre_proceso, sizeof(nombre_log), "LOG-cpu-%s", id_cpu); //mete en "nombre_process" el string
 
     //Iniciar config
-    config = iniciar_config("./cpu.config");
+    config = iniciar_config(rutaConfig);
 
 
     /* OBTENER LOS VALORES DEL CONFIG */

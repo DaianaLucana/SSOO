@@ -4,8 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_SIZE_CADENA 30
-
 // Estas estructuras contienen la tabla de instrucciones para usarse con bsearch
 typedef struct {
     char* cadena;
@@ -33,14 +31,14 @@ int comparar_instrucciones(const void* a, const void* b) {
 
 // Dado una cadena de chars, el ptr de la cadena y un index devuelve una cadena hasta un espacio
 char* obtener_cadena(char* instruccion, char* ptr, int* index) {
-    char* cadena = malloc(MAX_SIZE_CADENA);
     int indexInicial = *index;
 
     while (isalpha(instruccion[*index]) || instruccion[*index] == '_') {
         (*index)++;
     }
 
-    int tam_cadena = *index - indexInicial; 
+    int tam_cadena = *index - indexInicial;
+    char* cadena = malloc(tam_cadena + 1); // + para el /0 
     strncpy(cadena, ptr, tam_cadena);
     cadena[tam_cadena] = '\0';
 
@@ -49,14 +47,14 @@ char* obtener_cadena(char* instruccion, char* ptr, int* index) {
 
 // Dado una cadena de chars, el ptr de la cadena y un index devuelve una cadena hasta un espacio
 char* obtener_alfanumerico(char* instruccion, char* ptr, int* index) {
-    char* cadena = malloc(MAX_SIZE_CADENA);
     int indexInicial = *index;
 
     while (isdigit(instruccion[*index]) || isalpha(instruccion[*index]) || instruccion[*index] == '_') {
         (*index)++;
     }
 
-    int tam_cadena = *index - indexInicial; 
+    int tam_cadena = *index - indexInicial;
+    char* cadena = malloc(tam_cadena + 1); // + para el /0
     strncpy(cadena, ptr, tam_cadena);
     cadena[tam_cadena] = '\0';
 
@@ -65,14 +63,14 @@ char* obtener_alfanumerico(char* instruccion, char* ptr, int* index) {
 
 // Dado una cadena de chars, el ptr de la cadena y un index devuelve un entero
 int obtener_entero(char* instruccion, char* ptr, int* index) {
-    char* cadena = malloc(MAX_SIZE_CADENA);
     int indexInicial = *index;
 
     while(isdigit(instruccion[*index])) {
         (*index)++;
     }
 
-    int tam_cadena = *index - indexInicial; 
+    int tam_cadena = *index - indexInicial;
+    char* cadena = malloc(tam_cadena + 1); // + para el /0 
     strncpy(cadena, ptr, tam_cadena); // strncpy copia en cadena desde ptr hasta tam_cadena
     cadena[tam_cadena] = '\0'; 
 

@@ -34,7 +34,8 @@ int main(int argc, char* argv[]){
 
 	//Inicializo config
 	t_config* config;
-    config = iniciar_config("./memoria.config");
+	char* rutaConfig = argv[1];
+    config = iniciar_config(rutaConfig);
 
 	
 
