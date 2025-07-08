@@ -54,11 +54,7 @@ typedef enum {
 	PETICION_MARCO,
 	ACTUALIZAR_MEMORIA,
 	SUSPENDER_PROCESO,
-<<<<<<< HEAD
 	DESUSPENDER_PROCESO 
-=======
-	DESUSPENDER_PROCESO
->>>>>>> main
 }op_code;
 
 typedef struct {
