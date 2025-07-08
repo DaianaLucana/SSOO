@@ -116,6 +116,18 @@ void liberar_frames_de_proceso(uint32_t pid);
 char* realizar_dump(uint32_t pid_a_dump);
 int obtener_cantidad_paginas(uint32_t pid);
 void* inicio_frame(int indice_frame);
+//Relacionados a SWAP
+void iniciar_swap();
+char* sacar_de_swap(uint32_t pid_a_sacar);
+int obtener_frame_asignado(t_tabla_de_pagina* tabla_L1, int pagina_logica);
+void liberar_bloque(int indice);
+int encontrar_pagina_en_swap(uint32_t pid_a_sacar);
+int bloques_swap_libres();
+void pasar_a_swap(uint32_t proceso);
+void agregar_a_lista_bloques(int cantidad_bloques);
+int encontrar_asignar_bloque_libre(uint32_t pid);
+void escribir_en_swap(uint32_t proceso);
+
 
 //RECIBIR COSAS
 uint32_t recibir_proceso_dump(int conexion_kernel);
