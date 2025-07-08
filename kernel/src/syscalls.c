@@ -34,6 +34,8 @@ void syscall_exit(uint32_t pid){
         liberar_pcb(pcb_a_finalizar);
     }
     close(conexion_memoria);
+    sem_post(&sem_cpu_libre);
+    sem_post(&sem_nuevo_proceso);
 
 }
 

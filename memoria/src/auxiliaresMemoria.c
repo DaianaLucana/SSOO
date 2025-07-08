@@ -161,7 +161,7 @@ void *atender_cliente(void *datosSinTipo)
             break;
         case DESUSPENDER_PROCESO:
         	enviar_mensaje("OK", fd_conexion);
-        break;
+            break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión

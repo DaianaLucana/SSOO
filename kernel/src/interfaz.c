@@ -343,13 +343,17 @@ void agregar_pcb_a_lista(pcb *pcb_proceso,t_list* lista,pthread_mutex_t * mutex,
 //no tiene mutex porque lo invoco cuando la llamo 
 void push_cola_pids_procesos_espera(t_queue *pids, uint32_t pid)
 {
-	queue_push(pids, pid);
+	uint32_t* pid_ptr = malloc(sizeof(uint32_t));
+    *pid_ptr = pid;
+    queue_push(pids, pid_ptr);
 }
 
 uint32_t pop_cola_pids_procesos_espera(t_queue *pids)
 {
 	pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
-	uint32_t pid = queue_pop(pids);
+	uint32_t* pid_ptr = (uint32_t*) queue_pop(pids);
+    uint32_t pid = *pid_ptr;
+    free(pid_ptr);
 	pthread_mutex_unlock(&MUTEX_PROCESOS_ESPERA);
 	return pid;
 }
@@ -467,13 +471,11 @@ void *atender_cliente_io(void *datosSinTipo)
 	datos_cliente_t *datos = (datos_cliente_t *)datosSinTipo;
 	int fd_conexion = *(datos->fd_conexion_ptr);
 	char *servidor = datos->servidor;
-	char *pathInstrucciones = datos->path; // path de instrucciones (lo necesita memoria)
 	// (*datos).fd_conexion_ptr == datos->fd_conexion_ptr   (RECORDANDO UN POCO LA SINTAXIS)
 
 	free(datos->fd_conexion_ptr);
 	free(datos); // Liberamos memoria reservada
 
-	t_list *lista;
 
 	while (1) // habria que agregar una condicion de salida para cortar el programa manualmente
 	{
@@ -606,7 +608,6 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar);
 			// signal cpu liberada
-			sem_post(&sem_cpu_libre);
 			break;
 		case IO:
 			dispositivo_tiempo *dt = recibir_tiempo_dispositivo(fd_conexion);
@@ -672,11 +673,13 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				list_add_sorted(listaReady,procesoEnEjecucion,comparacionRafagaMasChica);
 				pthread_mutex_unlock(&MUTEX_COLA_READY);
 
-				cpu_a_replanificar->procesoEnEjecucion = proceso;
 
 			//proceso que tiene MAS prioridad que el que ejecuta lo saco de ready
 				pcb *procesoAEjecutar = sacar_proceso_de_lista(pid_a_replanificar, &MUTEX_COLA_READY, listaReady);
 				actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
+				
+				cpu_a_replanificar->procesoEnEjecucion = procesoAEjecutar;
+
 				// lo meto a ejecutar
 				agregar_pcb_listaExec(procesoAEjecutar);
 
