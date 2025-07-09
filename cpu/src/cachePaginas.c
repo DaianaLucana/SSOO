@@ -23,10 +23,14 @@ bool tiene_bit_mod_cero(t_entrada_cache* entrada) {
 void reemplazar_entrada_en_cache(t_entrada_cache* nueva_entrada, t_entrada_cache* entrada_actual) {
     // Se reemplaza la entrada actual con la nueva entrada
     entrada_actual->pagina = nueva_entrada->pagina;
-    entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica; 
+    entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica;
+
+    free(entrada_actual->contenido); // Se libera el espacio del anterior puntero antes de asignar el nuevo
     entrada_actual->contenido = nueva_entrada->contenido; 
+
     entrada_actual->bit_referencia = 1; // Reiniciar bit de referencia
     entrada_actual->bit_modificado = 1; // Reiniciar bit de modificado
+    free(nueva_entrada);
 }
 
 void verificar_contadores(uint8_t* iteracion, uint16_t* accesos) {
@@ -123,7 +127,8 @@ void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid) {
     t_entrada_cache* nuevaEntrada = malloc(sizeof(t_entrada_cache));
     nuevaEntrada->pagina = num_pag_solicitado_cache; // Revisar misma logica de asignacion en TLB
     nuevaEntrada->direccion_fisica = direccion; // Direccion fisica donde se guarda la pagina
-    nuevaEntrada->contenido = datos; // Asignar el contenido de la pagina
+    nuevaEntrada->contenido = malloc(strlen(datos) + 1);
+    strcpy(nuevaEntrada->contenido, datos); // Asignar el contenido de la pagina
 
     log_info(logger, "PID: %d - Cache Add - Pagina: %d", pid, nuevaEntrada->pagina);
 
@@ -159,7 +164,10 @@ void ejecutar_write_en_cache(t_entrada_cache* entrada_cache, char* datos) {
 
     usleep(retardo_cache * 1000);
     // Actualiza el contenido de la entrada de cache con los nuevos datos
-    entrada_cache->contenido = datos; // Asignar el contenido de la pagina
+    free(entrada_cache->contenido);
+    entrada_cache->contenido = malloc(strlen(datos) + 1);
+    strcpy(entrada_cache->contenido, datos); // Asignar el contenido de la pagina
+    
     entrada_cache->bit_referencia = 1; // Marcar como referenciada
     entrada_cache->bit_modificado = 1; // Marcar como modificado
 }
@@ -191,6 +199,12 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
 }
 
 // Limpieza de cache
+
+void entrada_destroyer(void* e) {
+    t_entrada_cache* entrada = (t_entrada_cache*) e;
+    free(entrada->contenido);
+    free(entrada);
+}
 
 void vaciar_entradas_cache(uint32_t pid, int conexion) {
 
@@ -224,14 +238,14 @@ void vaciar_entradas_cache(uint32_t pid, int conexion) {
             free(respuesta);
         }
 
-        list_clean_and_destroy_elements(cache->entradas, free);  // Libera las entradas de la TLB
+        list_clean_and_destroy_elements(cache->entradas, entrada_destroyer);  // Libera las entradas de la TLB
         log_info(logger, "Entradas de cache eliminadas correctamente para el PID: %d", pid);
     }
 }
 
 void vaciar_cache() {
     if(cache != NULL) {
-        list_destroy_and_destroy_elements(cache->entradas, free);  // Libera las entradas de la TLB
+        list_destroy_and_destroy_elements(cache->entradas, entrada_destroyer);  // Libera las entradas de la TLB
         free(cache);  // Libera la estructura de la tabla de entradas
         cache = NULL;  // Resetea el puntero a NULL
         log_info(logger, "Cache de paginas eliminada correctamente");
