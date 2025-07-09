@@ -73,8 +73,10 @@ int obtener_entero(char* instruccion, char* ptr, int* index) {
     char* cadena = malloc(tam_cadena + 1); // + para el /0 
     strncpy(cadena, ptr, tam_cadena); // strncpy copia en cadena desde ptr hasta tam_cadena
     cadena[tam_cadena] = '\0'; 
+    uint32_t num = atoi(cadena);
 
-    return atoi(cadena); // Se convierte la cadena a un entero
+    free(cadena);
+    return num; // Se convierte la cadena a un entero
 }
 
 void recibir_mensaje_desde_memoria(int fd_conexion) {
@@ -138,7 +140,6 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_NOOP sin parametros", pid);
-            free(cadena);
             break;
 
         case INST_WRITE: { // WRITE <direccion[int]> <datos[string]>
@@ -167,6 +168,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
             }
 
+            free(datos);
             log_estado_caches(pid);
             break;
         }
@@ -199,6 +201,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
             }
 
+            free(datos);
             log_estado_caches(pid);
             break;
         }
@@ -229,6 +232,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_IO con parametros: dispositivo=%s, tiempo=%d", pid, dispositivo, tiempo);
             ejecutar_io(proceso, dispositivo, tiempo);
+            free(dispositivo);
             break;
         }
             
@@ -246,6 +250,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_INIT_PROC con parametros: archivo=%s, tamanio=%d", pid, archivo, tamanio);
             ejecutar_init_proc(proceso, archivo, tamanio);
+            free(archivo);
             break;
         }
 
@@ -271,13 +276,12 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
         default:
             // Si no se reconoce la operacion, se logea el error y sale de la funcion
             log_error(logger, "Instruccion no reconocida: %s", cadena);
-            free(cadena);
             exit(EXIT_FAILURE);
-            //return;
     }    
 
     // si todo se ejecuto correctamente, termina la funcion y prosigue a la siguiente etapa
     free(instruccion);
+    free(cadena);
     return operacion; // se retorna la operacion para verificar si debe terminarse el ciclo
 }
 

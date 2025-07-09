@@ -94,11 +94,13 @@ uint32_t traducir_a_direccion_fisica(uint32_t direccion, uint32_t pid) {
             codOp = recibir_operacion(conexion_memoria);
         }
 
-        frame = *((uint32_t*)recibir_buffer(&size, conexion_memoria)); // se castea a uint32_t para luego desreferenciarlo con el ultimo *
+        uint32_t* buffer = recibir_buffer(&size, conexion_memoria); // se castea a uint32_t para luego desreferenciarlo con el ultimo *
+        frame = (*buffer);
         log_info(logger, "PID: %d - OBTENER MARCO - Pagina: %d - Marco: %d", pid, num_pagina, frame);
 
         agregar_a_tlb(num_pagina, frame); // Como hubo un TLB miss, se agrega la entrada a la TLB
         list_destroy_and_destroy_elements(entrada_niveles, free);
+        free(buffer);
     }
 
     uint32_t desplazamiento = direccion % tamanioPagina;
