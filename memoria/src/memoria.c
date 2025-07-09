@@ -95,6 +95,7 @@ int main(int argc, char* argv[]){
 	pthread_mutex_destroy(&mutex_fd_swap);
 
     destruir_lista_frames(lista_frames);
+	list_destroy_and_destroy_elements(lista_bloques_swap);
 	close(fd_swap);
     free(memoria_usuario);
     free(configs);
