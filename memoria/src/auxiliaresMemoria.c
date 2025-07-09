@@ -179,6 +179,9 @@ void *atender_cliente(void *datosSinTipo)
 }
 
 char* sacar_de_swap(uint32_t pid_a_sacar){
+
+     //simulamos retardo SWAP
+    usleep(configs->retardo_swap * 1000);
     
     pthread_mutex_lock(&mutex_diccionario_instrucciones);
     t_value_proceso* aux = dictionary_get(dicc_pids_con_instrucciones, string_itoa(pid_a_sacar));
@@ -231,7 +234,9 @@ char* sacar_de_swap(uint32_t pid_a_sacar){
 
         liberar_bloque(nro_bloque);
     }
-    
+    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    aux->metricas->cant_subidas_memoria++;
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
     return "OK";
 }
@@ -352,27 +357,51 @@ int encontrar_asignar_bloque_libre(uint32_t pid){
 }
 
 void escribir_en_swap(uint32_t proceso){
+
+    usleep(configs->retardo_swap*1000);
+
     pthread_mutex_lock(&mutex_frames);
+
     for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++ ){
         t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
         if(aux_frame->pid_proceso == proceso){
             int bloque_libre = encontrar_asignar_bloque_libre(proceso);
-            t_recepcion_lectura* aux = malloc(sizeof(t_recepcion_lectura));
-            aux->direccion = nro_frame*(configs->tamanio_pagina);
-            aux->pid = proceso;
-            aux->tamanio = configs->tamanio_pagina;
-            //si uso este leer_direccion seria mejor sacar el usllep de retardo de adentro
-            char* buffer = leer_direccion(aux);
-            free(aux);
+            // t_recepcion_lectura* aux = malloc(sizeof(t_recepcion_lectura));
+            // aux->direccion = nro_frame*(configs->tamanio_pagina);
+            // aux->pid = proceso;
+            // aux->tamanio = configs->tamanio_pagina;
+            // //si uso este leer_direccion seria mejor sacar el usllep de retardo de adentro
+            // char* buffer = leer_direccion(aux);
+            // free(aux);
+            char* buffer = leer_frame(nro_frame);
             int offset = bloque_libre * configs->tamanio_pagina;
             lseek(fd_swap, offset, SEEK_SET);
             write(fd_swap, buffer, configs->tamanio_pagina);
+            free(buffer);
         }
     }
+
     pthread_mutex_unlock(&mutex_frames);
+
     liberar_frames_de_proceso(proceso);
+
+    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    t_value_proceso* auxiliar = dictionary_get(dicc_pids_con_instrucciones, string_itoa(proceso));
+    auxiliar->metricas->cant_bajadas_swap++;
+    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
     
 }
+char* leer_frame(int nro_frame){
+    uint32_t direccion = nro_frame * configs->tamanio_pagina;
+
+    char* datos = malloc(configs->tamanio_pagina); // debo liberar
+    pthread_mutex_lock(&mutex_memoria_usuario);
+    memcpy(datos, memoria_usuario + direccion, configs->tamanio_pagina);
+    pthread_mutex_unlock(&mutex_memoria_usuario);
+
+    return datos; // quien lo recibe debe hacer free()
+}
+
 
 void iniciar_swap(){
      fd_swap = open(configs->pathSwapfile, O_RDWR | O_CREAT, S_IRUSR | S_IWUSR);
