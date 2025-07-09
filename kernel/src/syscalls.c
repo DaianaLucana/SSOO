@@ -176,20 +176,36 @@ void uint32_to_str(uint32_t num, char* buffer, size_t buffer_size) {
 }
 
 void enviar_destruccion_proceso(uint32_t pid ,int conexion_memoria){
-    t_buffer *buffer = crear_buffer_segun(sizeof(uint32_t) * 2 );
-    //lo que recibe crear buffer es el tamanio de lo que va en el stream
-    int offset = 0;
-    void* inicio = buffer->stream;
-    //aniadimos al buffer el pid
-     aniadir_int_a_buffer(buffer,pid,&offset);
+    // t_buffer *buffer = crear_buffer_segun(sizeof(uint32_t) * 2 );
+    // //lo que recibe crear buffer es el tamanio de lo que va en el stream
+    // int offset = 0;
+    // void* inicio = buffer->stream;
+    // //aniadimos al buffer el pid
+    //  aniadir_int_a_buffer(buffer,pid,&offset);
 
-    buffer->stream = inicio;//ponerlo en otro lugar
-    empaquetar_y_enviar(DESTRUCCION_PROCESO,buffer,conexion_memoria);
+    // buffer->stream = inicio;//ponerlo en otro lugar
+    // empaquetar_y_enviar(DESTRUCCION_PROCESO,buffer,conexion_memoria);
 
     //liberar_buffer(buffer);
 
-    
+    t_paquete *paquete = malloc(sizeof(t_paquete));
+
+	paquete->codigo_operacion = (uint32_t)DESTRUCCION_PROCESO;
+	paquete->buffer = malloc(sizeof(t_buffer));
+	paquete->buffer->size = sizeof(uint32_t);  
+	
+//   op_code | size bufer | pid 
+
+    paquete->buffer->stream = malloc(paquete->buffer->size);
+
+    memcpy(paquete->buffer->stream , &pid, sizeof(uint32_t));
+
+	enviar_paquete(paquete, conexion_memoria);
+	eliminar_paquete(paquete);
 }
+
+    
+
 
 
 //    si kernel recibe que una syscall io o sjf con desalojo o dumpmemoria 

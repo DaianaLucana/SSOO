@@ -158,6 +158,8 @@ void *atender_cliente(void *datosSinTipo)
         case SUSPENDER_PROCESO:
             uint32_t pid_suspender = recibir_pid(fd_conexion);
             pasar_a_swap(pid_suspender);
+
+            break;
         case DESUSPENDER_PROCESO:
             uint32_t pid_desuspender = recibir_pid(fd_conexion);
             respuesta_operacion = sacar_de_swap(pid_desuspender);
@@ -258,18 +260,23 @@ void liberar_bloque(int indice){
         log_error(logger, "Índice inválido al liberar bloque de SWAP: %d", indice);
         return;
     }
-    pthread_mutex_lock(&mutex_bloques);
-    // Reemplazar el valor del bloque con -1 lo marca como libre
-    list_replace(lista_bloques_swap, indice, (void*)(intptr_t)(-1));
+     pthread_mutex_lock(&mutex_bloques);
+
+    int* libre = malloc(sizeof(int));
+    *libre = -1;
+
+    list_replace_and_destroy_element(lista_bloques_swap, indice, libre, free);
+
     pthread_mutex_unlock(&mutex_bloques);
+
     log_info(logger, "Bloque %d liberado de SWAP", indice);
 }
 
 int encontrar_pagina_en_swap(uint32_t pid_a_sacar){
     pthread_mutex_lock(&mutex_bloques);
     for (int i = 0; i < list_size(lista_bloques_swap); i++) {
-        int valor = (int)(intptr_t)list_get(lista_bloques_swap, i);
-        if (valor == pid_a_sacar) {
+          int* valor = list_get(lista_bloques_swap, i);
+        if (*valor == pid_a_sacar) {
             pthread_mutex_unlock(&mutex_bloques);
             return i;
         }

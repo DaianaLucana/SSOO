@@ -22,6 +22,8 @@ int main(int argc, char* argv[]){
 	//Inicializo el diccionario para guardar los pids y las instrucciones
 	dicc_pids_con_instrucciones = dictionary_create();
 	
+	
+
 	// Inicializo el mutex
 	pthread_mutex_init(&mutex_diccionario_instrucciones, NULL);
 	pthread_mutex_init(&mutex_frames_y_diccionario, NULL);
@@ -30,16 +32,22 @@ int main(int argc, char* argv[]){
 	pthread_mutex_init(&mutex_bloques,NULL);
 	pthread_mutex_init(&mutex_fd_swap,NULL);
 
-	// Inicializo logger
-    logger = iniciar_logger("memoria.log","MEMORIA_LOGGER");
-	log_info(logger, "Hola soy el server de memoria");
-    
 	//Inicializo config
 	t_config* config;
-    config = iniciar_config("./memoria.config");
+	char* rutaConfig = argv[1];
+    config = iniciar_config(rutaConfig);
+
+	
+
 	
     //Obtengo valores del config (sin LOG_LEVEL)
 	guardar_configs(config);
+	char* log_level= config_get_string_value(config, "LOG_LEVEL");
+
+	// Inicializo logger
+    logger = iniciar_logger("memoria.log","MEMORIA_LOGGER",log_level);
+	log_info(logger, "Hola soy el server de memoria");
+    
 
 	// inicio memoria de usuario
 	memoria_usuario = calloc(1, configs->tamanio_memoria);

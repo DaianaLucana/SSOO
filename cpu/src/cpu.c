@@ -30,6 +30,7 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE; // Salir indicando un error
     }
     id_cpu = argv[1];
+    char* rutaConfig = argv[2];
 
 
     /* INICIAR LOGGER Y CONFIG */
@@ -37,11 +38,9 @@ int main(int argc, char* argv[]) {
     //Iniciar logger
     snprintf(nombre_log, sizeof(nombre_log), "cpu-%s.log", id_cpu); //mete en "nombre_log" el string "cpu-<id_cpu>.log"
     snprintf(nombre_proceso, sizeof(nombre_log), "LOG-cpu-%s", id_cpu); //mete en "nombre_process" el string
-    logger = iniciar_logger(nombre_log, nombre_proceso);
-	
-    log_info(logger, "Hola soy un log de cpu %s que sirve para ver si esta inicializado",id_cpu);
+
     //Iniciar config
-    config = iniciar_config("./cpu.config");
+    config = iniciar_config(rutaConfig);
 
 
     /* OBTENER LOS VALORES DEL CONFIG */
@@ -60,8 +59,11 @@ int main(int argc, char* argv[]) {
     configCache->entradas_cache  = config_get_string_value(config,"ENTRADAS_CACHE");
     configCache->reemplazo_cache = config_get_string_value(config,"REEMPLAZO_CACHE");
     configCache->retardo_cache   = config_get_string_value(config,"RETARDO_CACHE");
-    
 
+    char* logLevel = config_get_string_value(config,"LOG_LEVEL");
+    logger = iniciar_logger(nombre_log, nombre_proceso,logLevel);
+	
+    log_info(logger, "Hola soy un log de cpu %s que sirve para ver si esta inicializado",id_cpu);
     /* CREAR LAS CONEXIONES */
 
     //kernel dispatch e interrupt, y memoria
