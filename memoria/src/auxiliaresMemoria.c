@@ -95,17 +95,17 @@ void *atender_cliente(void *datosSinTipo)
 			//Ante un pedido de lectura, devolver el valor que se encuentra en la posición pedida. (osea recibo direccion fisica)
 			t_recepcion_lectura* recepcion_L = recibir_instruccion_lectura(fd_conexion);
 			char* datos = leer_direccion(recepcion_L); //busco el dato en la direccion fisica del void
-            
+            char* pid_lectura_str =  string_itoa(recepcion_L->pid);
             pthread_mutex_lock(&mutex_diccionario_instrucciones);
-            t_value_proceso* valueL = dictionary_get(dicc_pids_con_instrucciones, string_itoa(recepcion_L->pid));
+            t_value_proceso* valueL = dictionary_get(dicc_pids_con_instrucciones, pid_lectura_str);
             valueL->metricas->cant_lecturas_memoria++;
             pthread_mutex_unlock(&mutex_diccionario_instrucciones);
-
+        
 			enviar_mensaje(datos, fd_conexion); //Envia los datos leídos al CPU (Cuando CPU lo implemente)
             
             log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d",
                 recepcion_L->pid, recepcion_L->direccion, recepcion_L->tamanio);
-            
+            free(pid_lectura_str);
             free(datos); // Tal vez no deberia ir esto
             free(recepcion_L);
 			break;
@@ -115,9 +115,9 @@ void *atender_cliente(void *datosSinTipo)
     
             // Llamar a la función que maneja la escritura
             atender_peticion_escritura(recepcion_E);
-
+            char*pid_escritura_str =  string_itoa(recepcion_E->pid);
             pthread_mutex_lock(&mutex_diccionario_instrucciones);
-            t_value_proceso* valueE = dictionary_get(dicc_pids_con_instrucciones, string_itoa(recepcion_E->pid));
+            t_value_proceso* valueE = dictionary_get(dicc_pids_con_instrucciones,pid_escritura_str);
             valueE->metricas->cant_escrituras_memoria++;
             pthread_mutex_unlock(&mutex_diccionario_instrucciones);
             
@@ -125,7 +125,8 @@ void *atender_cliente(void *datosSinTipo)
             log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
                     recepcion_E->pid, recepcion_E->direccion, recepcion_E->tamanio);
             
-            // Liberar recursos
+            // Liberar 
+            free(pid_escritura_str);
             free(recepcion_E->datos);
             free(recepcion_E);
             break;
@@ -158,12 +159,15 @@ void *atender_cliente(void *datosSinTipo)
         case SUSPENDER_PROCESO:
             uint32_t pid_suspender = recibir_pid(fd_conexion);
             pasar_a_swap(pid_suspender);
-
+            log_info(logger, "## PID: %d - PASO A SWAP",pid_suspender);
+            
             break;
         case DESUSPENDER_PROCESO:
             uint32_t pid_desuspender = recibir_pid(fd_conexion);
             respuesta_operacion = sacar_de_swap(pid_desuspender);
             enviar_mensaje(respuesta_operacion, fd_conexion);
+            log_info(logger, "## PID: %d - SALIO DE SWAP",pid_desuspender);
+            
             break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
@@ -182,10 +186,13 @@ char* sacar_de_swap(uint32_t pid_a_sacar){
 
      //simulamos retardo SWAP
     usleep(configs->retardo_swap * 1000);
-    
+    char* pid_str = string_itoa(pid_a_sacar);
+
     pthread_mutex_lock(&mutex_diccionario_instrucciones);
-    t_value_proceso* aux = dictionary_get(dicc_pids_con_instrucciones, string_itoa(pid_a_sacar));
+    t_value_proceso* aux = dictionary_get(dicc_pids_con_instrucciones, pid_str);
     pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+
+    free(pid_str);
 
     if (!aux) {
         log_error(logger, "PID %d no encontrado en diccionario", pid_a_sacar);
@@ -294,11 +301,12 @@ int encontrar_pagina_en_swap(uint32_t pid_a_sacar){
 void pasar_a_swap(uint32_t proceso){
     
     struct stat st;
-    
+    char* pid_str = string_itoa(proceso);
     //Busco el proceso para saber cuantas paginas ocupa
     pthread_mutex_lock(&mutex_diccionario_instrucciones);
-    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, string_itoa(proceso));
+    t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, pid_str);
     pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    
     int cant_paginas = (int)ceil((double)value->tamanio_proceso/configs->tamanio_pagina);
     
     if(bloques_swap_libres()< cant_paginas){
@@ -315,6 +323,7 @@ void pasar_a_swap(uint32_t proceso){
 
     }
     
+    free(pid_str);
     escribir_en_swap(proceso);
     
 }
@@ -389,11 +398,13 @@ void escribir_en_swap(uint32_t proceso){
     pthread_mutex_unlock(&mutex_frames);
 
     liberar_frames_de_proceso(proceso);
-
+    char* pid_str = string_itoa(proceso);
     pthread_mutex_lock(&mutex_diccionario_instrucciones);
-    t_value_proceso* auxiliar = dictionary_get(dicc_pids_con_instrucciones, string_itoa(proceso));
+    t_value_proceso* auxiliar = dictionary_get(dicc_pids_con_instrucciones, pid_str);
     auxiliar->metricas->cant_bajadas_swap++;
     pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+
+    free(pid_str);
     
 }
 char* leer_frame(int nro_frame){
