@@ -513,8 +513,9 @@ void *atender_cliente_io(void *datosSinTipo)
 			dispositivo_io *dispositivoEncontrado = encuentro_dispositivo_io(fd_conexion);
 
 			if (dispositivoEncontrado->estado == 'O')
-			{
-				syscall_exit(dispositivoEncontrado->proceso_actual);
+			{	
+				log_warning(logger,"Se desconecto IO en ejecucion para el proceso pid %d",dispositivoEncontrado->proceso_actual);
+				syscall_exit(dispositivoEncontrado->proceso_actual,ESTADO_BLOCKED,&MUTEX_BLOCKED,listaBlocked);
 				sem_post(&sem_nuevo_proceso);
 			}
 
@@ -606,7 +607,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// recibo de cpu el pid
 			uint32_t pid_a_finalizar = recibir_pid(fd_conexion);
 			// log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
-			syscall_exit(pid_a_finalizar);
+			syscall_exit(pid_a_finalizar,ESTADO_EXEC,&MUTEX_EXEC,listaExec);
 			// signal cpu liberada
 			sem_post(&sem_nuevo_proceso);
         	sem_post(&sem_cpu_libre);
@@ -840,7 +841,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 	if (dispositivoIO == NULL)
 	{
 		// COMO NO ENCONTRE NINGUN DISPOSITIVO SALGO
-		syscall_exit(pid);
+		syscall_exit(pid,ESTADO_EXEC,&MUTEX_EXEC,listaExec);
 		sem_post(&sem_nuevo_proceso);
         sem_post(&sem_cpu_libre);
 	}
@@ -861,7 +862,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 
 			// que pasa si ya esta creado? entonces deberia primero verificar eso
 			procesos_espera_entrada_salida *procesosEnEspera = encontrar_proceso_en_espera(dispositivo);
-
+		///ESTA MAAAAL lo hice mal el tiempo puede ser distinto ojo con eso
 			if (procesosEnEspera != NULL)
 			{
 				pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
@@ -1202,7 +1203,7 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 		pthread_mutex_lock(&MUTEX_NEW);
 		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChicoTamanioBytes);
 		actualizar_metrica(pcb_inicial,ESTADO_NEW);
-		log_info(logger,"Ingresa a new %s",pcb_inicial->nombre_archivo);
+		log_info(logger,"Ingresa a new %s con pid %d",pcb_inicial->nombre_archivo,pcb_inicial->pid);
 		pthread_mutex_unlock(&MUTEX_NEW);
 	}
 	else{
