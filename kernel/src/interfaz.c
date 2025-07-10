@@ -1198,9 +1198,11 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
 	
 	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0){
-		actualizar_metrica(pcb_inicial,ESTADO_NEW);
+
 		pthread_mutex_lock(&MUTEX_NEW);
 		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChicoTamanioBytes);
+		actualizar_metrica(pcb_inicial,ESTADO_NEW);
+		log_info(logger,"Ingresa a new %s",pcb_inicial->nombre_archivo);
 		pthread_mutex_unlock(&MUTEX_NEW);
 	}
 	else{
