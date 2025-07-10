@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["Archivo","0","./kernel.config"],
+      "args": ["PLANI_LYM_PLAZO","0","./kernelPruebaPlanificacionML.config"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

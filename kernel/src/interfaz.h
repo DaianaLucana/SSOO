@@ -201,5 +201,7 @@ void  enviar_suspension_memoria(uint32_t pid);
 
 void desuspender_proceso_memoria(int conexion,uint32_t pid);
 
+procesos_espera_entrada_salida *encontrar_proceso_en_espera_tiempo(char *dispositivo,uint32_t tiempo);
 
+procesos_espera_entrada_salida *encontrar_proceso_en_espera_sin_mutex(char *dispositivo);
 #endif
