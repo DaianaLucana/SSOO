@@ -499,7 +499,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			// aca tengo que verificar que mis dos listas
 			dispositivo_io *dispositivio_io = encuentro_dispositivo_io(fd_conexion);
 			proceso_blocked_a_ready(dispositivio_io->proceso_actual);
-			
+			log_info(logger,"finalizo IO %d",dispositivio_io->proceso_actual);
 			dispositivio_io->estado = 'L';
 			dispositivio_io->proceso_actual = 0;
 			// Aca entonces deberiamos ver que IO quedan pendiente y asignarselas
@@ -515,6 +515,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			if (dispositivoEncontrado->estado == 'O')
 			{
 				syscall_exit(dispositivoEncontrado->proceso_actual);
+				sem_post(&sem_nuevo_proceso);
 			}
 
 			free(dispositivoEncontrado);
@@ -622,7 +623,9 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			actualizar_pc_en_lista(dt->pid,dt->pc,&MUTEX_EXEC,listaExec);
 
 
-
+			if(dt->pid == 2){
+				int dos = 2;
+			}
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 
 			break;
@@ -1031,10 +1034,10 @@ void asignar_a_un_proceso(dispositivo_io *d_io)
 procesos_espera_entrada_salida *encontrar_proceso_en_espera(char *dispositivo)
 {
 	pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
-	for (int i = 0; i < list_size(lista_cpus); i++)
+	for (int i = 0; i < list_size(lista_procesos_espera_entrada_salida); i++)
 	{
-		procesos_espera_entrada_salida *procesosEnEspera = list_get(lista_cpus, i);
-		if (procesosEnEspera->dispositivo == dispositivo)
+		procesos_espera_entrada_salida *procesosEnEspera = list_get(lista_procesos_espera_entrada_salida, i);
+		if (strcmp(procesosEnEspera->dispositivo, dispositivo) == 0)
 		{
 			pthread_mutex_unlock(&MUTEX_PROCESOS_ESPERA);
 			return procesosEnEspera;
@@ -1046,48 +1049,23 @@ procesos_espera_entrada_salida *encontrar_proceso_en_espera(char *dispositivo)
 
 void proceso_blocked_a_ready(uint32_t pid)
 {
-	pcb* proceso_pcb;
-	bool validar = true;
-	pthread_mutex_lock(&MUTEX_BLOCKED);
-	//pcb *proceso_pcb = obtener_pcb_lista_segun_pid(listaBlocked, &MUTEX_BLOCKED, pid);
+    pcb* proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
+    if (proceso != NULL) {
+        actualizar_tiempo(proceso, ESTADO_BLOCKED);
+        agregar_pcb_a_lista(proceso, listaReady, &MUTEX_COLA_READY, ESTADO_READY);
+        log_info(logger, "## %d finalizó IO y pasa a READY", pid);
+        log_info(logger, "## %d Pasa del estado BLOCKED al estado READY", pid);
+        sem_post(&sem_ready);
+        return;
+    }
 
-	if (list_size(listaBlocked) > 0 )
-	{
-		for(int i = 0;i < list_size(listaBlocked);i++)
-		{			
-			proceso_pcb = list_get(listaBlocked, i);
-        	if (proceso_pcb->pid == pid)
-        	{
-					validar = false;
-					// remove de la lista con ese pid
-					pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
-					// actualizo el tiempo
-
-					actualizar_tiempo(proceso, ESTADO_BLOCKED);
-					// lo meto en ready
-					agregar_pcb_a_lista(proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
-					log_info(logger, "## %d finalizó IO y pasa a READY", pid);
-					log_info(logger, "## %d Pasa del estado BLOCKED al estado READY", pid);
-					sem_post(&sem_nuevo_proceso);
-			}
-			
-        }	
-	}
-	if(validar) 
-	{
-			// remove de la lista con ese pid
-			pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_SUSPD_BLOCKED, listaSuspBlocked);
-			// actualizo el tiempo
-
-			actualizar_tiempo(proceso, ESTADO_SUSP_BLOCKED);
-			// lo meto en ready
-			agregar_pcb_a_lista(proceso,listaSuspReady,&MUTEX_SUSPD_READY,ESTADO_SUSP_READY);
-				
-			log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
-			sem_post(&sem_nuevo_proceso);
-	}
-
-	pthread_mutex_unlock(&MUTEX_BLOCKED);
+    proceso = sacar_proceso_de_lista(pid, &MUTEX_SUSPD_BLOCKED, listaSuspBlocked);
+    if (proceso != NULL) {
+        actualizar_tiempo(proceso, ESTADO_SUSP_BLOCKED);
+        agregar_pcb_a_lista(proceso, listaSuspReady, &MUTEX_SUSPD_READY, ESTADO_SUSP_READY);
+        log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
+        sem_post(&sem_nuevo_proceso);
+    }
 }
 
 
