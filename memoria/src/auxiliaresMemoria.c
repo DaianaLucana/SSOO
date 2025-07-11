@@ -353,14 +353,20 @@ void agregar_a_lista_bloques(int cantidad_bloques){
 }
 
 int encontrar_asignar_bloque_libre(uint32_t pid){
+
     pthread_mutex_lock(&mutex_bloques);
+    
     for (int i = 0; i < list_size(lista_bloques_swap); i++) {
+        
         int* valor = list_get(lista_bloques_swap, i);
+        
         if (*valor == -1) {
             int* nuevo_pid = malloc(sizeof(int));
             *nuevo_pid = pid;
 
             list_replace_and_destroy_element(lista_bloques_swap, i, nuevo_pid, free);
+            log_info(logger, "Bloque %d asignado a PID %d", i, pid);
+            
             pthread_mutex_unlock(&mutex_bloques);
             return i;
         }
