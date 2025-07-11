@@ -150,7 +150,7 @@ void push_cola_pids_procesos_espera(t_queue* pids,uint32_t pid);
 
 dispositivo_io* encontrar_io_por_fd_conexion(int fd_conexion);
 
-void proceso_blocked_a_ready(uint32_t pid);
+void proceso_blocked_a_ready(uint32_t pid,bool);
 
 void actualizar_pc_en_lista(uint32_t pid, uint32_t nuevo_pc, pthread_mutex_t* mutex, t_list* lista);
 
@@ -201,5 +201,7 @@ void  enviar_suspension_memoria(uint32_t pid);
 
 void desuspender_proceso_memoria(int conexion,uint32_t pid);
 
+procesos_espera_entrada_salida *encontrar_proceso_en_espera_tiempo(char *dispositivo,uint32_t tiempo);
 
+procesos_espera_entrada_salida *encontrar_proceso_en_espera_sin_mutex(char *dispositivo);
 #endif
