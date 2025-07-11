@@ -499,7 +499,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			// aca tengo que verificar que mis dos listas
 			dispositivo_io *dispositivio_io = encuentro_dispositivo_io(fd_conexion);
 			proceso_blocked_a_ready(dispositivio_io->proceso_actual,false);
-			log_info(logger,"finalizo IO %d",dispositivio_io->proceso_actual);
+			log_info(logger,"finalizo IO %d con fd-conexion %d",dispositivio_io->proceso_actual,dispositivio_io->fd_conexion);
 			dispositivio_io->estado = 'L';
 			dispositivio_io->proceso_actual = 0;
 			// Aca entonces deberiamos ver que IO quedan pendiente y asignarselas
@@ -862,7 +862,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 
 			// que pasa si ya esta creado? entonces deberia primero verificar eso
 			procesos_espera_entrada_salida *procesosEnEspera = encontrar_proceso_en_espera_tiempo(dispositivo,tiempo);
-		///ESTA MAAAAL lo hice mal el tiempo puede ser distinto ojo con eso
+		
 			if (procesosEnEspera != NULL)
 			{
 				pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
