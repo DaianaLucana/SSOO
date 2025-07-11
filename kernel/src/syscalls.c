@@ -71,45 +71,22 @@ void syscall_dump_memory(uint32_t pid){
           uint32_t tamanio_buff;
           respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
          //terminamos la conexion sin importar si se pudo o no hacer dump
-        
+            close(conexion_memoria);
          if(strcmp(respuesta,"FIN_DUMP")==0){
             
             log_info(logger, "## %d finalizó DUMP MEMORY y pasa a READY",pid);
-            proceso_blocked_a_ready(pid);
-            close(conexion_memoria);
+            proceso_blocked_a_ready(pid,true);
+            
         }else{
+            log_info(logger, "## %d no se logro hacer DUMP MEMORY",pid);
             syscall_exit(pid,ESTADO_BLOCKED,&MUTEX_BLOCKED,listaBlocked);
             sem_post(&sem_nuevo_proceso);
             sem_post(&sem_cpu_libre);
-        }
+     }
+     
     }
-    }
+}
 
-// void* espera_respuesta_dump(void* espera_dump){
-//      espera_dump_t* datos_espera_dump = (espera_dump_t*) espera_dump;
-
-//     uint32_t codigo_operacion = recibir_operacion(datos_espera_dump->conexion_memoria);
-//     if (codigo_operacion == MENSAJE) {
-//         uint32_t tamanio;
-//         char* respuesta = recibir_buffer(&tamanio, datos_espera_dump->conexion_memoria);
-
-//         if (strcmp(respuesta, "FIN_DUMP") == 0) {
-//             log_info(logger, "## %d finalizó DUMP MEMORY y pasa a READY", datos_espera_dump->pid);
-//             proceso_blocked_a_ready(datos_espera_dump->pid);
-//         } else {
-//             syscall_exit(datos_espera_dump->pid);
-//             sem_post(&sem_nuevo_proceso);
-//             sem_post(&sem_cpu_libre);
-//         }
-
-//         free(respuesta);
-//     }
-
-//     close(datos_espera_dump->conexion_memoria);
-//     free(datos_espera_dump);
-//     return NULL;
-
-// }
 
 void enviar_proceso_dump(int conexion_memoria,uint32_t pid){
     t_paquete *paquete = malloc(sizeof(t_paquete));

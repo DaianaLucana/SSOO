@@ -61,7 +61,7 @@ void planificador_corto_plazo()
 			enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid, proceso->pc);
 
 
-			log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
+			log_info(logger, "## (%d) Pasa de READY a EXEC archivo %s", proceso->pid,proceso->nombre_archivo);
 		}
 	
 }
@@ -498,7 +498,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			// si finalizo entonces recibo solo el codigo unicamente
 			// aca tengo que verificar que mis dos listas
 			dispositivo_io *dispositivio_io = encuentro_dispositivo_io(fd_conexion);
-			proceso_blocked_a_ready(dispositivio_io->proceso_actual);
+			proceso_blocked_a_ready(dispositivio_io->proceso_actual,false);
 			log_info(logger,"finalizo IO %d",dispositivio_io->proceso_actual);
 			dispositivio_io->estado = 'L';
 			dispositivio_io->proceso_actual = 0;
@@ -1090,13 +1090,15 @@ procesos_espera_entrada_salida *encontrar_proceso_en_espera_tiempo(char *disposi
 	return NULL;
 }
 
-void proceso_blocked_a_ready(uint32_t pid)
+void proceso_blocked_a_ready(uint32_t pid,bool vieneDeDump)
 {
     pcb* proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
     if (proceso != NULL) {
         actualizar_tiempo(proceso, ESTADO_BLOCKED);
         agregar_pcb_a_lista(proceso, listaReady, &MUTEX_COLA_READY, ESTADO_READY);
+		if(!vieneDeDump){
         log_info(logger, "## %d finalizó IO y pasa a READY", pid);
+		}
         log_info(logger, "## %d Pasa del estado BLOCKED al estado READY", pid);
         sem_post(&sem_ready);
         return;
