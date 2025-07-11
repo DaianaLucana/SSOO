@@ -735,34 +735,35 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 }
 
 t_tabla_de_pagina* crear_arbol_de_paginacion_completo() {
-    uint32_t total_frames = configs->tamanio_memoria / configs->tamanio_pagina;
+    log_info(logger, "Iniciando creación de estructura de paginación fija...");
+
     int cant_niveles = configs->cant_niveles;
     int entradas_por_tabla = configs->entradas_por_tabla;
 
-    // Calcular cuántas tablas se necesitan por nivel
-    t_list* cant_tablas_por_nivel = list_create();
-    double elementos_a_direccionar = total_frames;
-
-    for (int i = 0; i < cant_niveles; i++) {
-        uint32_t tablas_necesarias = (uint32_t)ceil(elementos_a_direccionar / entradas_por_tabla);
-        uint32_t* ptr_tablas = malloc(sizeof(uint32_t));
-        *ptr_tablas = tablas_necesarias;
-        list_add(cant_tablas_por_nivel, ptr_tablas);
-        elementos_a_direccionar = tablas_necesarias;
-    }
-
-    // Ahora cant_tablas_por_nivel contiene [cant_ultimo_nvl, cant_anteultimo_nvl, ..., cant_primer_nvl]
-    if (*((uint32_t*)list_get(cant_tablas_por_nivel, cant_niveles - 1)) > 1) {
-        log_error(logger, "Configuración inválida: se necesitaría más de una tabla de Nivel 1.");
-        list_destroy_and_destroy_elements(cant_tablas_por_nivel, free);
+    if (cant_niveles <= 0) {
+        log_error(logger, "Configuración inválida: CANTIDAD_NIVELES debe ser mayor a 0.");
         return NULL;
     }
 
-    // Crear todas las tablas para cada nivel
-    t_list* listas_de_tablas = list_create(); // Contendrá N listas, una por cada nivel
+    // Calculo la cantidad de tablas necesarias para cada nivel
+    // cant_tablas_por_nivel guarda la cantidad de tablas que se necesitan por cada nivel. 
+    //(en indice 0 guarda la cantidad de tablas del nivel 1, en indice 1 guarda las del nivel 2, etc)
+    t_list* cant_tablas_por_nivel = list_create();
+
+    int cant_actual = 1;
+    for (int i = 0; i < cant_niveles; i++) {
+        uint32_t* ptr_cant = malloc(sizeof(uint32_t));
+        *ptr_cant = cant_actual;
+        list_add(cant_tablas_por_nivel, ptr_cant);
+        cant_actual *= entradas_por_tabla; // Preparo la cantidad para el siguiente nivel
+    }
+
+    // Creo todas las instancias de las tablas
+    // listas_de_tablas es una lista que contiene N sub-listas, una para cada nivel
+    t_list* listas_de_tablas = list_create();
     for (int nivel = 1; nivel <= cant_niveles; nivel++) {
         t_list* tablas_del_nivel_actual = list_create();
-        uint32_t cantidad = *((uint32_t*)list_get(cant_tablas_por_nivel, cant_niveles - nivel));
+        uint32_t cantidad = *((uint32_t*)list_get(cant_tablas_por_nivel, nivel - 1));
         
         for (int i = 0; i < cantidad; i++) {
             list_add(tablas_del_nivel_actual, crear_tabla_de_nivel(nivel));
@@ -770,40 +771,48 @@ t_tabla_de_pagina* crear_arbol_de_paginacion_completo() {
         list_add(listas_de_tablas, tablas_del_nivel_actual);
     }
 
-    // Enlazar las tablas entre sí (de arriba hacia abajo) ---
-    for (int nivel_padre = 1; nivel_padre < cant_niveles; nivel_padre++) {
-        t_list* tablas_padre = list_get(listas_de_tablas, nivel_padre - 1);
-        t_list* tablas_hijo = list_get(listas_de_tablas, nivel_padre);
+    // Enlazo las tablas entre si
+    // Itero desde el nivel 2 hacia abajo.
+    for (int nivel_hijo = 2; nivel_hijo <= cant_niveles; nivel_hijo++) {
+        t_list* tablas_padre = list_get(listas_de_tablas, nivel_hijo - 2); // Nivel N-1 (inicialmente nivel 1, indice 0)
+        t_list* tablas_hijo = list_get(listas_de_tablas, nivel_hijo - 1);  // Nivel N
 
+        // Asigno cada tabla hija a su entrada padre correspondiente.
         for (int i = 0; i < list_size(tablas_hijo); i++) {
+            // Calculamos a qué padre y a qué entrada pertenece esta tabla hija.
             int indice_tabla_padre = i / entradas_por_tabla;
             int indice_entrada_en_padre = i % entradas_por_tabla;
 
-            t_tabla_de_pagina* tabla_padre_actual = list_get(tablas_padre, indice_tabla_padre);
-            t_entrada* entrada_actual = list_get(tabla_padre_actual->entradas, indice_entrada_en_padre);
-            
-            entrada_actual->ptrTabla = list_get(tablas_hijo, i);
+            // Obtenemos los punteros necesarios
+            t_tabla_de_pagina* tabla_hija_actual = list_get(tablas_hijo, i);
+            t_tabla_de_pagina* tabla_padre_correspondiente = list_get(tablas_padre, indice_tabla_padre);
+            t_entrada* entrada_a_enlazar = list_get(tabla_padre_correspondiente->entradas, indice_entrada_en_padre);
+
+            // Enlazamos
+            entrada_a_enlazar->ptrTabla = tabla_hija_actual;
         }
     }
 
-    // Limpieza y retorno de la raíz ---
-    t_tabla_de_pagina* raiz = list_get(list_get(listas_de_tablas, 0), 0);
+    t_tabla_de_pagina* tabla_nvl_1 = list_get(list_get(listas_de_tablas, 0), 0);
     
-    // Liberamos las listas contenedoras, pero no su contenido (las tablas y las listas de tablas)
+    // Libero la memoria
     list_destroy_and_destroy_elements(cant_tablas_por_nivel, free);
-    for(int i = 0; i < list_size(listas_de_tablas); i++){
+    for (int i = 0; i < list_size(listas_de_tablas); i++) {
         list_destroy(list_get(listas_de_tablas, i));
     }
     list_destroy(listas_de_tablas);
     
-    return raiz;
+    log_info(logger, "Estructura de paginacion creada exitosamente con %d niveles y %d entradas por tabla.", 
+             cant_niveles, entradas_por_tabla);
+
+    return tabla_nvl_1;
 }
 
 void asignar_frames_a_proceso(t_value_proceso* value_proceso, int paginas_necesarias, uint32_t pid) {
     t_tabla_de_pagina* tabla_L1 = value_proceso->tabla_primer_nvl;
 
     for (int i = 0; i < paginas_necesarias; i++) {
-        // --- Cálculo dinámico de índices para N niveles ---
+        // Cálculo de índices para N niveles
         int indices[configs->cant_niveles];
         int pagina_logica_actual = i;
 
@@ -812,14 +821,14 @@ void asignar_frames_a_proceso(t_value_proceso* value_proceso, int paginas_necesa
             pagina_logica_actual = floor(pagina_logica_actual / configs->entradas_por_tabla);
         }
 
-        // --- Navegación dinámica del árbol ---
+        // Navego dinámicamente el árbol
         t_tabla_de_pagina* tabla_actual = tabla_L1;
         for (int nivel = 1; nivel < configs->cant_niveles; nivel++) {
             t_entrada* entrada_intermedia = list_get(tabla_actual->entradas, indices[nivel - 1]);
             tabla_actual = entrada_intermedia->ptrTabla;
         }
         
-        // --- Asignación en la tabla de último nivel ---
+        // Asigno en la tabla de último nivel
         t_entrada_ult_tabla* entrada_final = list_get(tabla_actual->entradas, indices[configs->cant_niveles - 1]);
         
         int frame_libre = encontrar_y_asignar_primer_frame_libre(pid, i);
