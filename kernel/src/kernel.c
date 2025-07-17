@@ -20,10 +20,11 @@ int main(int argc, char *argv[])
   
     // Inicializar logger y config
     //./kernel.config
+    t_config* ip_config = iniciar_config("./ip.config");
     t_config* config = iniciar_config(rutaConfig);
 
-    char* ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    char* puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    char* ip_memoria = config_get_string_value(ip_config, "IP_MEMORIA");
+    char* puerto_memoria = config_get_string_value(ip_config, "PUERTO_MEMORIA");
     char *corto_plazo = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
     char *largo_plazo = config_get_string_value(config,"ALGORITMO_INGRESO_A_READY");
     double alfa = 	config_get_double_value (config,"ALFA");
@@ -93,6 +94,7 @@ int main(int argc, char *argv[])
     free(datosDispatch);
     free(datosInterrupt);
     free(datos_planificador);
+    config_destroy(ip_config);
     terminar_programa(fd_conexion_memoria, logger, config);
     finalizar_semaforos();
   
