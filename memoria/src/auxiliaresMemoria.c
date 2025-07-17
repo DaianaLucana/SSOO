@@ -12,7 +12,7 @@ void *atender_cliente(void *datosSinTipo)
 	
 	free(datos->fd_conexion_ptr);
 	free(datos); // Liberamos memoria reservada
-	char* respuesta_operacion = NULL; // Para mensajes como "OK", "ERROR"
+	// Los "char* respuesta_operacion" son para mensajes como "OK", "ERROR", etc.
 
 	while (1) //habria que agregar una condicion de salida para cortar el programa manualmente
 	{
@@ -26,25 +26,28 @@ void *atender_cliente(void *datosSinTipo)
 			enviar_mensaje(mensaje,fd_conexion);									
 			break;
 		case PROCESO:
+            char* respuesta_operacion1 = NULL;
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
             pthread_mutex_lock(&mutex_frames_y_diccionario);
-			respuesta_operacion = guardar_proceso(info_proceso); //hacer dinamico
+			respuesta_operacion1 = guardar_proceso(info_proceso); //hacer dinamico
             pthread_mutex_unlock(&mutex_frames_y_diccionario);
 
-			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
+			enviar_mensaje(respuesta_operacion1, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
 			//imprimir_diccionario_completo();
 			//imprimir_estado_frames();
 
-			if (strcmp(respuesta_operacion, "OK") == 0)
+			if (strcmp(respuesta_operacion1, "OK") == 0)
 			log_info(logger, "## PID: %d - Proceso Creado - Tamaño: %d", info_proceso->pid, info_proceso->tamanio_bytes_archivo);
 
 			free(info_proceso->nombre_archivo);
 			free(info_proceso);
 			break;
 		case DESTRUCCION_PROCESO:
+            char* respuesta_operacion2 = NULL;    
+
 			//Recibo el pid del proceso a destruir
 			uint32_t pid_entero = recibir_pid(fd_conexion);
 			//Transformo el pid a string
@@ -56,12 +59,12 @@ void *atender_cliente(void *datosSinTipo)
             
             // Es más seguro verificar si el proceso existe ANTES de intentar acceder a sus métricas
             if (value == NULL) {
-                respuesta_operacion = "ERROR_PROCESO_NO_EXISTE";
+                respuesta_operacion2 = "ERROR_PROCESO_NO_EXISTE";
             } else {
                 t_metricas_proceso metricasLog = *(value->metricas); // Copia segura
-                respuesta_operacion = destruirProceso(pid_str); // Ahora destruirProceso solo remueve y libera
+                respuesta_operacion2 = destruirProceso(pid_str); // Ahora destruirProceso solo remueve y libera
                 
-                if (strcmp(respuesta_operacion, "OK") == 0) {
+                if (strcmp(respuesta_operacion2, "OK") == 0) {
                     log_info(logger, "## PID: %s - Proceso Destruido - Metricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
                         pid_str,metricasLog.cant_accesos_a_TTDPP,metricasLog.cant_instruccs_solicitadas,
                         metricasLog.cant_bajadas_swap,metricasLog.cant_subidas_memoria,
@@ -74,7 +77,7 @@ void *atender_cliente(void *datosSinTipo)
             //imprimir_diccionario_completo();
             //imprimir_estado_frames();
 			
-			enviar_mensaje(respuesta_operacion, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
+			enviar_mensaje(respuesta_operacion2, fd_conexion); //Enviar mensaje de confirmación a Kernel, OK o ERROR
 			
 			free(pid_str); //libero el pid que recibi como string
 			break;
@@ -165,11 +168,12 @@ void *atender_cliente(void *datosSinTipo)
             
             break;
         case DESUSPENDER_PROCESO:
+            char* respuesta_operacion3 = NULL;
             uint32_t pid_desuspender = recibir_pid(fd_conexion);
             pthread_mutex_lock(&mutex_frames_y_diccionario);
-            respuesta_operacion = sacar_de_swap(pid_desuspender);
+            respuesta_operacion3 = sacar_de_swap(pid_desuspender);
             pthread_mutex_unlock(&mutex_frames_y_diccionario);
-            enviar_mensaje(respuesta_operacion, fd_conexion);
+            enviar_mensaje(respuesta_operacion3, fd_conexion);
             log_info(logger, "## PID: %d - SALIO DE SWAP",pid_desuspender);
             
             break;
