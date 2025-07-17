@@ -158,13 +158,17 @@ void *atender_cliente(void *datosSinTipo)
 			break;
         case SUSPENDER_PROCESO:
             uint32_t pid_suspender = recibir_pid(fd_conexion);
+            pthread_mutex_lock(&mutex_frames_y_diccionario);
             pasar_a_swap(pid_suspender);
+            pthread_mutex_unlock(&mutex_frames_y_diccionario);
             log_info(logger, "## PID: %d - PASO A SWAP",pid_suspender);
             
             break;
         case DESUSPENDER_PROCESO:
             uint32_t pid_desuspender = recibir_pid(fd_conexion);
+            pthread_mutex_lock(&mutex_frames_y_diccionario);
             respuesta_operacion = sacar_de_swap(pid_desuspender);
+            pthread_mutex_unlock(&mutex_frames_y_diccionario);
             enviar_mensaje(respuesta_operacion, fd_conexion);
             log_info(logger, "## PID: %d - SALIO DE SWAP",pid_desuspender);
             
@@ -303,9 +307,9 @@ void pasar_a_swap(uint32_t proceso){
     struct stat st;
     char* pid_str = string_itoa(proceso);
     //Busco el proceso para saber cuantas paginas ocupa
-    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    
     t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, pid_str);
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    
     
     int cant_paginas = (int)ceil((double)value->tamanio_proceso/configs->tamanio_pagina);
     
@@ -313,13 +317,16 @@ void pasar_a_swap(uint32_t proceso){
         int bloques_faltantes = cant_paginas - bloques_swap_libres();
         //entonces truncamos el archivo con la cantidad de bloques
         //que faltan al final del archivo
-    
+        pthread_mutex_lock(&mutex_fd_swap);
         fstat(fd_swap, &st);  // Obtener tamaño actual
         off_t tamanio_actual = st.st_size;
 
         off_t nuevo_tamano = tamanio_actual + (bloques_faltantes * configs->tamanio_pagina);
         ftruncate(fd_swap, nuevo_tamano);
+        pthread_mutex_unlock(&mutex_fd_swap);
+        
         agregar_a_lista_bloques(bloques_faltantes);
+        
 
     }
     
@@ -354,61 +361,58 @@ void agregar_a_lista_bloques(int cantidad_bloques){
 
 int encontrar_asignar_bloque_libre(uint32_t pid){
 
-    pthread_mutex_lock(&mutex_bloques);
-    
+     int bloque_encontrado = -1;
+    //si no se encuentra nada devuelve -1
+    pthread_mutex_lock(&mutex_bloques); // 
+
     for (int i = 0; i < list_size(lista_bloques_swap); i++) {
-        
         int* valor = list_get(lista_bloques_swap, i);
-        
         if (*valor == -1) {
             int* nuevo_pid = malloc(sizeof(int));
             *nuevo_pid = pid;
 
             list_replace_and_destroy_element(lista_bloques_swap, i, nuevo_pid, free);
-            log_info(logger, "Bloque %d asignado a PID %d", i, pid);
-            
-            pthread_mutex_unlock(&mutex_bloques);
-            return i;
+            bloque_encontrado = i;
+
+            log_info(logger, "Bloque %d asignado a PID %d", i, pid); 
+
+            break;
         }
     }
-    pthread_mutex_unlock(&mutex_bloques);
-    return -1; // No hay bloques libres
+
+    pthread_mutex_unlock(&mutex_bloques); 
+
+    return bloque_encontrado;
 
 }
-
+//debe ser llamada dentro de un mutex_frames_y_diccionario
 void escribir_en_swap(uint32_t proceso){
 
     usleep(configs->retardo_swap*1000);
-
-    pthread_mutex_lock(&mutex_frames);
-
     for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++ ){
         t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
         if(aux_frame->pid_proceso == proceso){
             int bloque_libre = encontrar_asignar_bloque_libre(proceso);
-            // t_recepcion_lectura* aux = malloc(sizeof(t_recepcion_lectura));
-            // aux->direccion = nro_frame*(configs->tamanio_pagina);
-            // aux->pid = proceso;
-            // aux->tamanio = configs->tamanio_pagina;
-            // //si uso este leer_direccion seria mejor sacar el usllep de retardo de adentro
-            // char* buffer = leer_direccion(aux);
-            // free(aux);
+            
             char* buffer = leer_frame(nro_frame);
             int offset = bloque_libre * configs->tamanio_pagina;
+
+            pthread_mutex_lock(&mutex_fd_swap);
             lseek(fd_swap, offset, SEEK_SET);
             write(fd_swap, buffer, configs->tamanio_pagina);
+            pthread_mutex_unlock(&mutex_fd_swap);
+            
             free(buffer);
         }
     }
 
-    pthread_mutex_unlock(&mutex_frames);
+    
 
     liberar_frames_de_proceso(proceso);
     char* pid_str = string_itoa(proceso);
-    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    
     t_value_proceso* auxiliar = dictionary_get(dicc_pids_con_instrucciones, pid_str);
     auxiliar->metricas->cant_bajadas_swap++;
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
 
     free(pid_str);
     
@@ -426,6 +430,7 @@ char* leer_frame(int nro_frame){
 
 
 void iniciar_swap(){
+    pthread_mutex_lock(&mutex_fd_swap);
      fd_swap = open(configs->pathSwapfile, O_RDWR | O_CREAT, S_IRUSR | S_IWUSR);
     if (fd_swap == -1) {
         log_error(logger, "No se pudo crear el archivo %s", configs->pathSwapfile);
@@ -436,7 +441,7 @@ void iniciar_swap(){
     lista_bloques_swap = list_create();
     //inicializamos la lista_bloques_swap con -1
      agregar_a_lista_bloques(cant_bloques_swap);
-    
+    pthread_mutex_unlock(&mutex_fd_swap);
 }
 
 void atender_peticion_escritura(t_recepcion_escritura* recepcion_E){
