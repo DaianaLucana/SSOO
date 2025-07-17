@@ -30,7 +30,6 @@ void *atender_cliente(void *datosSinTipo)
 			t_info_nuevo_proceso* info_proceso = recibir_nuevo_proceso(fd_conexion); //leer descripcion en recibir_nuevo_proceso
 
 			// "guardar_proceso" retorna "OK" o "ERROR", por eso esta dentro de enviar_mensaje, para mas info ver definicion
-            pthread_mutex_lock(&mutex_frames_y_diccionario);
 			respuesta_operacion1 = guardar_proceso(info_proceso); //hacer dinamico
             pthread_mutex_unlock(&mutex_frames_y_diccionario);
 
@@ -99,10 +98,9 @@ void *atender_cliente(void *datosSinTipo)
 			t_recepcion_lectura* recepcion_L = recibir_instruccion_lectura(fd_conexion);
 			char* datos = leer_direccion(recepcion_L); //busco el dato en la direccion fisica del void
             char* pid_lectura_str =  string_itoa(recepcion_L->pid);
-            pthread_mutex_lock(&mutex_diccionario_instrucciones);
             t_value_proceso* valueL = dictionary_get(dicc_pids_con_instrucciones, pid_lectura_str);
             valueL->metricas->cant_lecturas_memoria++;
-            pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+            pthread_mutex_unlock(&mutex_frames_y_diccionario);
         
 			enviar_mensaje(datos, fd_conexion); //Envia los datos leídos al CPU (Cuando CPU lo implemente)
             
@@ -115,14 +113,13 @@ void *atender_cliente(void *datosSinTipo)
 		case PETICION_ESCRITURA:
 			/*Ante un pedido de escritura, escribir lo indicado en la posición pedida. En caso satisfactorio se responderá un mensaje de "OK".*/
 			t_recepcion_escritura* recepcion_E = recibir_instruccion_escritura(fd_conexion);
-    
+                
             // Llamar a la función que maneja la escritura
             atender_peticion_escritura(recepcion_E);
             char*pid_escritura_str =  string_itoa(recepcion_E->pid);
-            pthread_mutex_lock(&mutex_diccionario_instrucciones);
             t_value_proceso* valueE = dictionary_get(dicc_pids_con_instrucciones,pid_escritura_str);
             valueE->metricas->cant_escrituras_memoria++;
-            pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+            pthread_mutex_unlock(&mutex_frames_y_diccionario);
             
             enviar_mensaje("OK", fd_conexion); // Cuando CPU lo implemente, enviar mensaje de confirmación
             log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d",
@@ -459,10 +456,8 @@ void atender_peticion_escritura(t_recepcion_escritura* recepcion_E){
     }
     
     usleep(configs->retardo_memoria * 1000); // Simular retardo
-
-    pthread_mutex_lock(&mutex_memoria_usuario);
+    pthread_mutex_lock(&mutex_frames_y_diccionario);
     memcpy(memoria_usuario + direccion, datos, tamanio); //escribo en la memoria
-    pthread_mutex_unlock(&mutex_memoria_usuario);
 }
 
 char* leer_direccion(t_recepcion_lectura* recepcionL){ //lee la direccion de la memoria segun el tamanio
@@ -476,6 +471,7 @@ char* leer_direccion(t_recepcion_lectura* recepcionL){ //lee la direccion de la 
     usleep(configs->retardo_memoria * 1000);
 
     char* datos = malloc(tamanio+1);
+    pthread_mutex_lock(&mutex_frames_y_diccionario);
     memcpy(datos, memoria_usuario + direccion, tamanio);
     datos[tamanio] = '\0'; // Asegurar que la cadena esté terminada en nulo
 
@@ -501,9 +497,9 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,e
     sprintf(key_pid, "%d", peticion->pid);
 
     // 1. Obtener el proceso y su tabla de primer nivel del diccionario.
-    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    pthread_mutex_lock(&mutex_frames_y_diccionario);
     t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    
     
     t_tabla_de_pagina* tabla_actual = value->tabla_primer_nvl; // Tabla de primer nivel del proceso
 
@@ -534,6 +530,8 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,e
     // Simular retardo y actualizar métricas para el último acceso
     usleep(configs->retardo_memoria * 1000);
     value->metricas->cant_accesos_a_TTDPP++;
+
+    pthread_mutex_unlock(&mutex_frames_y_diccionario);
     
     log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Frame Encontrado: %d",
         peticion->pid, configs->cant_niveles, indice_entrada_tabla_final, entrada_tabla_final->nroFrame);
@@ -604,7 +602,7 @@ char* realizar_dump(uint32_t pid_a_dump){
     //en el modulo memoria no hay casos en los que se 
 
 		//un mutex para recorrer la lista_frames ?
-		pthread_mutex_lock(&mutex_frames);
+		pthread_mutex_lock(&mutex_frames_y_diccionario);
 		//recorremos los frames en busca del que tiene la pagina i del proceso
 		for(int nro_frame = 0; nro_frame < list_size(lista_frames); nro_frame++){
 			t_info_frame* aux_frame = list_get(lista_frames,nro_frame);
@@ -620,7 +618,7 @@ char* realizar_dump(uint32_t pid_a_dump){
 			    }
  
 		}
-		pthread_mutex_unlock(&mutex_frames);
+		pthread_mutex_unlock(&mutex_frames_y_diccionario);
 	
 
 
@@ -679,7 +677,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	sprintf(key_pid, "%d", pid); //paso el pid a string
 
 	//Busco el pid en el diccionario
-	pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    pthread_mutex_lock(&mutex_frames_y_diccionario);
 	t_value_proceso* value = dictionary_get(dicc_pids_con_instrucciones, key_pid);
 
 	if (pc >= list_size(value->instrucciones)) {
@@ -688,7 +686,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 
 	t_list* instrucciones = value->instrucciones;
     value->metricas->cant_instruccs_solicitadas++;
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    pthread_mutex_unlock(&mutex_frames_y_diccionario);
 
 	return list_get(instrucciones, pc); //retorna la instruccion en el indice indicado por pc
 }
@@ -721,6 +719,8 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
 	// Calcular páginas y verificar espacio
     int paginas_necesarias = (int)ceil((double)info_proceso->tamanio_bytes_archivo / configs->tamanio_pagina);
 	
+    pthread_mutex_lock(&mutex_frames_y_diccionario);
+
     if (contar_frames_libres_en_lista() < paginas_necesarias) {
 		log_error(logger, "No hay suficientes frames libres para el proceso %d. Necesarios: %d, Libres: %d", 
 				info_proceso->pid, paginas_necesarias, contar_frames_libres_en_lista());
