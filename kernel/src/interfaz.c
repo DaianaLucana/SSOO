@@ -44,24 +44,44 @@ void planificador_corto_plazo()
 			// todo esto funciona con FIFO
 			sem_wait(&sem_ready);
 			sem_wait(&sem_cpu_libre); //
+			int dispatch;
+			pcb *proceso;
+			pthread_mutex_lock(&MUTEX_COLA_READY);
 
-			pcb *proceso = obtener_pcb_lista(listaReady,&MUTEX_COLA_READY);
+			if (list_size(listaReady) > 0 )
+			{
+				//busco el primero ya que es el siguiente que sigue 
+				proceso = list_get(listaReady, 0);
+			}
 			
-			remover_pcb_de_lista(proceso,listaReady,&MUTEX_COLA_READY);
+			list_remove_element(listaReady,proceso);
+
+
+			pthread_mutex_unlock(&MUTEX_COLA_READY);
+
+
 
 			actualizar_tiempo(proceso, ESTADO_READY);
-				
+			
+			pthread_mutex_lock(&MUTEX_LISTA_CPUS);
 			cpu_datos *cpu = seleccionar_cpu_libre();
 
 			cpu->procesoEnEjecucion = proceso;
+			dispatch = cpu->dispatch;
+			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 
 
-			agregar_pcb_listaExec(proceso);
+			pthread_mutex_lock(&MUTEX_EXEC);
 
-			enviar_paquete_proceso_cpu(cpu->dispatch, proceso->pid, proceso->pc);
+			actualizar_metrica(proceso, ESTADO_EXEC);
+			list_add(listaExec, proceso);
 
+			enviar_paquete_proceso_cpu(dispatch, proceso->pid, proceso->pc);
+			
+			pthread_mutex_unlock(&MUTEX_EXEC);
 
 			log_info(logger, "## (%d) Pasa de READY a EXEC archivo %s", proceso->pid,proceso->nombre_archivo);
+
 		}
 	
 }
@@ -72,18 +92,17 @@ void planificador_corto_plazo()
 
 cpu_datos *seleccionar_cpu_libre()
 {
-	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+	
 	for (int i = 0; i < list_size(lista_cpus); i++)
 	{
 		cpu_datos *cpu = list_get(lista_cpus, i);
 		if (cpu->estado == 'L')
 		{
 			cpu->estado = 'O';
-			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 			return cpu;
 		}
 	}
-	pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+
 	return NULL;
 }
 
@@ -107,7 +126,7 @@ void planificador_largo_plazo()
 			listaCopia = listaSuspReady;
 			mutex = &MUTEX_SUSPD_READY;
 		}else{
-			//primero pregunto si memoria puede hcerlo , no lo saco todavia
+			
 			pcb_proceso = obtener_pcb_lista(listaNew,&MUTEX_NEW);
 			estado = ESTADO_NEW;
 			listaCopia = listaNew;
@@ -135,13 +154,14 @@ void planificador_largo_plazo()
 				actualizar_metrica(pcb_proceso,ESTADO_READY);
 				list_add_sorted(listaReady,pcb_proceso,comparacionRafagaMasChica);
 				pthread_mutex_unlock(&MUTEX_COLA_READY);
+			
 
  // si no hay cpu libre y el algoritmo es SRT
 				
 				if(hayElementosEnLista(lista_cpus,&MUTEX_LISTA_CPUS))
 				{
 				
-				if(!cpuLibres() && strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0)
+				if(cpuOcupadas() && strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0)
 				{
 					//ENTONCES verifico si los que estan ejecutando tienen menor prioridad
 
@@ -164,10 +184,12 @@ void planificador_largo_plazo()
 
 
 						int estimacionProcesoNuevo = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
-
+						log_info(logger,"estimacion proceso nuevo %d ,, estimacion proceso anterior %d ",estimacionProcesoNuevo,estimacionMenosEjecutado);
 
 						if(estimacionProcesoNuevo < estimacionMenosEjecutado){
+							log_info(logger,"## %d - Desalojado por algoritmo SJF/SRT",cpuAux->procesoEnEjecucion->pid);
 							lanzarInterrupcion(cpuAux,pcb_proceso);
+							break;
 						}
 						}
 
@@ -596,8 +618,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 					sem_post(&sem_cpu_libre);
 				}
 			}
-			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 			log_info(logger, "CPU %s conectada por %s", cpu->identificador, servidor);
+			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 
 			break;
 		case EXIT:
@@ -1326,20 +1348,20 @@ int estimacionSiguiente(int tiempoEjecutado,int estimacionAnterior){
 
 
 
-bool estaLibre(void* ptr) {
+bool estaOcupada(void* ptr) {
 	cpu_datos* cpu = (cpu_datos*) ptr;
-	return cpu->estado == 'L';
+	return cpu->estado == 'O';
 }
 
 
 
-bool cpuLibres(){
-	bool hayLibres ;
+bool cpuOcupadas(){
+	bool resp ;
 	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
-	hayLibres = list_any_satisfy(lista_cpus,estaLibre) ;
+	resp = list_all_satisfy(lista_cpus,estaOcupada) ;
 	pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 
-	return hayLibres;
+	return resp;
 }
 
 
@@ -1353,7 +1375,7 @@ void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso){
 
 	paquete->codigo_operacion = (uint32_t)INTERRUPCION;
 	paquete->buffer = malloc(sizeof(t_buffer));
-	paquete->buffer->size = 0;
+	paquete->buffer->size = sizeof(uint32_t);
 
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 

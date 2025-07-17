@@ -185,9 +185,9 @@ void actualizar_tiempo(pcb *pcb, int estado);
 
 bool comparacionRafagaMasChica(void* a, void* b);
 
-bool estaLibre(void* ptr) ;
+bool estaOcupada(void* ptr) ;
 
-bool cpuLibres();
+bool cpuOcupadas();
 
 void lanzarInterrupcion(cpu_datos* cpu,pcb* proceso);
 
