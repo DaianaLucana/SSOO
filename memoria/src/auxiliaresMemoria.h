@@ -99,7 +99,7 @@ char* destruirProceso(char* pid);
 void leer_lineas_archivo(FILE* archivo, t_list* lista_instrucciones);
 t_value_proceso* llenar_contenido_proceso(t_info_nuevo_proceso* info_proceso, t_list* instrucciones, t_tabla_de_pagina* tabla_global_L1);
 t_tabla_de_pagina* crear_tabla_de_nivel(uint32_t nivelTabla);
-void guardar_configs(t_config* config);
+void guardar_configs(t_config* config, t_config* ip_config);
 void destruir_lista_frames(t_list* lista_frames);
 void enviar_info_configs_a_mmu(int conexion);
 

@@ -290,11 +290,11 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
 void log_estado_caches(uint32_t pid) {
     // >>> INICIO: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION READ/WRITE <<<
-    log_info(logger, "------------------------------------------------------");
-    log_info(logger, "CPU recibe Proceso PID: %d. Estado de TLB y Cache:", pid);
+    log_debug(logger, "------------------------------------------------------");
+    log_debug(logger, "CPU recibe Proceso PID: %d. Estado de TLB y Cache:", pid);
     log_tlb(pid, "Al ejecutar una instruccion");
     log_cache(pid, "Al ejecutar una instruccion");
-    log_info(logger, "------------------------------------------------------");
+    log_debug(logger, "------------------------------------------------------");
     // >>> FIN: AÑADIR LOGS AL EJECUTAR UNA INSTRUCCION <<<
 }
 

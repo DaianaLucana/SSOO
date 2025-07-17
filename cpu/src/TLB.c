@@ -133,18 +133,18 @@ void vaciar_tlb() {
 
 void log_tlb(uint32_t pid, const char* momento) {
     if (tlb == NULL || list_is_empty(tlb->entradas)) {
-        log_info(logger, "PID: %d - DUMP TLB (%s): La TLB está vacía.", pid, momento);
+        log_debug(logger, "PID: %d - DUMP TLB (%s): La TLB está vacía.", pid, momento);
         return;
     }
 
-    log_info(logger, "--- Inicio DUMP TLB para PID: %d (%s) ---", pid, momento);
+    log_debug(logger, "--- Inicio DUMP TLB para PID: %d (%s) ---", pid, momento);
     int cantidad_entradas = list_size(tlb->entradas);
 
     for (int i = 0; i < cantidad_entradas; i++) {
         t_entrada_tlb* entrada = (t_entrada_tlb*)list_get(tlb->entradas, i);
         if (entrada != NULL) {
-            log_info(logger, "  [TLB] Entrada %d: | Pagina: %-5u | Frame: %-5u", i, entrada->pagina, entrada->frame);
+            log_debug(logger, "  [TLB] Entrada %d: | Pagina: %-5u | Frame: %-5u", i, entrada->pagina, entrada->frame);
         }
     }
-    log_info(logger, "--- Fin DUMP TLB ---");
+    log_debug(logger, "--- Fin DUMP TLB ---");
 }

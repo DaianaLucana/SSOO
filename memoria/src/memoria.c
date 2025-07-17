@@ -33,15 +33,17 @@ int main(int argc, char* argv[]){
 	pthread_mutex_init(&mutex_fd_swap,NULL);
 
 	//Inicializo config
+	t_config* ip_config;
 	t_config* config;
 	char* rutaConfig = argv[1];
+	ip_config = iniciar_config("./ip.config");
     config = iniciar_config(rutaConfig);
 
 	
 
 	
     //Obtengo valores del config (sin LOG_LEVEL)
-	guardar_configs(config);
+	guardar_configs(config, ip_config);
 	char* log_level= config_get_string_value(config, "LOG_LEVEL");
 
 	// Inicializo logger
@@ -87,6 +89,7 @@ int main(int argc, char* argv[]){
 	}
 
 	log_destroy(logger);
+	config_destroy(ip_config);
 	config_destroy(config);
 	destruir_diccionario_instrucciones();
 	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
@@ -103,12 +106,12 @@ int main(int argc, char* argv[]){
 	return EXIT_SUCCESS;
 }
 
-void guardar_configs(t_config* config) {
+void guardar_configs(t_config* config, t_config* ip_config) {
 	// Reservamos memoria para la estructura de configuración
 	configs = malloc(sizeof(memoria_configs));
 	
 	// Asignamos los valores desde el config a la estructura global
-	configs->puertoEscucha = config_get_string_value(config, "PUERTO_ESCUCHA");
+	configs->puertoEscucha = config_get_string_value(ip_config, "PUERTO_ESCUCHA");
 	configs->tamanio_memoria = config_get_int_value(config, "TAM_MEMORIA");
 	configs->tamanio_pagina = config_get_int_value(config, "TAM_PAGINA");
 	configs->entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
