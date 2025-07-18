@@ -18,9 +18,9 @@ char* sacar_de_swap(uint32_t pid_a_sacar){
 
     int pag_necesarias = (int)ceil((double)aux->tamanio_proceso / configs->tamanio_pagina);
 
-    pthread_mutex_lock(&mutex_frames);
+    
     bool hay_espacio = contar_frames_libres_en_lista() >= pag_necesarias;
-    pthread_mutex_unlock(&mutex_frames);
+    
 
     if (!hay_espacio) {
         log_warning(logger, "No hay suficiente espacio para traer al PID %d desde SWAP", pid_a_sacar);
@@ -50,17 +50,17 @@ char* sacar_de_swap(uint32_t pid_a_sacar){
 
         int frame_asignado = obtener_frame_asignado(aux->tabla_primer_nvl, pagina);
 
-        pthread_mutex_lock(&mutex_memoria_usuario);
+        
         memcpy(memoria_usuario + frame_asignado * configs->tamanio_pagina, buffer, configs->tamanio_pagina);
-        pthread_mutex_unlock(&mutex_memoria_usuario);
+        
 
         free(buffer);
 
         liberar_bloque(nro_bloque);
     }
-    pthread_mutex_lock(&mutex_diccionario_instrucciones);
+    
     aux->metricas->cant_subidas_memoria++;
-    pthread_mutex_unlock(&mutex_diccionario_instrucciones);
+    
 
     return "OK";
 }
@@ -238,9 +238,9 @@ char* leer_frame(int nro_frame){
     uint32_t direccion = nro_frame * configs->tamanio_pagina;
 
     char* datos = malloc(configs->tamanio_pagina); // debo liberar
-    pthread_mutex_lock(&mutex_memoria_usuario);
+    
     memcpy(datos, memoria_usuario + direccion, configs->tamanio_pagina);
-    pthread_mutex_unlock(&mutex_memoria_usuario);
+    
 
     return datos; // quien lo recibe debe hacer free()
 }

@@ -152,6 +152,8 @@ void *atender_cliente(void *datosSinTipo)
 			break;
 		case PETICION_DUMP:
 			uint32_t pid_dump = recibir_proceso_dump(fd_conexion);
+            //agregar mutex de frames y diccionario
+            
 			char* respuesta_dump = realizar_dump(pid_dump);
 			//enviamos la respuesta de finalizacion
 			enviar_mensaje(respuesta_dump,fd_conexion);
