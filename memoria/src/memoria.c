@@ -1,6 +1,7 @@
 #include <utils/hello.h>
 #include <auxiliaresMemoria.h>
 #include <liberarRecursosMemoria.h>
+#include "swap.h"
 
 t_dictionary* dicc_pids_con_instrucciones;
 void* memoria_usuario;
@@ -65,6 +66,7 @@ int main(int argc, char* argv[]){
 		info_frame->nro_pagina = 0;
 		list_add(lista_frames, info_frame);
 	}
+
 	iniciar_swap();
 
 	// Levanto sevidor
