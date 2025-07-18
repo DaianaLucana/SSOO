@@ -69,7 +69,7 @@ void planificador_corto_plazo()
 
 			cpu->procesoEnEjecucion = proceso;
 			dispatch = cpu->dispatch;
-			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+			
 
 
 			pthread_mutex_lock(&MUTEX_EXEC);
@@ -80,7 +80,8 @@ void planificador_corto_plazo()
 			enviar_paquete_proceso_cpu(dispatch, proceso->pid, proceso->pc);
 			
 			pthread_mutex_unlock(&MUTEX_EXEC);
-
+			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+			
 			log_info(logger, "## (%d) Pasa de READY a EXEC archivo %s", proceso->pid,proceso->nombre_archivo);
 
 		}
@@ -119,6 +120,11 @@ void planificador_largo_plazo()
 		t_list* listaCopia ;
 		pthread_mutex_t* mutex;
 		//antes verifrico en la lista de suspendidoReady
+
+
+
+
+
 
 		if(hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
 			//saco de suspd.ready
@@ -748,7 +754,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// recibo de cpu el pid
 			uint32_t pid_a_finalizar = recibir_pid(fd_conexion);
 
-			// log_info(logger, "## (%d)- Finaliza el proceso",pid_a_finalizar);
+			// log_info(logger, "## (%d)- Finaliza el bloproceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar,ESTADO_EXEC,listaExec);
 			
 			// signal cpu liberada
@@ -779,13 +785,15 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 			break;
 		case INIT_PROC:
+			pthread_mutex_lock(&MUTEX_NEW);
 			// recibidos datos para realizar init_proc
 			t_info_nuevo_proceso *proceso = recibir_nuevo_proceso(fd_conexion);
 			// el pid recibido es el del proceso padre
 			log_info(logger, "## %d-Solicito syscall: INIT_PROC", proceso->pid);
 			syscall_init_proc(proceso->nombre_archivo, proceso->tamanio_bytes_archivo);
 			// el sem_post esta en init_proc
-			
+			pthread_mutex_unlock(&MUTEX_NEW);
+
 			break;
 		case DUMP_MEMORY:
 			//necesito recibir el pid y el pc para el contexto del proceso
@@ -803,13 +811,16 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			break;	
 		case REPLANIFICAR:
 				//sacar lista ready
-				
+				pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+				pthread_mutex_lock(&MUTEX_COLA_READY);
+				pthread_mutex_lock(&MUTEX_EXEC);
+
 				uint32_t pid_a_replanificar = recibir_pid(fd_conexion);
 
 
 				cpu_datos *cpu_a_replanificar = buscar_cpu_por_conexion(fd_conexion);
 
-				pcb *procesoEnEjecucion = sacar_proceso_de_lista(cpu_a_replanificar->procesoEnEjecucion->pid, &MUTEX_EXEC, listaExec);
+				pcb *procesoEnEjecucion = sacar_proceso_de_lista_sin_mutex(cpu_a_replanificar->procesoEnEjecucion->pid, listaExec);
 
 				uint64_t ahora = obtenerTiempoAhora();
 				int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
@@ -821,24 +832,33 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				
 				//SACO EL PROCESO EN EJECUCION LO METO A READY
 
-				pthread_mutex_lock(&MUTEX_COLA_READY);
+				//el proceso a ejecutar lo saco de ready
+				pcb *procesoAEjecutar = list_remove(listaReady,0);
+				actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
+
+
+				//el de EXEC pasa a READY
 				actualizar_metrica(procesoEnEjecucion,ESTADO_READY);
 				list_add_sorted(listaReady,procesoEnEjecucion,comparacionRafagaMasChica);
-				pthread_mutex_unlock(&MUTEX_COLA_READY);
+				log_info(logger,"## (%d) Pasa del estado EXEC al estado READY",procesoEnEjecucion->pid);
 
 
-			//proceso que tiene MAS prioridad que el que ejecuta lo saco de ready
-				pcb *procesoAEjecutar = sacar_proceso_de_lista(pid_a_replanificar, &MUTEX_COLA_READY, listaReady);
-				actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
+
+
 
 				cpu_a_replanificar->procesoEnEjecucion = procesoAEjecutar;
 
-				// lo meto a ejecutar
-				agregar_pcb_listaExec(procesoAEjecutar);
+				actualizar_metrica(procesoAEjecutar, ESTADO_EXEC);
+				list_add(listaExec, procesoAEjecutar);
+				log_info(logger,"## (%d) Pasa del estado READY al estado EXEC",procesoAEjecutar->pid);
 
 				enviar_paquete_proceso_cpu(cpu_a_replanificar->dispatch, procesoAEjecutar->pid, procesoAEjecutar->pc);
-
-		break;
+								
+								
+				pthread_mutex_unlock(&MUTEX_EXEC);		
+				pthread_mutex_unlock(&MUTEX_COLA_READY);		
+				pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+			break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión
@@ -1080,8 +1100,6 @@ void bloqueo_proceso(uint32_t pid)
 
 	pcb *pcb_proceso = sacar_proceso_de_lista(pid, &MUTEX_EXEC, listaExec);
 	// poner metrica log
-	actualizar_tiempo(pcb_proceso, ESTADO_EXEC);
-
 
 	metrica_estado_tiempo *elem = list_get(pcb_proceso->listaMetricas, ESTADO_EXEC);
 	uint64_t ahora = obtenerTiempoAhora();
@@ -1369,6 +1387,21 @@ pcb* obtener_pcb_lista(t_list* lista, pthread_mutex_t * mutex){
 }
 
 
+// pcb* obtener_pcb_lista_sin_mutex(t_list* lista){
+
+		
+// 	if (list_size(lista) > 0 )
+// 	{
+// 		//busco el primero ya que es el siguiente que sigue 
+// 		pcb *proceso = list_get(lista, 0);
+// 		return proceso;
+// 	}
+		
+// 	return NULL;
+
+// }
+
+
 
 
 pcb* obtener_pcb_lista_segun_pid(t_list* lista, pthread_mutex_t * mutex,uint32_t pid){
@@ -1442,19 +1475,19 @@ void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_li
 
 void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 
+	
 	uint32_t nuevo_pid = obtener_pid();
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
 	
 	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0){
 
-		pthread_mutex_lock(&MUTEX_NEW);
 		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChicoTamanioBytes);
 		actualizar_metrica(pcb_inicial,ESTADO_NEW);
 		log_info(logger,"Ingresa a new %s con pid %d",pcb_inicial->nombre_archivo,pcb_inicial->pid);
-		pthread_mutex_unlock(&MUTEX_NEW);
 	}
 	else{
-		agregar_pcb_a_lista(pcb_inicial,listaNew,&MUTEX_NEW,ESTADO_NEW);
+		actualizar_metrica(pcb_inicial, ESTADO_NEW);
+		list_add(listaNew, pcb_inicial);
 	}
 	
     sem_post(&sem_nuevo_proceso); 

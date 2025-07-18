@@ -21,7 +21,7 @@ extern t_list * listaBlocked;
 extern t_list * listaSuspReady;
 extern uint32_t pid;
 extern pthread_mutex_t MUTEX_COLA_READY;
-extern pthread_mutex_t MUTEX_COLA_NEW;
+extern pthread_mutex_t MUTEX_NEW;
 extern pthread_mutex_t MUTEX_EXEC;
 extern pthread_mutex_t MUTEX_LISTA_CPUS;
 extern pthread_mutex_t MUTEX_PID;
@@ -213,5 +213,7 @@ pcb *sacar_proceso_de_lista_sin_mutex(uint32_t pid, t_list *listaASacar);
 void sacoProcesosEnEspera(dispositivo_io * dispositivoEncontrado);
 
 void  finalizar_procesos(dispositivo_io* dispositivoEncontrado);
+
+pcb* obtener_pcb_lista_sin_mutex(t_list* lista);
 
 #endif
