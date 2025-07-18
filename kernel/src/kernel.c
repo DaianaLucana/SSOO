@@ -54,7 +54,12 @@ int main(int argc, char *argv[])
 
     
     // Crear proceso inicial
+    pthread_mutex_lock(&MUTEX_NEW);
+
     crear_proceso(proceso_pseudocodigo,tamanio_proceso);
+    
+    pthread_mutex_unlock(&MUTEX_NEW);
+
 
     // Crear hilos de planificación
     pthread_t hiloPlanificadorLargoPlazo;
