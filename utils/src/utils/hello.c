@@ -274,7 +274,7 @@ pcb* recibir_pid_pc(int fd_conexion){
 
 	uint32_t size;
 
-	pcb* proceso;//malloc(sizeof(uint32_t)); //LIBERAR
+	pcb* proceso = malloc(sizeof(pcb));//malloc(sizeof(uint32_t)); //LIBERAR
 
 
 	void *buffer = recibir_buffer(&size, fd_conexion); 

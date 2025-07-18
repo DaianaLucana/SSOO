@@ -902,6 +902,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				pthread_mutex_unlock(&MUTEX_EXEC);      
 				pthread_mutex_unlock(&MUTEX_COLA_READY);        
 				pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+				free(pcb_proceso);
 				break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
