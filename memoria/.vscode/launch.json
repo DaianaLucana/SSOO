@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["./memoriaPruebaSwap.config"],
+      "args": ["./memoria.config"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
