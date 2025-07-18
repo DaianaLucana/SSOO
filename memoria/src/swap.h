@@ -14,6 +14,8 @@ void agregar_a_lista_bloques(int cantidad_bloques);
 int encontrar_asignar_bloque_libre(uint32_t pid);
 void escribir_en_swap(uint32_t proceso);
 char* leer_frame(int nro_frame);
+bool esta_en_swap(uint32_t pid);
+void liberar_bloques_swap_de_pid(uint32_t pid);
 
 
 #endif
