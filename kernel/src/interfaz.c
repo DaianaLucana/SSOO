@@ -23,6 +23,7 @@ pthread_mutex_t MUTEX_EXEC;
 pthread_mutex_t MUTEX_LISTA_ENTRADAS_SALIDAS;
 pthread_mutex_t MUTEX_LISTA_CPUS;
 pthread_mutex_t MUTEX_PID;
+pthread_mutex_t MUTEX_DISP_IO;
 pthread_mutex_t MUTEX_BLOCKED;
 pthread_mutex_t MUTEX_PROCESOS_ESPERA;
 pthread_mutex_t MUTEX_SUSPD_READY;
@@ -251,6 +252,7 @@ void iniciar_semaforos()
 	pthread_mutex_init(&MUTEX_LISTA_ENTRADAS_SALIDAS, NULL);
 	pthread_mutex_init(&MUTEX_LISTA_CPUS, NULL);
 	pthread_mutex_init(&MUTEX_PID, NULL);
+	pthread_mutex_init(&MUTEX_DISP_IO, NULL);
 	pthread_mutex_init(&MUTEX_BLOCKED, NULL);
 	pthread_mutex_init(&MUTEX_PROCESOS_ESPERA, NULL);
 	pthread_mutex_init(&MUTEX_SUSPD_BLOCKED,NULL);
@@ -519,6 +521,7 @@ void *atender_cliente_io(void *datosSinTipo)
 		case FINALIZACION_IO:
 			// si finalizo entonces recibo solo el codigo unicamente
 			// aca tengo que verificar que mis dos listas
+			pthread_mutex_lock(&MUTEX_DISP_IO);
 			dispositivo_io *dispositivio_io = encuentro_dispositivo_io(fd_conexion);
 			proceso_blocked_a_ready(dispositivio_io->proceso_actual,false);
 			log_info(logger,"finalizo IO %d con fd-conexion %d",dispositivio_io->proceso_actual,dispositivio_io->fd_conexion);
@@ -527,6 +530,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			// Aca entonces deberiamos ver que IO quedan pendiente y asignarselas
 			// si es que hay procesos en espera hacer algo si no , lo dejamos asi ya no sirve de nada ahcer algo
 			asignar_a_un_proceso(d_io);
+			pthread_mutex_unlock(&MUTEX_DISP_IO);
 
 			break;
 		case -1:
@@ -541,6 +545,10 @@ void *atender_cliente_io(void *datosSinTipo)
 				sem_post(&sem_nuevo_proceso);
 			}
 
+			pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+			list_remove_element(lista_dispositivos_io, dispositivoEncontrado);
+			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+			
 			free(dispositivoEncontrado);
 			close(fd_conexion); // Cerramos conexión
 			return NULL;
@@ -858,6 +866,7 @@ dispositivo_tiempo *recibir_tiempo_dispositivo(int fd_conexion)
 void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 {
 
+	pthread_mutex_lock(&MUTEX_DISP_IO);
 	dispositivo_io *dispositivoIO = seleccionar_io_libre(dispositivo);
 
 	if (dispositivoIO == NULL)
@@ -905,6 +914,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 			}
 		}
 	}
+	pthread_mutex_unlock(&MUTEX_DISP_IO);
 }
 
 dispositivo_io *seleccionar_io_libre(char *dispositivo)
@@ -915,6 +925,12 @@ dispositivo_io *seleccionar_io_libre(char *dispositivo)
 	for (int i = 0; i < list_size(lista_dispositivos_io); i++)
 	{
 		dispositivo_io *io = list_get(lista_dispositivos_io, i);
+
+		if(io == NULL){
+			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+			return dispositivoEncontrado;
+		}
+
 		if (strcmp(io->dispositivo, dispositivo) == 0)
 		{ // usa strcmp para comparar strings
 			if (io->estado == 'L')
