@@ -946,7 +946,8 @@ uint32_t recibir_proceso_dump(int conexion_kernel){
 	memcpy(pid_proceso, buffer, sizeof(uint32_t)); //recibo el pid
     uint32_t pid = *pid_proceso;
 
-    free(pid_proceso); 
+    free(pid_proceso);
+    free(buffer);
     return pid;
 }
 
