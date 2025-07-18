@@ -139,9 +139,6 @@ extern int fd_swap;
 
 
 // Semaforos y mutex
-extern pthread_mutex_t mutex_diccionario_instrucciones;
-extern pthread_mutex_t mutex_frames;
-extern pthread_mutex_t mutex_memoria_usuario;
 extern pthread_mutex_t mutex_frames_y_diccionario; //protege a ambos cuando se tienen que utilizar juntos
 extern pthread_mutex_t mutex_bloques;
 extern pthread_mutex_t mutex_fd_swap;

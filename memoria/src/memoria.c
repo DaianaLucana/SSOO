@@ -10,10 +10,7 @@ t_list* lista_frames;
 t_list* lista_bloques_swap;
 int fd_swap;
 
-pthread_mutex_t mutex_diccionario_instrucciones;
 pthread_mutex_t mutex_frames_y_diccionario;
-pthread_mutex_t mutex_frames;
-pthread_mutex_t mutex_memoria_usuario;
 pthread_mutex_t mutex_bloques;
 pthread_mutex_t mutex_fd_swap;
 
@@ -26,10 +23,7 @@ int main(int argc, char* argv[]){
 	
 
 	// Inicializo el mutex
-	pthread_mutex_init(&mutex_diccionario_instrucciones, NULL);
 	pthread_mutex_init(&mutex_frames_y_diccionario, NULL);
-	pthread_mutex_init(&mutex_frames, NULL);
-	pthread_mutex_init(&mutex_memoria_usuario, NULL);
 	pthread_mutex_init(&mutex_bloques,NULL);
 	pthread_mutex_init(&mutex_fd_swap,NULL);
 
@@ -94,11 +88,9 @@ int main(int argc, char* argv[]){
 	config_destroy(ip_config);
 	config_destroy(config);
 	destruir_diccionario_instrucciones();
-	pthread_mutex_destroy(&mutex_diccionario_instrucciones);
-	pthread_mutex_destroy(&mutex_frames);
 	pthread_mutex_destroy(&mutex_bloques);
 	pthread_mutex_destroy(&mutex_fd_swap);
-
+	pthread_mutex_destroy(&mutex_frames_y_diccionario);
     destruir_lista_frames(lista_frames);
 	list_destroy_and_destroy_elements(lista_bloques_swap,free);
 	close(fd_swap);
