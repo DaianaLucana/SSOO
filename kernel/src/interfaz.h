@@ -75,7 +75,7 @@ void planificador_corto_plazo();
 void iniciar_semaforos();
 void finalizar_semaforos();
 cpu_datos* seleccionar_cpu_libre();
-dispositivo_io* seleccionar_io_libre(char* dispositivo);
+dispositivo_io* seleccionar_io(char* dispositivo);
 
 void enviar_proceso_a_cpu(cpu_datos* cpu,pcb* proceso);
 void marcar_cpu_ocupada(cpu_datos* cpu);
@@ -204,4 +204,14 @@ void desuspender_proceso_memoria(int conexion,uint32_t pid);
 procesos_espera_entrada_salida *encontrar_proceso_en_espera_tiempo(char *dispositivo,uint32_t tiempo);
 
 procesos_espera_entrada_salida *encontrar_proceso_en_espera_sin_mutex(char *dispositivo);
+
+
+pcb* obtener_pcb_lista_segun_pid_sin_mutex(t_list* lista,uint32_t pid);
+
+pcb *sacar_proceso_de_lista_sin_mutex(uint32_t pid, t_list *listaASacar);
+
+void sacoProcesosEnEspera(dispositivo_io * dispositivoEncontrado);
+
+void  finalizar_procesos(dispositivo_io* dispositivoEncontrado);
+
 #endif

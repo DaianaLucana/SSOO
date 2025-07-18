@@ -7,7 +7,7 @@ void syscall_init_proc(char*archivo, uint32_t tamanio_archivo){
 }
 
 //libera el pcb del proceso con el pid recibido 
-void syscall_exit(uint32_t pid,int estado,pthread_mutex_t* mutex,t_list* lista){
+void syscall_exit(uint32_t pid,int estado,t_list* lista){
     
     //cuando cpu lee la syscalls EXIT lo manda aca o cuando hay desconexion io o memoria da error en DUMP
     
@@ -24,7 +24,7 @@ void syscall_exit(uint32_t pid,int estado,pthread_mutex_t* mutex,t_list* lista){
     if(strcmp(respuesta, "OK") == 0){
         //el proceso tambien podria estar el estado BLOCKE
 
-        pcb* pcb_a_finalizar = sacar_proceso_de_lista(pid,mutex,lista);
+        pcb* pcb_a_finalizar = sacar_proceso_de_lista_sin_mutex(pid,lista);
         actualizar_tiempo(pcb_a_finalizar ,estado);
 
         actualizar_metrica(pcb_a_finalizar,ESTADO_EXIT);
@@ -45,9 +45,34 @@ void syscall_dump_memory(uint32_t pid){
     // antes de cumplir el tiempo limite de susp.blocked asi no pasa a susp.blocked
     int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
     if (conexion_memoria < 0) {
-        syscall_exit(pid,ESTADO_BLOCKED,&MUTEX_BLOCKED,listaBlocked);
+        	//esta n lista blocked? o esta en lista suspendedblocked
+
+		pthread_mutex_lock(&MUTEX_BLOCKED);
+		pcb* pcb_encontrado_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaBlocked,pid);
+		
+		bool estaEnBlocked = pcb_encontrado_blocked != NULL;
+
+		if(estaEnBlocked){
+			syscall_exit(pid,ESTADO_BLOCKED,listaBlocked);
+		}
+
+		pthread_mutex_unlock(&MUTEX_BLOCKED);
+
+
+		pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
+		pcb* pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked,pid);
+		
+		if(!estaEnBlocked){
+			syscall_exit(pid,ESTADO_SUSP_BLOCKED,listaSuspBlocked);
+          
+		}
+		
+		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+
         sem_post(&sem_nuevo_proceso);
         sem_post(&sem_cpu_libre);
+
+
         return;
     }
 
@@ -67,7 +92,8 @@ void syscall_dump_memory(uint32_t pid){
     uint32_t codigo_operacion = recibir_operacion(conexion_memoria);
     char* respuesta;
      //ver si pongo otro codigo de operacion 
-     if(codigo_operacion == MENSAJE){
+     if(codigo_operacion == MENSAJE)
+     {
           uint32_t tamanio_buff;
           respuesta = recibir_buffer(&tamanio_buff,conexion_memoria);
          //terminamos la conexion sin importar si se pudo o no hacer dump
@@ -78,10 +104,31 @@ void syscall_dump_memory(uint32_t pid){
             proceso_blocked_a_ready(pid,true);
             
         }else{
-            log_info(logger, "## %d no se logro hacer DUMP MEMORY",pid);
-            syscall_exit(pid,ESTADO_BLOCKED,&MUTEX_BLOCKED,listaBlocked);
-            sem_post(&sem_nuevo_proceso);
-            sem_post(&sem_cpu_libre);
+        
+        log_info(logger, "## %d no se logro hacer DUMP MEMORY",pid);
+        pthread_mutex_lock(&MUTEX_BLOCKED);
+		pcb* pcb_encontrado_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaBlocked,pid);
+		
+		bool estaEnBlocked = pcb_encontrado_blocked != NULL;
+
+		if(estaEnBlocked){
+			syscall_exit(pid,ESTADO_BLOCKED,listaBlocked);
+		}
+
+		pthread_mutex_unlock(&MUTEX_BLOCKED);
+
+
+		pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
+		pcb* pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked,pid);
+		
+		if(!estaEnBlocked){
+			syscall_exit(pid,ESTADO_SUSP_BLOCKED,listaSuspBlocked);
+		}
+		
+		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+		
+        sem_post(&sem_nuevo_proceso);
+        sem_post(&sem_cpu_libre);
      }
      
     }
