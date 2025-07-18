@@ -216,4 +216,11 @@ void  finalizar_procesos(dispositivo_io* dispositivoEncontrado);
 
 pcb* obtener_pcb_lista_sin_mutex(t_list* lista);
 
+
+void planifico_largo_plazo(t_list* lista,uint32_t estado);
+
+void agregarProcesoLargoPlazo(t_list* ,int ,pcb*);
+
+void aplico_algoritmo_srt(pcb* pcb_proceso);
+
 #endif
