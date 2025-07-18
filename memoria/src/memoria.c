@@ -95,7 +95,7 @@ int main(int argc, char* argv[]){
 	list_destroy_and_destroy_elements(lista_bloques_swap,free);
 	close(fd_swap);
     free(memoria_usuario);
-    free(configs);
+	liberar_configs();
 
 	return EXIT_SUCCESS;
 }
