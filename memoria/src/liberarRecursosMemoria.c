@@ -23,3 +23,10 @@ void destruir_lista_frames(t_list* lista_frames) {
 		list_destroy(lista_frames); // Liberamos la lista
 	}
 }
+
+void liberar_configs(){
+	free(configs->pathSwapfile);
+	free(configs->dump_path);
+	free(configs->pathInstrucciones);
+	free(configs);
+}
