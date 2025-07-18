@@ -268,6 +268,30 @@ uint32_t recibir_pid(int fd_conexion){
 	
 }
 
+
+
+pcb* recibir_pid_pc(int fd_conexion){
+
+	uint32_t size;
+
+	pcb* proceso;//malloc(sizeof(uint32_t)); //LIBERAR
+
+
+	void *buffer = recibir_buffer(&size, fd_conexion); 
+
+
+	uint32_t desplazamiento = 0;
+	memcpy(&proceso->pid, buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+	desplazamiento += sizeof(uint32_t);
+
+	memcpy(&proceso->pc, buffer + desplazamiento, sizeof(uint32_t)); //recibo el pid
+	desplazamiento += sizeof(uint32_t);
+
+	free(buffer);
+	return proceso;
+
+}
+
 void *serializar_paquete(t_paquete *paquete, uint32_t bytes)
 {
 	void *magic = malloc(bytes);

@@ -849,50 +849,60 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				pthread_mutex_lock(&MUTEX_COLA_READY);
 				pthread_mutex_lock(&MUTEX_EXEC);
 
-				uint32_t pid_a_replanificar = recibir_pid(fd_conexion);
-
-
+				pcb* pcb_proceso = recibir_pid_pc(fd_conexion);
+	
 				cpu_datos *cpu_a_replanificar = buscar_cpu_por_conexion(fd_conexion);
 
-				pcb *procesoEnEjecucion = sacar_proceso_de_lista_sin_mutex(cpu_a_replanificar->procesoEnEjecucion->pid, listaExec);
+				if (cpu_a_replanificar->procesoEnEjecucion == NULL) 
+				{
+					log_warning(logger, "Se recibió REPLANIFICAR para una CPU libre (PID ya finalizó). Ignorando interrupción.");
+					
+					
+					pcb *procesoAEjecutar =  sacar_proceso_de_lista_sin_mutex(pcb_proceso->pid, listaReady);
+					actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
 
-				uint64_t ahora = obtenerTiempoAhora();
-				int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
-				//LA ESTIMACION cambia , pero la rafaga sigue siendo la misma
-				procesoEnEjecucion->estimacionAnterior -= diferencia_milisegundos_a;
 
+					cpu_a_replanificar->procesoEnEjecucion = procesoAEjecutar;
 
-				actualizar_tiempo(procesoEnEjecucion, ESTADO_EXEC);
+					actualizar_metrica(procesoAEjecutar, ESTADO_EXEC);
+					list_add(listaExec, procesoAEjecutar);
+					log_info(logger,"## (%d) Pasa del estado READY al estado EXEC",procesoAEjecutar->pid);
+
+				} else {
+					
+
+					pcb *procesoEnEjecucion = sacar_proceso_de_lista_sin_mutex(cpu_a_replanificar->procesoEnEjecucion->pid, listaExec);
+					
+					procesoEnEjecucion->pc = pcb_proceso->pc;
+
+					uint64_t ahora = obtenerTiempoAhora();
+					int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
+					procesoEnEjecucion->estimacionAnterior -= diferencia_milisegundos_a;
+					actualizar_tiempo(procesoEnEjecucion, ESTADO_EXEC);
+
+					//el proceso a ejecutar lo saco de ready
+					pcb *procesoAEjecutar =  sacar_proceso_de_lista_sin_mutex(pcb_proceso->pid, listaReady);
+					actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
+
+					//el de EXEC pasa a READY
+					actualizar_metrica(procesoEnEjecucion,ESTADO_READY);
+					list_add_sorted(listaReady,procesoEnEjecucion,comparacionRafagaMasChica);
+					log_info(logger,"## (%d) Pasa del estado EXEC al estado READY",procesoEnEjecucion->pid);
+
+					cpu_a_replanificar->procesoEnEjecucion = procesoAEjecutar;
+
+					actualizar_metrica(procesoAEjecutar, ESTADO_EXEC);
+					list_add(listaExec, procesoAEjecutar);
+					log_info(logger,"## (%d) Pasa del estado READY al estado EXEC",procesoAEjecutar->pid);
+
+					enviar_paquete_proceso_cpu(cpu_a_replanificar->dispatch, procesoAEjecutar->pid, procesoAEjecutar->pc);
 				
-				//SACO EL PROCESO EN EJECUCION LO METO A READY
+				}
 
-				//el proceso a ejecutar lo saco de ready
-				pcb *procesoAEjecutar = list_remove(listaReady,0);
-				actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
-
-
-				//el de EXEC pasa a READY
-				actualizar_metrica(procesoEnEjecucion,ESTADO_READY);
-				list_add_sorted(listaReady,procesoEnEjecucion,comparacionRafagaMasChica);
-				log_info(logger,"## (%d) Pasa del estado EXEC al estado READY",procesoEnEjecucion->pid);
-
-
-
-
-
-				cpu_a_replanificar->procesoEnEjecucion = procesoAEjecutar;
-
-				actualizar_metrica(procesoAEjecutar, ESTADO_EXEC);
-				list_add(listaExec, procesoAEjecutar);
-				log_info(logger,"## (%d) Pasa del estado READY al estado EXEC",procesoAEjecutar->pid);
-
-				enviar_paquete_proceso_cpu(cpu_a_replanificar->dispatch, procesoAEjecutar->pid, procesoAEjecutar->pc);
-								
-								
-				pthread_mutex_unlock(&MUTEX_EXEC);		
-				pthread_mutex_unlock(&MUTEX_COLA_READY);		
+				pthread_mutex_unlock(&MUTEX_EXEC);      
+				pthread_mutex_unlock(&MUTEX_COLA_READY);        
 				pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
-			break;
+				break;
 		case -1:
 			log_warning(logger, "Cliente desconectado: fd=%d", fd_conexion);
 			close(fd_conexion); // Cerramos conexión

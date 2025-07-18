@@ -219,4 +219,8 @@ void saludar(char* quien);
 
 uint32_t recibir_operacion_no_bloqueante(int socket_cliente);
 
+
+pcb* recibir_pid_pc(int fd_conexion);
+
+
 #endif
