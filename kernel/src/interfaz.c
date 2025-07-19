@@ -200,7 +200,7 @@ void planificador_largo_plazo()
 							break;
 						}
 						}
-
+								// hoaldmkdflslkfnksnl
 					}
 				
 					pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
