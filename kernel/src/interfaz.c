@@ -82,7 +82,7 @@ void planificador_corto_plazo()
 			pthread_mutex_unlock(&MUTEX_EXEC);
 			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 			
-			log_info(logger, "## (%d) Pasa de READY a EXEC archivo %s", proceso->pid,proceso->nombre_archivo);
+			log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
 
 		}
 	
@@ -160,7 +160,7 @@ void planificador_largo_plazo()
 				pthread_mutex_lock(&MUTEX_COLA_READY);
 				actualizar_metrica(pcb_proceso,ESTADO_READY);
 				list_add_sorted(listaReady,pcb_proceso,comparacionRafagaMasChica);
-				log_info(logger,"SE agrego pid %d a la lista sjf",pcb_proceso->pid);
+				log_debug(logger,"SE agrego pid %d a la lista sjf",pcb_proceso->pid);
 				pthread_mutex_unlock(&MUTEX_COLA_READY);
 			
 
@@ -175,6 +175,8 @@ void planificador_largo_plazo()
 
 
 					pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+				pthread_mutex_lock(&MUTEX_COLA_READY);
+				pthread_mutex_lock(&MUTEX_EXEC);
 
 					for(int i= 0 ; i < list_size(lista_cpus);i++){
 
@@ -182,7 +184,7 @@ void planificador_largo_plazo()
 
 						//calculo la estimacion de lproceso ready	
 
-						if(cpuAux->procesoEnEjecucion != NULL){
+						if(cpuAux->procesoEnEjecucion != NULL && cpuAux->sePuedeDesalojar){
 
 					
 						uint64_t ahora = obtenerTiempoAhora();
@@ -192,17 +194,19 @@ void planificador_largo_plazo()
 
 
 						int estimacionProcesoNuevo = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
-						log_info(logger,"estimacion proceso nuevo %d ,, estimacion proceso anterior %d ",estimacionProcesoNuevo,estimacionMenosEjecutado);
+						log_debug(logger,"estimacion proceso nuevo %d ,, estimacion proceso anterior %d ",estimacionProcesoNuevo,estimacionMenosEjecutado);
 
 						if(estimacionProcesoNuevo < estimacionMenosEjecutado){
 							log_info(logger,"## %d - Desalojado por algoritmo SJF/SRT",cpuAux->procesoEnEjecucion->pid);
 							lanzarInterrupcion(cpuAux,pcb_proceso);
+							cpuAux->sePuedeDesalojar = false;
 							break;
 						}
 						}
 								// hoaldmkdflslkfnksnl
 					}
-				
+					pthread_mutex_unlock(&MUTEX_EXEC);
+					pthread_mutex_unlock(&MUTEX_COLA_READY);
 					pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 
 				
@@ -534,7 +538,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
 			dispositivo_io *dispositivio_io = encuentro_dispositivo_io(fd_conexion);
 			proceso_blocked_a_ready(dispositivio_io->proceso_actual,false);
-			log_info(logger,"finalizo IO %d con fd-conexion %d",dispositivio_io->proceso_actual,dispositivio_io->fd_conexion);
+			log_info(logger,"FINALIZO IO %d con fd-conexion %d",dispositivio_io->proceso_actual,dispositivio_io->fd_conexion);
 			dispositivio_io->estado = 'L';
 			dispositivio_io->proceso_actual = 0;
 			// Aca entonces deberiamos ver que IO quedan pendiente y asignarselas
@@ -646,7 +650,7 @@ void sacoProcesosEnEspera(dispositivo_io * dispositivoEncontrado)
 
 		if(estaEnBlocked){
 			syscall_exit(*pid,ESTADO_BLOCKED,listaBlocked);
-			log_info(logger,"Saco pid en espera %d estado BLOCKED",*pid);
+			log_debug(logger,"Saco pid en espera %d estado BLOCKED",*pid);
 			sem_post(&sem_nuevo_proceso); //ya que libero espacio en memoria
 		}
 
@@ -658,7 +662,7 @@ void sacoProcesosEnEspera(dispositivo_io * dispositivoEncontrado)
 		
 		if(!estaEnBlocked){
 			syscall_exit(*pid,ESTADO_SUSP_BLOCKED,listaSuspBlocked);
-			log_info(logger,"Saco pid en espsera %d estado susps BLOCKED",*pid);
+			log_debug(logger,"Saco pid en espsera %d estado susps BLOCKED",*pid);
 		}
 		
 		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
@@ -715,6 +719,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				nueva_cpu->interrupt = 0;
 				nueva_cpu->estado = 'L';
 				nueva_cpu->procesoEnEjecucion = NULL;
+				nueva_cpu->sePuedeDesalojar = true;
 				if (strcmp(servidor, "DISPATCH(CPU)") == 0)
 					nueva_cpu->dispatch = fd_conexion;
 				else
@@ -848,7 +853,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 
 				cpu_a_replanificar->procesoEnEjecucion = procesoAEjecutar;
-
+				cpu_a_replanificar->sePuedeDesalojar = true;
 				actualizar_metrica(procesoAEjecutar, ESTADO_EXEC);
 				list_add(listaExec, procesoAEjecutar);
 				log_info(logger,"## (%d) Pasa del estado READY al estado EXEC",procesoAEjecutar->pid);
@@ -1033,7 +1038,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 		
 
 			enviar_tiempo_sleep_io(pid, tiempo, dispositivoIO->fd_conexion);
-			log_info(logger, "## %d - Se envia io  %s", pid, dispositivo);
+			log_debug(logger, "## %d - Se envia io  %s", pid, dispositivo);
 
 			dispositivoIO->proceso_actual = pid;
 		}
@@ -1056,11 +1061,11 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 				procesoEnEsperaNuevo->pids = queue_create();
 				push_cola_pids_procesos_espera(procesoEnEsperaNuevo->pids, pid);
 				procesoEnEsperaNuevo->dispositivo = dispositivo;
-				log_info(logger, "## %d - Agrego proceso a esperar io  %s", pid, dispositivo);
+				log_debug(logger, "## %d - Agrego proceso a esperar io  %s", pid, dispositivo);
 
 				list_add(lista_procesos_espera_entrada_salida, procesoEnEsperaNuevo); // liberar
 			}
-			log_info(logger, "## %d - Entro al else io  %s", pid, dispositivo);
+			log_debug(logger, "## %d - Entro al else io  %s", pid, dispositivo);
 
 		}
 	}
@@ -1110,8 +1115,8 @@ void bloqueo_proceso(uint32_t pid)
 	//si lo bloqueo tengo que actualizar su rafaga anterior y su estimacionanterior
 	if(strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0)
 	{
-		pcb_proceso->estimacionAnterior = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
 		pcb_proceso->rafagaAnterior = diferencia_milisegundos;
+		pcb_proceso->estimacionAnterior = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
 	}
 
 	agregar_pcb_a_lista(pcb_proceso,listaBlocked,&MUTEX_BLOCKED,ESTADO_BLOCKED);
@@ -1286,6 +1291,7 @@ procesos_espera_entrada_salida *encontrar_proceso_en_espera_tiempo(char *disposi
 	return NULL;
 }
 
+
 void proceso_blocked_a_ready(uint32_t pid,bool vieneDeDump)
 {
     pcb* proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
@@ -1303,10 +1309,28 @@ void proceso_blocked_a_ready(uint32_t pid,bool vieneDeDump)
     proceso = sacar_proceso_de_lista(pid, &MUTEX_SUSPD_BLOCKED, listaSuspBlocked);
     if (proceso != NULL) {
         actualizar_tiempo(proceso, ESTADO_SUSP_BLOCKED);
-        agregar_pcb_a_lista(proceso, listaSuspReady, &MUTEX_SUSPD_READY, ESTADO_SUSP_READY);
+
+		agregarProcesoLargoPlazo(listaSuspReady,ESTADO_SUSP_READY,proceso);
+
         log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
         sem_post(&sem_nuevo_proceso);
     }
+}
+
+
+void agregarProcesoLargoPlazo(t_list* lista,int estado,pcb* pcb_proceso){
+
+	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0)
+	{
+			list_add_sorted(listaNew,pcb_proceso,comparacionEsMasChicoTamanioBytes);
+			actualizar_metrica(pcb_proceso,estado);
+	}
+	else
+	{
+		actualizar_metrica(pcb_proceso, estado);
+		list_add(lista, pcb_proceso);
+	}
+
 }
 
 
@@ -1474,23 +1498,18 @@ void remover_proceso_entrada_salida(procesos_espera_entrada_salida* proceso,t_li
 
 
 
+
+
 void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 
 	
 	uint32_t nuevo_pid = obtener_pid();
     pcb *pcb_inicial = crear_pcb(nuevo_pid,proceso_pseudocodigo,tamanio_proceso);
 	
-	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0){
+	agregarProcesoLargoPlazo(listaNew,ESTADO_NEW,pcb_inicial);
 
-		list_add_sorted(listaNew,pcb_inicial,comparacionEsMasChicoTamanioBytes);
-		actualizar_metrica(pcb_inicial,ESTADO_NEW);
-		log_info(logger,"Ingresa a new %s con pid %d",pcb_inicial->nombre_archivo,pcb_inicial->pid);
-	}
-	else{
-		actualizar_metrica(pcb_inicial, ESTADO_NEW);
-		list_add(listaNew, pcb_inicial);
-	}
-	
+	log_info(logger,"(%d) INGRESA A NEW",pcb_inicial->pid);
+
     sem_post(&sem_nuevo_proceso); 
 }
 
@@ -1548,8 +1567,8 @@ bool comparacionRafagaMasChica(void* a, void* b) {
 	int estimacion_a = estimacionSiguiente(proceso_a->rafagaAnterior,proceso_a->estimacionAnterior);
 	int estimacion_b = estimacionSiguiente(proceso_b->rafagaAnterior,proceso_b->estimacionAnterior);
 
-	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d   y su rafaga anterior era : %ld", proceso_a->nombre_archivo,estimacion_a,proceso_a->rafagaAnterior);
-	log_info(logger, "Estimacion de proceso nombre %s y estimacion: %d  y su rafaga anterior era: %ld", proceso_b->nombre_archivo,estimacion_b,proceso_b->rafagaAnterior);
+	log_debug(logger, "Estimacion de proceso nombre %s y estimacion: %d   y su rafaga anterior era : %ld", proceso_a->nombre_archivo,estimacion_a,proceso_a->rafagaAnterior);
+	log_debug(logger, "Estimacion de proceso nombre %s y estimacion: %d  y su rafaga anterior era: %ld", proceso_b->nombre_archivo,estimacion_b,proceso_b->rafagaAnterior);
 
 	// -1   -2 
     return estimacion_a < estimacion_b;

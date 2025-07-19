@@ -149,6 +149,7 @@ typedef struct{
 	char* identificador;
 	char estado; //basicamente un estado de un char si es "O" ,significa ocupada , si es "L" libre
 	pcb* procesoEnEjecucion;
+	bool sePuedeDesalojar;
 }cpu_datos;
 
 typedef struct{
