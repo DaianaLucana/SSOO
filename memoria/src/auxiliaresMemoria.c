@@ -543,11 +543,11 @@ t_tabla_de_pagina* crear_arbol_de_paginacion_completo() {
 
         // Asigno cada tabla hija a su entrada padre correspondiente.
         for (int i = 0; i < list_size(tablas_hijo); i++) {
-            // Calculamos a qué padre y a qué entrada pertenece esta tabla hija.
+            // Calculo a que padre y a que entrada pertenece esta tabla hija.
             int indice_tabla_padre = i / entradas_por_tabla;
             int indice_entrada_en_padre = i % entradas_por_tabla;
 
-            // Obtenemos los punteros necesarios
+            // Obtengo los punteros necesarios
             t_tabla_de_pagina* tabla_hija_actual = list_get(tablas_hijo, i);
             t_tabla_de_pagina* tabla_padre_correspondiente = list_get(tablas_padre, indice_tabla_padre);
             t_entrada* entrada_a_enlazar = list_get(tabla_padre_correspondiente->entradas, indice_entrada_en_padre);
@@ -576,7 +576,7 @@ void asignar_frames_a_proceso(t_value_proceso* value_proceso, int paginas_necesa
     t_tabla_de_pagina* tabla_L1 = value_proceso->tabla_primer_nvl;
 
     for (int i = 0; i < paginas_necesarias; i++) {
-        // Cálculo de índices para N niveles
+        // Calculo indices para N niveles
         int indices[configs->cant_niveles];
         int pagina_logica_actual = i;
 
@@ -585,7 +585,7 @@ void asignar_frames_a_proceso(t_value_proceso* value_proceso, int paginas_necesa
             pagina_logica_actual = floor(pagina_logica_actual / configs->entradas_por_tabla);
         }
 
-        // Navego dinámicamente el árbol
+        // Navego el arbol
         t_tabla_de_pagina* tabla_actual = tabla_L1;
         for (int nivel = 1; nivel < configs->cant_niveles; nivel++) {
             t_entrada* entrada_intermedia = list_get(tabla_actual->entradas, indices[nivel - 1]);
@@ -638,7 +638,7 @@ int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina) {
 uint32_t contar_frames_libres_en_lista() {
     uint32_t contador = 0;
     
-    // Función closure para verificar si un frame está libre
+    // Función para verificar si un frame está libre
     bool esta_libre(void* elemento) {
         t_info_frame* frame = (t_info_frame*) elemento;
         return frame->libre;
@@ -678,7 +678,7 @@ void leer_lineas_archivo(FILE* archivo, t_list* instrucciones) {
     size_t len = 0; //tamanio buffer al q apunte linea
 
     while (getline(&linea, &len, archivo) != -1) { //getline lee linea (en la var linea) hasta el \n o devuelve -1(EOF).
-        linea[strcspn(linea, "\n")] = '\0'; //eliminamos el \n al final de la linea (si existe)
+        linea[strcspn(linea, "\n")] = '\0'; //reemplazo el \n al final de la linea por el \0
         list_add(instrucciones, strdup(linea)); //strdup es necesario para guardar la cadena en espacio dinamico
     }
     free(linea);

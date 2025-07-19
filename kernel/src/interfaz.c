@@ -646,7 +646,7 @@ void sacoProcesosEnEspera(dispositivo_io * dispositivoEncontrado)
 
 		if(estaEnBlocked){
 			syscall_exit(*pid,ESTADO_BLOCKED,listaBlocked);
-			log_info(logger,"Saco pid en espsera %d estado BLOCKED",*pid);
+			log_info(logger,"Saco pid en espera %d estado BLOCKED",*pid);
 			sem_post(&sem_nuevo_proceso); //ya que libero espacio en memoria
 		}
 
