@@ -140,8 +140,8 @@ void *atender_cliente(void *datosSinTipo)
 
             enviar_frame_a_cpu(fd_conexion, frame_encontrado);
 
-            log_info(logger, "## PID: %d - Petición de Marco: %d",
-                     peticion->pid, frame_encontrado);
+            //log_info(logger, "## PID: %d - Petición de Marco: %d",
+            //         peticion->pid, frame_encontrado);
             
             list_destroy_and_destroy_elements(peticion->entradas_por_nivel, free);
             free(peticion);
@@ -251,7 +251,7 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,e
 
     // El acceso a tablas de paginas ahora lo hare dinamico usando la lista de entradas por nivel y un for
     for(int i=0; i < configs->cant_niveles - 1; i++) { //recorro hasta la anteultima entrada guardada en la lista
-        int nivel = i+1; //solo para claridad
+        //int nivel = i+1; //solo para claridad
         
         uint32_t* ptr_indice_entrada_tabla = list_get(peticion->entradas_por_nivel, i); // puntero al cero
         uint32_t indice_entrada_tabla = *ptr_indice_entrada_tabla; // obtengo al cero
@@ -261,8 +261,8 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,e
         usleep(configs->retardo_memoria * 1000);
         value->metricas->cant_accesos_a_TTDPP++;
 
-        log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Puntero a Tabla Nivel %d",
-        peticion->pid, nivel, indice_entrada_tabla, nivel+1);
+        //log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Puntero a Tabla Nivel %d",
+        //peticion->pid, nivel, indice_entrada_tabla, nivel+1);
 
         tabla_actual = entrada_tabla->ptrTabla; // a traves de la entrada ingreso a la proxima tabla
     }
@@ -279,8 +279,8 @@ uint32_t buscar_frame_para_pagina(t_peticion_marco* peticion) { // [pid,nroPag,e
 
     pthread_mutex_unlock(&mutex_frames_y_diccionario);
     
-    log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Frame Encontrado: %d",
-        peticion->pid, configs->cant_niveles, indice_entrada_tabla_final, entrada_tabla_final->nroFrame);
+    //log_info(logger, "PID: %d - Acceso a Tabla Nivel %d - Entrada nro: %d -> Frame Encontrado: %d",
+    //    peticion->pid, configs->cant_niveles, indice_entrada_tabla_final, entrada_tabla_final->nroFrame);
 
     return entrada_tabla_final->nroFrame;
 }
@@ -395,7 +395,7 @@ void liberar_frames_de_proceso(uint32_t pid) {
         }
     }
     list_iterate(lista_frames, _liberar_si_pertenece);
-    log_info(logger, "Todos los frames del PID %d han sido liberados.", pid);
+    //log_info(logger, "Todos los frames del PID %d han sido liberados.", pid);
 }
 
 void destruir_tablas_recursivamente(t_tabla_de_pagina* tabla) {
@@ -493,13 +493,13 @@ char* guardar_proceso(t_info_nuevo_proceso* info_proceso){
     //Guardo en diccionario
     dictionary_put(dicc_pids_con_instrucciones, key_pid, value_proceso);
 
-    log_info(logger, "Se guardo el proceso %d en la memoria", info_proceso->pid);
+    //log_info(logger, "Se guardo el proceso %d en la memoria", info_proceso->pid);
 
     return "OK";
 }
 
 t_tabla_de_pagina* crear_arbol_de_paginacion_completo() {
-    log_info(logger, "Iniciando creación de estructura de paginación fija...");
+    //log_info(logger, "Iniciando creación de estructura de paginación fija...");
 
     int cant_niveles = configs->cant_niveles;
     int entradas_por_tabla = configs->entradas_por_tabla;
@@ -566,8 +566,8 @@ t_tabla_de_pagina* crear_arbol_de_paginacion_completo() {
     }
     list_destroy(listas_de_tablas);
     
-    log_info(logger, "Estructura de paginacion creada exitosamente con %d niveles y %d entradas por tabla.", 
-             cant_niveles, entradas_por_tabla);
+    //log_info(logger, "Estructura de paginacion creada exitosamente con %d niveles y %d entradas por tabla.", 
+    //         cant_niveles, entradas_por_tabla);
 
     return tabla_nvl_1;
 }
@@ -628,7 +628,7 @@ int encontrar_y_asignar_primer_frame_libre(uint32_t pid, uint32_t nro_pagina) {
             frame_info->libre = false;
             frame_info->pid_proceso = pid;
             frame_info->nro_pagina = nro_pagina;
-            log_info(logger, "Frame %d asignado al PID: %d, Página: %d.", i, pid, nro_pagina);
+            //log_info(logger, "Frame %d asignado al PID: %d, Página: %d.", i, pid, nro_pagina);
             return i; // Retorna el índice del frame, que es su número
         }
     }
