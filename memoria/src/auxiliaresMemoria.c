@@ -432,7 +432,7 @@ char* buscar_instruccion(uint32_t pid, uint32_t pc){
 	if (pc >= list_size(value->instrucciones)) {
         return "INSTRUCCION_INVALIDA";
     }
-	usleep(configs->retardo_memoria * (configs->cant_niveles + 1) * 1000);
+	usleep(configs->retardo_memoria * 1000);
 	t_list* instrucciones = value->instrucciones;
     value->metricas->cant_instruccs_solicitadas++;
     pthread_mutex_unlock(&mutex_frames_y_diccionario);
