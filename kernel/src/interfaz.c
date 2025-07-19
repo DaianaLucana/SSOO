@@ -815,8 +815,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				pthread_mutex_lock(&MUTEX_COLA_READY);
 				pthread_mutex_lock(&MUTEX_EXEC);
 
-				uint32_t pid_a_replanificar = recibir_pid(fd_conexion);
-
+				uint32_t pc;
+				uint32_t pid_a_replanificar = recibir_pid_pc(fd_conexion,&pc);
 
 				cpu_datos *cpu_a_replanificar = buscar_cpu_por_conexion(fd_conexion);
 
@@ -1017,7 +1017,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 
 
 		sem_post(&sem_nuevo_proceso);
-        sem_post(&sem_cpu_libre);
+        //sem_post(&sem_cpu_libre);
 
 		pthread_mutex_unlock(&MUTEX_EXEC);
 

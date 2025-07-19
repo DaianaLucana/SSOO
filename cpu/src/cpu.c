@@ -99,10 +99,11 @@ int main(int argc, char* argv[]) {
         while(operacion != INST_IO && operacion != INST_DUMP_MEMORY && operacion != INST_EXIT) {
 
             operacion = fetch_decode_execute(proceso);  // Obtiene la instruccion desde memoria, la decodifica y ejecuta
-            uint32_t pidReady = check_interrupt(fd_conexion_interrupt);
+            int pidReady = check_interrupt(fd_conexion_interrupt);
             if(pidReady != -1) {
                 log_info(logger, "## Llega interrupcion al puerto interrupt de la CPU %s", id_cpu);
-                enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, pidReady, proceso->pc, REPLANIFICAR);
+                uint32_t pidAEnviar = (uint32_t)pidReady;
+                enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, pidAEnviar, proceso->pc, REPLANIFICAR);
                 break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
             }
 
