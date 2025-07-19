@@ -6,7 +6,8 @@ char* sacar_de_swap(uint32_t pid_a_sacar){
      //simulamos retardo SWAP
     usleep(configs->retardo_swap * 1000);
     char* pid_str = string_itoa(pid_a_sacar);
-
+     pthread_mutex_lock(&mutex_frames_y_diccionario);
+    //aux contiene los datos del proceso
     t_value_proceso* aux = dictionary_get(dicc_pids_con_instrucciones, pid_str);
     
     free(pid_str);
@@ -259,4 +260,24 @@ void iniciar_swap(){
     //inicializamos la lista_bloques_swap con -1
      agregar_a_lista_bloques(cant_bloques_swap);
     
+}
+
+
+bool esta_en_swap(uint32_t pid){
+    bool tiene_bloques_asignados(void* ptr){
+        int* aux = (int*) ptr;
+        return *aux == pid;
+    }
+    return list_any_satisfy(lista_bloques_swap,tiene_bloques_asignados);
+}
+
+void liberar_bloques_swap_de_pid(uint32_t pid){
+
+    for (int i = 0; i < list_size(lista_bloques_swap); i++) {
+        int* valor = list_get(lista_bloques_swap, i);
+        if (*valor == (int)pid) {
+            liberar_bloque(i);
+        }
+    }
+
 }
