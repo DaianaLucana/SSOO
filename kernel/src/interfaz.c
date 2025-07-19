@@ -181,7 +181,7 @@ void planifico_largo_plazo(t_list* lista,uint32_t estado){
 			
 			//ordenar por sjf 
 			if(strcmp(datos_planificador->algoritmo_corto_plazo, "FIFO") != 0){
-			
+				pthread_mutex_lock(&MUTEX_COLA_READY);
 				actualizar_metrica(pcb_proceso,ESTADO_READY);
 				list_add_sorted(listaReady,pcb_proceso,comparacionRafagaMasChica);
 				log_info(logger,"SE agrego pid %d a la lista sjf",pcb_proceso->pid);
