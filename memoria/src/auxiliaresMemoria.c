@@ -170,7 +170,7 @@ void *atender_cliente(void *datosSinTipo)
         case DESUSPENDER_PROCESO:
             char* respuesta_operacion3 = NULL;
             uint32_t pid_desuspender = recibir_pid(fd_conexion);
-            pthread_mutex_lock(&mutex_frames_y_diccionario);
+            //Hacemos lock de mutex_frames_y_diccionario dentro de sacar_de_swap
             respuesta_operacion3 = sacar_de_swap(pid_desuspender);
             pthread_mutex_unlock(&mutex_frames_y_diccionario);
             enviar_mensaje(respuesta_operacion3, fd_conexion);
@@ -316,8 +316,11 @@ char* destruirProceso(char* pid) {
     
     // Ya no se verifica si existe, se asume que el llamador lo hizo.
     t_value_proceso* value = dictionary_remove(dicc_pids_con_instrucciones, pid);
-
-    liberar_frames_de_proceso(pid_entero);
+    if (esta_en_swap(pid_entero)) {
+        liberar_bloques_swap_de_pid(pid_entero);
+    } else {
+        liberar_frames_de_proceso(pid_entero);
+    }
     destruir_tablas_recursivamente(value->tabla_primer_nvl);
     list_destroy_and_destroy_elements(value->instrucciones, free);
     
