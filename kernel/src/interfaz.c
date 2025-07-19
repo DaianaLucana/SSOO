@@ -197,7 +197,6 @@ void planificador_largo_plazo()
 						log_debug(logger,"estimacion proceso nuevo %d ,, estimacion proceso anterior %d ",estimacionProcesoNuevo,estimacionMenosEjecutado);
 
 						if(estimacionProcesoNuevo < estimacionMenosEjecutado){
-							log_info(logger,"## %d - Desalojado por algoritmo SJF/SRT",cpuAux->procesoEnEjecucion->pid);
 							lanzarInterrupcion(cpuAux,pcb_proceso);
 							cpuAux->sePuedeDesalojar = false;
 							break;
@@ -846,6 +845,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				//el de EXEC pasa a READY
 				actualizar_metrica(procesoEnEjecucion,ESTADO_READY);
 				list_add_sorted(listaReady,procesoEnEjecucion,comparacionRafagaMasChica);
+				log_info(logger,"## %d - Desalojado por algoritmo SJF/SRT",procesoEnEjecucion->pid);
 				log_info(logger,"## (%d) Pasa del estado EXEC al estado READY",procesoEnEjecucion->pid);
 
 
