@@ -821,6 +821,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				cpu_datos *cpu_a_replanificar = buscar_cpu_por_conexion(fd_conexion);
 
 				pcb *procesoEnEjecucion = sacar_proceso_de_lista_sin_mutex(cpu_a_replanificar->procesoEnEjecucion->pid, listaExec);
+				procesoEnEjecucion->pc = ++pc;
 
 				uint64_t ahora = obtenerTiempoAhora();
 				int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;

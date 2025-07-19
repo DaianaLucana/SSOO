@@ -96,9 +96,14 @@ int main(int argc, char* argv[]) {
         // Setea la operacion en INICIO antes de correr el ciclo
         t_instruccion operacion = INICIO;
         
-        while(operacion != INST_IO && operacion != INST_DUMP_MEMORY && operacion != INST_EXIT) {
+        while(operacion != INST_IO && operacion != INST_DUMP_MEMORY) {
 
             operacion = fetch_decode_execute(proceso);  // Obtiene la instruccion desde memoria, la decodifica y ejecuta
+            
+            if(operacion == INST_EXIT) {
+                log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", proceso->pid);
+                break; 
+            }
             int pidReady = check_interrupt(fd_conexion_interrupt);
             if(pidReady != -1) {
                 log_info(logger, "## Llega interrupcion al puerto interrupt de la CPU %s", id_cpu);
