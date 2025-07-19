@@ -122,12 +122,14 @@ void planificador_largo_plazo()
 		//mutex susD
 		//algoritmoPL
 		pthread_mutex_lock(&MUTEX_SUSPD_READY);
-
 		//hay elementos aca en la lista 
 		if(list_size(listaSuspReady) > 0)
 		{
 			
+	
 		planifico_largo_plazo(listaSuspReady,ESTADO_SUSP_READY);
+
+
 
 		pthread_mutex_unlock(&MUTEX_SUSPD_READY);
 
@@ -149,7 +151,7 @@ void planificador_largo_plazo()
 			pthread_mutex_unlock(&MUTEX_NEW);
 
 		}
-	
+		
 	}
 }
 
@@ -179,7 +181,7 @@ void planifico_largo_plazo(t_list* lista,uint32_t estado){
 			
 			//ordenar por sjf 
 			if(strcmp(datos_planificador->algoritmo_corto_plazo, "FIFO") != 0){
-				pthread_mutex_lock(&MUTEX_COLA_READY);
+			
 				actualizar_metrica(pcb_proceso,ESTADO_READY);
 				list_add_sorted(listaReady,pcb_proceso,comparacionRafagaMasChica);
 				log_info(logger,"SE agrego pid %d a la lista sjf",pcb_proceso->pid);
@@ -882,8 +884,11 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 					//el proceso a ejecutar lo saco de ready
 					pcb *procesoAEjecutar =  sacar_proceso_de_lista_sin_mutex(pcb_proceso->pid, listaReady);
+					if(procesoAEjecutar != NULL)
+					{
+					
 					actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
-
+					
 					//el de EXEC pasa a READY
 					actualizar_metrica(procesoEnEjecucion,ESTADO_READY);
 					list_add_sorted(listaReady,procesoEnEjecucion,comparacionRafagaMasChica);
@@ -896,6 +901,11 @@ void *atender_cliente_cpu(void *datosSinTipo)
 					log_info(logger,"## (%d) Pasa del estado READY al estado EXEC",procesoAEjecutar->pid);
 
 					enviar_paquete_proceso_cpu(cpu_a_replanificar->dispatch, procesoAEjecutar->pid, procesoAEjecutar->pc);
+					
+					}
+					
+					
+				
 				
 				}
 
