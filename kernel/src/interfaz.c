@@ -57,7 +57,10 @@ void planificador_corto_plazo()
 			
 			if(proceso != NULL)
 			{
+
 				list_remove_element(listaReady,proceso);
+				log_info(logger,"despues del remove %d",proceso->pid);
+
 			}
 
 
@@ -767,7 +770,10 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			
 			// signal cpu liberada
 			sem_post(&sem_nuevo_proceso);
+			log_debug(logger,"antes del sem post cpu libre EXIT");
+
         	sem_post(&sem_cpu_libre);
+			log_debug(logger,"despues del sem post cpu libre EXIT");
 
 			pthread_mutex_unlock(&MUTEX_EXEC);
 
@@ -789,7 +795,9 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			}
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+			log_debug(logger,"antes del sem post cpu libre IO");
 			sem_post(&sem_cpu_libre);
+			log_debug(logger,"despues del sem post cpu libre IO");
 
 			break;
 		case INIT_PROC:
@@ -844,8 +852,11 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				//SACO EL PROCESO EN EJECUCION LO METO A READY
 
 				//el proceso a ejecutar lo saco de ready
+				log_info(logger,"antes del remove");
 				pcb *procesoAEjecutar = list_remove(listaReady,0);
 				actualizar_tiempo(procesoAEjecutar, ESTADO_READY);
+				log_info(logger,"despues del remove");
+
 
 
 				//el de EXEC pasa a READY

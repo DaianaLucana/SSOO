@@ -172,6 +172,8 @@ t_list* recibir_paquete(int);
 //////////////////////// INICIO SECCION ESPERAR ///////////////////////////////
 int esperar_cliente(int);
 uint32_t recibir_pid(int fd_conexion);
+uint32_t recibir_pid_pc(int fd_conexion,uint32_t *pc);
+
 
 //////////////////////// FIN SECCION ESPERAR //////////////////////////////////
 
@@ -219,5 +221,6 @@ void *serializar_paquete(t_paquete *, uint32_t );
 void saludar(char* quien);
 
 uint32_t recibir_operacion_no_bloqueante(int socket_cliente);
+
 
 #endif
