@@ -173,8 +173,9 @@ void planificador_largo_plazo()
 				{
 					//ENTONCES verifico si los que estan ejecutando tienen menor prioridad
 
+				log_info(logger,"Entro en el if de replanificacion");
 
-					pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+				pthread_mutex_lock(&MUTEX_LISTA_CPUS);
 				pthread_mutex_lock(&MUTEX_COLA_READY);
 				pthread_mutex_lock(&MUTEX_EXEC);
 
@@ -192,12 +193,11 @@ void planificador_largo_plazo()
 						
 						int estimacionMenosEjecutado = cpuAux->procesoEnEjecucion->estimacionAnterior - diferencia_milisegundos;
 
-
-						int estimacionProcesoNuevo = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
-						log_debug(logger,"estimacion proceso nuevo %d ,, estimacion proceso anterior %d ",estimacionProcesoNuevo,estimacionMenosEjecutado);
-
-						if(estimacionProcesoNuevo < estimacionMenosEjecutado){
+						log_info(logger,
+						"estimacion proceso nuevo %d y estimacion del proceso ejecutnado menos lo que ejecuto %d",pcb_proceso->estimacionAnterior,estimacionMenosEjecutado);
+						if(pcb_proceso->estimacionAnterior < estimacionMenosEjecutado){
 							lanzarInterrupcion(cpuAux,pcb_proceso);
+							log_info(logger,"SE envio la interrupcion");
 							cpuAux->sePuedeDesalojar = false;
 							break;
 						}
@@ -241,7 +241,7 @@ pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 	nuevo_pcb->nombre_archivo = nombre_archivo;
 	nuevo_pcb->estimacionAnterior = datos_planificador->estimadorInicial;
 	nuevo_pcb->rafagaAnterior = 0;
-	nuevo_pcb->timestamp_inicio = 0;//Acordarse de que si usamos esta funcion , este cmapo debe tener algun valor ya que lo usamos unicamente para encontrar la diferencia.
+	nuevo_pcb->timestamp_inicio = 0;
 	for (int i = 0; i < CANT_ESTADOS; i++)
 	{
 		metrica_estado_tiempo *metrica = malloc(sizeof(metrica_estado_tiempo));
@@ -776,7 +776,6 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			cambiar_estado_cpu(fd_conexion,'L',pcbNuevo);
 			
 			// aca se libera la CPU entonces la puedo usar podria mandar una señal
-			sem_post(&sem_cpu_libre);
 			// actualizo pc
 			actualizar_pc_en_lista(dt->pid,dt->pc,&MUTEX_EXEC,listaExec);
 
@@ -786,6 +785,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			}
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+			sem_post(&sem_cpu_libre);
 
 			break;
 		case INIT_PROC:
@@ -831,7 +831,6 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
 				//LA ESTIMACION cambia , pero la rafaga sigue siendo la misma
 				procesoEnEjecucion->estimacionAnterior -= diferencia_milisegundos_a;
-
 
 				actualizar_tiempo(procesoEnEjecucion, ESTADO_EXEC);
 				
@@ -884,6 +883,7 @@ void cambiar_estado_cpu(int conexion, char nuevo_estado,pcb* pcbNuevo)
 	cpu_datos *cpu_a_cambiar = buscar_cpu_por_conexion(conexion);
 	cpu_a_cambiar->procesoEnEjecucion = pcbNuevo;
 	cpu_a_cambiar->estado = nuevo_estado;
+	cpu_a_cambiar->sePuedeDesalojar = true;
 	pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 }
 
@@ -1113,10 +1113,19 @@ void bloqueo_proceso(uint32_t pid)
 	elem->milisegundos += diferencia_milisegundos;
 
 	//si lo bloqueo tengo que actualizar su rafaga anterior y su estimacionanterior
-	if(strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0)
+	if(strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0
+	|| strcmp(datos_planificador->algoritmo_corto_plazo, "SJF") == 0)
 	{
+
+		log_info(logger, "rafaga Antes de bloquear %d , estimacion antes de ejecutar %d con pid %d", 
+		pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior,pcb_proceso->pid);
+
 		pcb_proceso->rafagaAnterior = diferencia_milisegundos;
 		pcb_proceso->estimacionAnterior = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
+
+		log_info(logger, "rafaga Despues de bloquear %d , estimacion Despues de ejecutar %d con pid %d", 
+		pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior,pcb_proceso->pid);
+
 	}
 
 	agregar_pcb_a_lista(pcb_proceso,listaBlocked,&MUTEX_BLOCKED,ESTADO_BLOCKED);
@@ -1297,7 +1306,8 @@ void proceso_blocked_a_ready(uint32_t pid,bool vieneDeDump)
     pcb* proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
     if (proceso != NULL) {
         actualizar_tiempo(proceso, ESTADO_BLOCKED);
-        agregar_pcb_a_lista(proceso, listaReady, &MUTEX_COLA_READY, ESTADO_READY);
+		algoritmoSJF_SRT(proceso);
+        // agregar_pcb_a_lista(proceso, listaReady, &MUTEX_COLA_READY, ESTADO_READY);
 		if(!vieneDeDump){
         log_info(logger, "## %d finalizó IO y pasa a READY", pid);
 		}
@@ -1315,6 +1325,67 @@ void proceso_blocked_a_ready(uint32_t pid,bool vieneDeDump)
         log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
         sem_post(&sem_nuevo_proceso);
     }
+}
+
+
+void algoritmoSJF_SRT(pcb* pcb_proceso)
+{
+	
+		pthread_mutex_lock(&MUTEX_COLA_READY);
+		actualizar_metrica(pcb_proceso,ESTADO_READY);
+		list_add_sorted(listaReady,pcb_proceso,comparacionRafagaMasChica);
+		log_debug(logger,"SE agrego pid %d a la lista sjf",pcb_proceso->pid);
+		pthread_mutex_unlock(&MUTEX_COLA_READY);
+	
+
+		
+		if(hayElementosEnLista(lista_cpus,&MUTEX_LISTA_CPUS))
+		{
+		
+		if(cpuOcupadas() && strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0)
+		{
+			//ENTONCES verifico si los que estan ejecutando tienen menor prioridad
+
+		// log_info(logger,"Entro en el if de replanificacion");
+
+		pthread_mutex_lock(&MUTEX_LISTA_CPUS);
+		pthread_mutex_lock(&MUTEX_COLA_READY);
+		pthread_mutex_lock(&MUTEX_EXEC);
+
+			for(int i= 0 ; i < list_size(lista_cpus);i++){
+
+				cpu_datos * cpuAux = list_get(lista_cpus, i);
+
+				//calculo la estimacion de lproceso ready	
+
+				if(cpuAux->procesoEnEjecucion != NULL && cpuAux->sePuedeDesalojar)
+				{
+
+			
+				uint64_t ahora = obtenerTiempoAhora();
+				int diferencia_milisegundos = ahora - cpuAux->procesoEnEjecucion->timestamp_inicio;
+				
+				int estimacionMenosEjecutado = cpuAux->procesoEnEjecucion->estimacionAnterior - diferencia_milisegundos;
+
+				log_info(logger,
+				"estimacion proceso nuevo %d y estimacion del proceso ejecutnado menos lo que ejecuto %d",pcb_proceso->estimacionAnterior,estimacionMenosEjecutado);
+				if(pcb_proceso->estimacionAnterior < estimacionMenosEjecutado){
+					lanzarInterrupcion(cpuAux,pcb_proceso);
+					log_info(logger,"SE envio la interrupcion");
+					cpuAux->sePuedeDesalojar = false;
+					break;
+				}
+				}
+						// hoaldmkdflslkfnksnl
+			}
+			pthread_mutex_unlock(&MUTEX_EXEC);
+			pthread_mutex_unlock(&MUTEX_COLA_READY);
+			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+
+		
+		}
+		}
+
 }
 
 
@@ -1559,19 +1630,12 @@ bool comparacionRafagaMasChica(void* a, void* b) {
     pcb* proceso_b = (pcb*) b;
 	
 
-	// uint64_t ahora = obtenerTiempoAhora();
-	// int diferencia_milisegundos_a = ahora - proceso_a->timestamp_inicio;
-	// int diferencia_milisegundos_b = ahora - proceso_b->timestamp_inicio;
 
-	
-	int estimacion_a = estimacionSiguiente(proceso_a->rafagaAnterior,proceso_a->estimacionAnterior);
-	int estimacion_b = estimacionSiguiente(proceso_b->rafagaAnterior,proceso_b->estimacionAnterior);
-
-	log_debug(logger, "Estimacion de proceso nombre %s y estimacion: %d   y su rafaga anterior era : %ld", proceso_a->nombre_archivo,estimacion_a,proceso_a->rafagaAnterior);
-	log_debug(logger, "Estimacion de proceso nombre %s y estimacion: %d  y su rafaga anterior era: %ld", proceso_b->nombre_archivo,estimacion_b,proceso_b->rafagaAnterior);
+	// log_debug(logger, "Estimacion de proceso nombre %s y estimacion: %d   y su rafaga anterior era : %ld", proceso_a->nombre_archivo,eroceso_a->rafagaAnterior);
+	// log_debug(logger, "Estimacion de proceso nombre %s y estimacion: %d  y su rafaga anterior era: %ld", proceso_b->nombre_archivo,estimacion_b,proceso_b->rafagaAnterior);
 
 	// -1   -2 
-    return estimacion_a < estimacion_b;
+    return proceso_a->estimacionAnterior < proceso_b->estimacionAnterior;
 }
 
 

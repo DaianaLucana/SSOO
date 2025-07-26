@@ -219,4 +219,6 @@ pcb* obtener_pcb_lista_sin_mutex(t_list* lista);
 
 void agregarProcesoLargoPlazo(t_list* lista,int estado,pcb* pcb_proceso);
 
+void algoritmoSJF_SRT(pcb* pcb_proceso);
+
 #endif
