@@ -109,7 +109,6 @@ int main(int argc, char* argv[]) {
             if(operacion == INST_IO || operacion == INST_DUMP_MEMORY) {
                 break; 
             }
-            
 
             if(pidReady != -1) {
                 log_info(logger, "## Llega interrupcion al puerto interrupt de la CPU %s", id_cpu);
