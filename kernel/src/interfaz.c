@@ -55,12 +55,16 @@ void planificador_corto_plazo()
 				proceso = list_get(listaReady, 0);
 			}
 			
-			list_remove_element(listaReady,proceso);
+			if(proceso != NULL)
+			{
+				list_remove_element(listaReady,proceso);
+			}
+
 
 
 			pthread_mutex_unlock(&MUTEX_COLA_READY);
 
-
+			if(proceso != NULL){
 
 			actualizar_tiempo(proceso, ESTADO_READY);
 			
@@ -70,7 +74,6 @@ void planificador_corto_plazo()
 			cpu->procesoEnEjecucion = proceso;
 			dispatch = cpu->dispatch;
 			
-
 
 			pthread_mutex_lock(&MUTEX_EXEC);
 
@@ -84,6 +87,7 @@ void planificador_corto_plazo()
 			
 			log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
 
+			}
 		}
 	
 }
