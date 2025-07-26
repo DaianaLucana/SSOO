@@ -810,8 +810,11 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			//la cpu paso de ocupada a libre  REALMENTE ESTA LIBRE??
 			cambiar_estado_cpu(fd_conexion,'L',NULL);
 			
-			// aca se libera la CPU entonces manda una señal de cpu libre
+			// // aca se libera la CPU entonces manda una señal de cpu libre
+			log_info(logger,"SE va a lanzar el post de cpu libre en dump memory");
 			sem_post(&sem_cpu_libre);
+			log_info(logger,"YA va a lanzar el post de cpu libre en dump memory");
+
 			// actualizo pc
 			actualizar_pc_en_lista(proceso_dump->pid,proceso_dump->pc,&MUTEX_EXEC,listaExec);
 			syscall_dump_memory(proceso_dump->pid);
@@ -1310,7 +1313,11 @@ void proceso_blocked_a_ready(uint32_t pid,bool vieneDeDump)
     pcb* proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
     if (proceso != NULL) {
         actualizar_tiempo(proceso, ESTADO_BLOCKED);
-		algoritmoSJF_SRT(proceso);
+		if(strcmp(datos_planificador->algoritmo_corto_plazo, "FIFO") == 0){
+			agregar_pcb_a_lista(proceso,listaReady,&MUTEX_COLA_READY,ESTADO_READY);
+		}else{
+			algoritmoSJF_SRT(proceso);
+		}
         // agregar_pcb_a_lista(proceso, listaReady, &MUTEX_COLA_READY, ESTADO_READY);
 		if(!vieneDeDump){
         log_info(logger, "## %d finalizó IO y pasa a READY", pid);

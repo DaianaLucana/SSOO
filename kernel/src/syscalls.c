@@ -70,8 +70,6 @@ void syscall_dump_memory(uint32_t pid){
 		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
 
         sem_post(&sem_nuevo_proceso);
-        sem_post(&sem_cpu_libre);
-
 
         return;
     }
@@ -128,7 +126,6 @@ void syscall_dump_memory(uint32_t pid){
 		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
 		
         sem_post(&sem_nuevo_proceso);
-        sem_post(&sem_cpu_libre);
      }
      
     }

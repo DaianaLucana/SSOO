@@ -99,7 +99,8 @@ int main(int argc, char* argv[]) {
         while(operacion != INST_IO && operacion != INST_DUMP_MEMORY) {
 
             operacion = fetch_decode_execute(proceso);  // Obtiene la instruccion desde memoria, la decodifica y ejecuta
-            
+            int pidReady = check_interrupt(fd_conexion_interrupt);
+
             if(operacion == INST_EXIT) {
                 log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", proceso->pid);
                 break; 
@@ -110,7 +111,6 @@ int main(int argc, char* argv[]) {
             }
             
 
-            int pidReady = check_interrupt(fd_conexion_interrupt);
             if(pidReady != -1) {
                 log_info(logger, "## Llega interrupcion al puerto interrupt de la CPU %s", id_cpu);
                 uint32_t pidAEnviar = (uint32_t)pidReady;
