@@ -96,12 +96,14 @@ int main(int argc, char* argv[]) {
         // Setea la operacion en INICIO antes de correr el ciclo
         t_instruccion operacion = INICIO;
         
-        while(operacion != INST_IO && operacion != INST_DUMP_MEMORY) {
+        while(operacion != INST_EXIT) {
 
             operacion = fetch_decode_execute(proceso);  // Obtiene la instruccion desde memoria, la decodifica y ejecuta
+            
             int pidReady = check_interrupt(fd_conexion_interrupt);
 
             if(operacion == INST_EXIT) {
+                // Informa que se terminaron de ejecutar todas las instrucciones asociadas al proceso si la operacion es INST_EXIT
                 log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", proceso->pid);
                 break; 
             }
@@ -110,26 +112,22 @@ int main(int argc, char* argv[]) {
                 break; 
             }
 
+            if(operacion != INST_GOTO) {
+                proceso->pc++; // GOTO no incrementa el pc
+            }
+
             if(pidReady != -1) {
                 log_info(logger, "## Llega interrupcion al puerto interrupt de la CPU %s", id_cpu);
                 uint32_t pidAEnviar = (uint32_t)pidReady;
                 enviar_paquete_proceso_kernel_segun(fd_conexion_dispatch, pidAEnviar, proceso->pc, REPLANIFICAR);
                 break;  // Si hay interrupcion, se envia el proceso al kernel y se sale del ciclo
             }
-
-            if(operacion != INST_GOTO) proceso->pc++; // GOTO no incrementa el pc
         }
+        // Se actualiza la memoria y se limpia la cache
+        eliminar_entradas_tlb(proceso->pid); 
+        eliminar_entradas_cache(proceso->pid, fd_conexion_memoria);
 
-        // Informa que se terminaron de ejecutar todas las instrucciones asociadas al proceso si la operacion es INST_EXIT
-        if(operacion == INST_EXIT) {
-            log_info(logger, "Se ejecutaron todas las instrucciones asociadas al proceso: %d", proceso->pid);
-        } else {
-            // Si no es INST_EXIT, pero se desaloja el proceso, se actualiza la memoria y se limpia la cache
-            eliminar_entradas_tlb(proceso->pid); 
-            eliminar_entradas_cache(proceso->pid, fd_conexion_memoria);
-
-            log_info(logger, "Proceso: %d desalojado. Se espera un nuevo proceso a ejecutar", proceso->pid);
-        }
+        log_info(logger, "Proceso: %d desalojado. Se espera un nuevo proceso a ejecutar", proceso->pid);
         
         proceso->pid = 0; // Reinicia pid y pc para la proxima iteracion
         proceso->pc  = 0;

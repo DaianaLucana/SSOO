@@ -167,6 +167,7 @@ void recibir_mensaje_desde_cliente(int);
 uint32_t recibir_operacion(int);
 void* recibir_buffer(uint32_t*, int);
 t_list* recibir_paquete(int);
+uint32_t recibir_pid_pc(int fd_conexion,uint32_t *pc);
 //////////////////////// FIN SECCION RECIBIR //////////////
 
 //////////////////////// INICIO SECCION ESPERAR ///////////////////////////////
