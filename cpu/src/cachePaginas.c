@@ -51,7 +51,10 @@ void agregar_bajo_clock(t_entrada_cache* nueva_entrada) {
     // Si la cache esta llena, se busca una victima para reemplazar
     if(list_size(cache->entradas) >= cant_entradas_cache) {
 
-        // El iterador ya fue incializado al crear la cache
+        if(iterador == NULL) {
+            iterador = list_iterator_create(cache->entradas); // Inicializa el iterador por unica vez
+        }
+        
         while(1) {
             if(!list_iterator_has_next(iterador)) {
                 list_iterator_destroy(iterador);
@@ -70,6 +73,7 @@ void agregar_bajo_clock(t_entrada_cache* nueva_entrada) {
     // De lo contrario, solo se agrega la nueva entrada a la cache
     } else {
         nueva_entrada->bit_referencia = 1;
+        nueva_entrada->bit_modificado = 0;
         list_add(cache->entradas, nueva_entrada); // Agregar la nueva entrada a la cache
     }    
 }
@@ -81,7 +85,10 @@ void agregar_bajo_clock_modificado(t_entrada_cache* nueva_entrada) {
         uint8_t cont_iteracion = 1;
         uint16_t cont_accesos  = 0;
 
-        // El iterador ya fue inicializado al crear la cache
+        if(iterador == NULL) {
+            iterador = list_iterator_create(cache->entradas); // Inicializa el iterador por unica vez
+        }
+
         while(1) {
             if(!list_iterator_has_next(iterador)) {
                 list_iterator_destroy(iterador);
@@ -194,8 +201,6 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
     retardo_cache = retardo;
     tamanio_pagina = tamanioPag;
     cache = tabla; // Asigna la tabla global de la cache
-
-    iterador = list_iterator_create(cache->entradas); // Inicializa el iterador por unica vez
 }
 
 // Limpieza de cache
@@ -239,6 +244,8 @@ void vaciar_entradas_cache(uint32_t pid, int conexion) {
         }
 
         list_clean_and_destroy_elements(cache->entradas, entrada_destroyer);  // Libera las entradas de la TLB
+        list_iterator_destroy(iterador); // Resetea el iterador
+        iterador = NULL;
         log_info(logger, "Entradas de cache eliminadas correctamente para el PID: %d", pid);
     }
 }
@@ -246,6 +253,8 @@ void vaciar_entradas_cache(uint32_t pid, int conexion) {
 void vaciar_cache() {
     if(cache != NULL) {
         list_destroy_and_destroy_elements(cache->entradas, entrada_destroyer);  // Libera las entradas de la TLB
+        list_iterator_destroy(iterador); // Resetea el iterador
+        iterador = NULL;
         free(cache);  // Libera la estructura de la tabla de entradas
         cache = NULL;  // Resetea el puntero a NULL
         log_info(logger, "Cache de paginas eliminada correctamente");

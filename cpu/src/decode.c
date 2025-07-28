@@ -157,14 +157,16 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             /* EXECUTE */
             if((entrada_cache = verificar_en_cache(direccion)) != NULL) {
                 log_info(logger, "PID: %d - Cache HIT - Pagina: %d", pid, entrada_cache->pagina);
-                ejecutar_write_en_cache(entrada_cache, datos);
                 log_info(logger, "## PID: %d - Ejecutando INST_WRITE desde CACHE: direccion=%d, datos=%s", pid, direccion, datos);
+                ejecutar_write_en_cache(entrada_cache, datos);
+                log_info(logger, "PID: %d - Accion ESCRIBIR - Direccion Fisica: %d - Valor: %s", pid, entrada_cache->direccion_fisica, datos);
 
             } else {
                 uint32_t direccionFisica = traducir_a_direccion_fisica(direccion, pid);
 
                 log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
-                ejecutar_write(proceso, direccionFisica, datos); 
+                ejecutar_write(proceso, direccionFisica, datos);
+                log_info(logger, "PID: %d - Accion ESCRIBIR - Direccion Fisica: %d - Valor: %s", pid, entrada_cache->direccion_fisica, datos); 
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
             }
 
@@ -189,8 +191,9 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
             /* EXECUTE */
             if((entrada_cache = verificar_en_cache(direccion)) != NULL) {
                 log_info(logger, "PID: %d - Cache Hit - Pagina: %d", pid, entrada_cache->pagina);
-                datos = ejecutar_read_en_cache(entrada_cache, tamanio);
                 log_info(logger, "## PID: %d - Ejecutando INST_READ desde CACHE: direccion=%d, tamanio=%d", pid, direccion, tamanio); 
+                datos = ejecutar_read_en_cache(entrada_cache, tamanio);
+                log_info(logger, "PID: %d - Accion LEER - Direccion Fisica: %d - Valor: %s", pid, entrada_cache->direccion_fisica, datos);
                 printf("## PID: %d - READ - Datos leidos: %s\n", pid, datos);
                 
             } else {
@@ -198,6 +201,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
                 log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
                 datos = ejecutar_read(proceso, direccionFisica, tamanio);
+                log_info(logger, "PID: %d - Accion LEER - Direccion Fisica: %d - Valor: %s", pid, entrada_cache->direccion_fisica, datos);
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
             }
 
