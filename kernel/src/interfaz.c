@@ -1399,7 +1399,7 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso)
 	sem_post(&sem_ready);
 	
 
-	log_debuglogger," MUTEXDESACTIVADO");
+	log_debug(logger," MUTEXDESACTIVADO");
 
 	pthread_mutex_unlock(&MUTEX_EXEC);
 	pthread_mutex_unlock(&MUTEX_COLA_READY);
