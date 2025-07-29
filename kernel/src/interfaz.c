@@ -55,6 +55,12 @@ void planificador_corto_plazo()
 			{
 				//busco el primero ya que es el siguiente que sigue 
 				proceso = list_get(listaReady, 0);
+
+				log_info(logger, "Contenido de la lista READY:");
+				for (int i = 0; i < list_size(listaReady); i++) {
+					pcb* p = (pcb*) list_get(listaReady, i);
+					log_info(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
+				}	
 			}
 			
 			if(proceso != NULL)
@@ -73,6 +79,7 @@ void planificador_corto_plazo()
 			actualizar_tiempo(proceso, ESTADO_READY);
 			
 			cpu_datos *cpu = seleccionar_cpu_libre();
+			log_debug(logger,"se cambia el estado a la cpu %s",cpu->identificador);
 
 			cpu->procesoEnEjecucion = proceso;
 			dispatch = cpu->dispatch;
@@ -84,8 +91,10 @@ void planificador_corto_plazo()
 
 			enviar_paquete_proceso_cpu(dispatch, proceso->pid, proceso->pc);
 			
+			log_debug(logger,"se envio a la cpu %s el pid %d",cpu->identificador,proceso->pid);
+
 			
-			log_info(logger, "## (%d) Pasa de READY a EXEC", proceso->pid);
+			log_info(logger, "## (%d) Pasa de READY a EXEC archivo %s", proceso->pid,proceso->nombre_archivo);
 
 			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
 			pthread_mutex_unlock(&MUTEX_COLA_READY);
@@ -170,7 +179,7 @@ void planificador_largo_plazo()
 		
 			if(estado == ESTADO_NEW){
 
-			log_info(logger, "## (%d) Pasa de NEW a READY", pcb_proceso->pid);
+			log_info(logger, "## (%d) Pasa de NEW a READY tamaño ytes %u", pcb_proceso->pid,pcb_proceso->tamanio_bytes);
 			}else{
 			log_info(logger, "## (%d) Pasa de READY SUSPENDED a READY", pcb_proceso->pid);
 			}
@@ -722,6 +731,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 			break;
 		case IO:
+			log_debug(logger,"entro al case io");
 			pthread_mutex_lock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
 			dispositivo_tiempo *dt = recibir_tiempo_dispositivo(fd_conexion);
 			log_info(logger, "## %d - Solicitó syscall: IO", dt->pid);
@@ -741,6 +751,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			log_debug(logger,"antes del sem post cpu libre IO");
 			sem_post(&sem_cpu_libre);
 			log_debug(logger,"despues del sem post cpu libre IO");
+			log_debug(logger,"salio del case io");
 
 			break;
 		case INIT_PROC:
@@ -1311,7 +1322,7 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso)
 	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
 	pthread_mutex_lock(&MUTEX_COLA_READY);
 	pthread_mutex_lock(&MUTEX_EXEC);
-
+	log_info(logger,"MUTEX ACTIVADO");
 		//ordenar por sjf 
 	if(strcmp(datos_planificador->algoritmo_corto_plazo, "FIFO") != 0)
 	{
@@ -1374,14 +1385,21 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso)
 	}
 	else
 	{
+		log_info(logger,"SE agrega  aready %d archivo %s , tamanio %u",pcb_proceso->pid,pcb_proceso->nombre_archivo,pcb_proceso->tamanio_bytes);
 		actualizar_metrica(pcb_proceso, ESTADO_READY);
 		list_add(listaReady, pcb_proceso);
 	}
 
+	log_info(logger, "Contenido de la lista READY:");
+	for (int i = 0; i < list_size(listaReady); i++) {
+		pcb* p = (pcb*) list_get(listaReady, i);
+		log_info(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
+	}	
 
 	sem_post(&sem_ready);
 	
 
+	log_info(logger," MUTEXDESACTIVADO");
 
 	pthread_mutex_unlock(&MUTEX_EXEC);
 	pthread_mutex_unlock(&MUTEX_COLA_READY);
@@ -1394,7 +1412,7 @@ void agregarProcesoLargoPlazo(t_list* lista,int estado,pcb* pcb_proceso){
 
 	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0)
 	{
-			list_add_sorted(listaNew,pcb_proceso,comparacionEsMasChicoTamanioBytes);
+			list_add_sorted(lista,pcb_proceso,comparacionEsMasChicoTamanioBytes);
 			actualizar_metrica(pcb_proceso,estado);
 	}
 	else
@@ -1402,6 +1420,13 @@ void agregarProcesoLargoPlazo(t_list* lista,int estado,pcb* pcb_proceso){
 		actualizar_metrica(pcb_proceso, estado);
 		list_add(lista, pcb_proceso);
 	}
+
+
+	log_info(logger, "Contenido de la lista largo plazo después de agregar:");
+	for (int i = 0; i < list_size(lista); i++) {
+		pcb* p = (pcb*) list_get(lista, i);
+		log_info(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
+	}	
 
 }
 
@@ -1617,7 +1642,7 @@ void libero_procesos_en_espera(procesos_espera_entrada_salida* procesoEntrada){
 bool comparacionEsMasChicoTamanioBytes(void* a, void* b) {
     pcb* proceso_a = (pcb*) a;
     pcb* proceso_b = (pcb*) b;
-    return proceso_a->tamanio_bytes <= proceso_b->tamanio_bytes;
+    return proceso_a->tamanio_bytes < proceso_b->tamanio_bytes;
 }
 
 
@@ -1721,9 +1746,8 @@ void iniciar_timer_bloqueo(void* arg) {
 
 					//ahora hay mas espacio en la ram entonces... verifico si hay procesos en espera tanto en new 
 					//como en susp ready , y si es asi lanzo el signal
-					if(hayElementosEnLista(listaNew,&MUTEX_NEW) || hayElementosEnLista(listaSuspReady,&MUTEX_SUSPD_READY)){
-						sem_post(&sem_nuevo_proceso);
-					}
+					sem_post(&sem_nuevo_proceso);
+					
 			}			
         }	
 		

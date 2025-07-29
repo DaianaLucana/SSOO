@@ -166,7 +166,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
                 log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
                 ejecutar_write(proceso, direccionFisica, datos);
-                log_info(logger, "PID: %d - Accion ESCRIBIR - Direccion Fisica: %d - Valor: %s", pid, entrada_cache->direccion_fisica, datos); 
+                log_info(logger, "PID: %d - Accion ESCRIBIR - Direccion Fisica: %d - Valor: %s", pid, direccionFisica, datos); 
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
             }
 
@@ -201,7 +201,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
                 log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
                 datos = ejecutar_read(proceso, direccionFisica, tamanio);
-                log_info(logger, "PID: %d - Accion LEER - Direccion Fisica: %d - Valor: %s", pid, entrada_cache->direccion_fisica, datos);
+                log_info(logger, "PID: %d - Accion LEER - Direccion Fisica: %d - Valor: %s", pid,direccionFisica, datos);
                 agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
             }
 
