@@ -56,10 +56,10 @@ void planificador_corto_plazo()
 				//busco el primero ya que es el siguiente que sigue 
 				proceso = list_get(listaReady, 0);
 
-				log_info(logger, "Contenido de la lista READY:");
+				log_debug(logger, "Contenido de la lista READY:");
 				for (int i = 0; i < list_size(listaReady); i++) {
 					pcb* p = (pcb*) list_get(listaReady, i);
-					log_info(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
+					log_debug(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
 				}	
 			}
 			
@@ -67,7 +67,7 @@ void planificador_corto_plazo()
 			{
 
 				list_remove_element(listaReady,proceso);
-				log_info(logger,"despues del remove %d",proceso->pid);
+				log_debug(logger,"despues del remove %d",proceso->pid);
 
 			}
 
@@ -179,7 +179,7 @@ void planificador_largo_plazo()
 		
 			if(estado == ESTADO_NEW){
 
-			log_info(logger, "## (%d) Pasa de NEW a READY tamaño ytes %u", pcb_proceso->pid,pcb_proceso->tamanio_bytes);
+			log_info(logger, "## (%d) Pasa de NEW a READY tamaño y su tamanio en bytes %u", pcb_proceso->pid,pcb_proceso->tamanio_bytes);
 			}else{
 			log_info(logger, "## (%d) Pasa de READY SUSPENDED a READY", pcb_proceso->pid);
 			}
@@ -1322,7 +1322,7 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso)
 	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
 	pthread_mutex_lock(&MUTEX_COLA_READY);
 	pthread_mutex_lock(&MUTEX_EXEC);
-	log_info(logger,"MUTEX ACTIVADO");
+	log_debug(logger,"MUTEX ACTIVADO");
 		//ordenar por sjf 
 	if(strcmp(datos_planificador->algoritmo_corto_plazo, "FIFO") != 0)
 	{
@@ -1385,21 +1385,21 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso)
 	}
 	else
 	{
-		log_info(logger,"SE agrega  aready %d archivo %s , tamanio %u",pcb_proceso->pid,pcb_proceso->nombre_archivo,pcb_proceso->tamanio_bytes);
+		log_debug(logger,"SE agrega  aready %d archivo %s , tamanio %u",pcb_proceso->pid,pcb_proceso->nombre_archivo,pcb_proceso->tamanio_bytes);
 		actualizar_metrica(pcb_proceso, ESTADO_READY);
 		list_add(listaReady, pcb_proceso);
 	}
 
-	log_info(logger, "Contenido de la lista READY:");
+	log_debug(logger, "Contenido de la lista READY:");
 	for (int i = 0; i < list_size(listaReady); i++) {
 		pcb* p = (pcb*) list_get(listaReady, i);
-		log_info(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
+		log_debug(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
 	}	
 
 	sem_post(&sem_ready);
 	
 
-	log_info(logger," MUTEXDESACTIVADO");
+	log_debuglogger," MUTEXDESACTIVADO");
 
 	pthread_mutex_unlock(&MUTEX_EXEC);
 	pthread_mutex_unlock(&MUTEX_COLA_READY);
