@@ -1422,10 +1422,10 @@ void agregarProcesoLargoPlazo(t_list* lista,int estado,pcb* pcb_proceso){
 	}
 
 
-	log_info(logger, "Contenido de la lista largo plazo después de agregar:");
+	log_debug(logger, "Contenido de la lista largo plazo después de agregar:");
 	for (int i = 0; i < list_size(lista); i++) {
 		pcb* p = (pcb*) list_get(lista, i);
-		log_info(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
+		log_debug(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
 	}	
 
 }
