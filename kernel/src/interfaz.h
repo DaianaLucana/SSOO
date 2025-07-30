@@ -221,4 +221,7 @@ void agregarProcesoLargoPlazo(t_list* lista,int estado,pcb* pcb_proceso);
 
 void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso);
 
+
+cpu_datos *buscar_cpu_por_conexion_DISPATCH_INTERRUPT(int conexion);
+
 #endif

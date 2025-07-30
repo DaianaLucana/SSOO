@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["Archivo","0","./kernelPruebaEstabilidad.config"],
+      "args": ["ESTABILIDAD_GENERAL","0","./kernelPruebaEstabilidad.config"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
