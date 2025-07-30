@@ -68,6 +68,7 @@ void planificador_corto_plazo()
 
 				list_remove_element(listaReady,proceso);
 				log_debug(logger,"despues del remove %d",proceso->pid);
+				log_info(logger,"TAMAÑO LISTA READY parados en funcion cortoPlazo despues de remover:%d",list_size(listaReady));
 
 			}
 
@@ -181,7 +182,7 @@ void planificador_largo_plazo()
 
 			log_info(logger, "## (%d) Pasa de NEW a READY tamaño y su tamanio en bytes %u", pcb_proceso->pid,pcb_proceso->tamanio_bytes);
 			}else{
-			log_info(logger, "## (%d) Pasa de READY SUSPENDED a READY", pcb_proceso->pid);
+			log_info(logger, "## (%d) Pasa de READY SUSPENDED a READY ARCHIVO : %s", pcb_proceso->pid,pcb_proceso->nombre_archivo);
 			}
 
 		}
@@ -1103,13 +1104,13 @@ void bloqueo_proceso(uint32_t pid)
 	|| strcmp(datos_planificador->algoritmo_corto_plazo, "SJF") == 0)
 	{
 
-		log_info(logger, "rafaga Antes de bloquear %d , estimacion antes de ejecutar %d con pid %d", 
+		log_debug(logger, "rafaga Antes de bloquear %d , estimacion antes de ejecutar %d con pid %d", 
 		pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior,pcb_proceso->pid);
 
 		pcb_proceso->rafagaAnterior = diferencia_milisegundos;
 		pcb_proceso->estimacionAnterior = estimacionSiguiente(pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior);
 
-		log_info(logger, "rafaga Despues de bloquear %d , estimacion Despues de ejecutar %d con pid %d", 
+		log_debug(logger, "rafaga Despues de bloquear %d , estimacion Despues de ejecutar %d con pid %d", 
 		pcb_proceso->rafagaAnterior,pcb_proceso->estimacionAnterior,pcb_proceso->pid);
 
 	}
@@ -1309,7 +1310,7 @@ void proceso_blocked_a_ready(uint32_t pid,bool vieneDeDump)
 
 		agregarProcesoLargoPlazo(listaSuspReady,ESTADO_SUSP_READY,proceso);
 
-        log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED", pid);
+        log_info(logger, "## %d Pasa del estado BLOCKED SUSPENDED al estado READY SUSPENDED archivo: %s", pid,proceso->nombre_archivo);
         sem_post(&sem_nuevo_proceso);
     }
 }
@@ -1361,8 +1362,6 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso)
 						
 						int estimacionMenosEjecutado = cpuAux->procesoEnEjecucion->estimacionAnterior - diferencia_milisegundos;
 
-						log_info(logger,
-						"estimacion proceso nuevo %d y estimacion del proceso ejecutnado menos lo que ejecuto %d",pcb_proceso->estimacionAnterior,estimacionMenosEjecutado);
 						if(pcb_proceso->estimacionAnterior < estimacionMenosEjecutado)
 						{
 							lanzarInterrupcion(cpuAux,pcb_proceso);
@@ -1390,6 +1389,8 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso)
 		list_add(listaReady, pcb_proceso);
 	}
 
+
+	log_info(logger,"TAMAÑO LISTA READY parados en funcion algoritmo:%d",list_size(listaReady));
 	log_debug(logger, "Contenido de la lista READY:");
 	for (int i = 0; i < list_size(listaReady); i++) {
 		pcb* p = (pcb*) list_get(listaReady, i);
@@ -1605,7 +1606,7 @@ void crear_proceso(char* proceso_pseudocodigo,uint32_t tamanio_proceso){
 	
 	agregarProcesoLargoPlazo(listaNew,ESTADO_NEW,pcb_inicial);
 
-	log_info(logger,"(%d) INGRESA A NEW",pcb_inicial->pid);
+	log_info(logger,"(%d) INGRESA A NEW ARCHIVO:%s",pcb_inicial->pid,pcb_inicial->nombre_archivo);
 
     sem_post(&sem_nuevo_proceso); 
 }
@@ -1742,7 +1743,7 @@ void iniciar_timer_bloqueo(void* arg) {
 					// lo meto en ready
 					agregar_pcb_a_lista(proceso,listaSuspBlocked, &MUTEX_SUSPD_BLOCKED,ESTADO_SUSP_BLOCKED);
 
-					log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED", pid);
+					log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED %s", pid,proceso->nombre_archivo);
 
 					//ahora hay mas espacio en la ram entonces... verifico si hay procesos en espera tanto en new 
 					//como en susp ready , y si es asi lanzo el signal
