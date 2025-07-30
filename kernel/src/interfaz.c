@@ -68,7 +68,7 @@ void planificador_corto_plazo()
 
 				list_remove_element(listaReady,proceso);
 				log_debug(logger,"despues del remove %d",proceso->pid);
-				log_info(logger,"TAMAÑO LISTA READY parados en funcion cortoPlazo despues de remover:%d",list_size(listaReady));
+				log_debug(logger,"TAMAÑO LISTA READY parados en funcion cortoPlazo despues de remover:%d",list_size(listaReady));
 
 			}
 
