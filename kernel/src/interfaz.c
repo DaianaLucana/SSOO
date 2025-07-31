@@ -68,6 +68,7 @@ void planificador_corto_plazo()
 		{
 
 			list_remove_element(listaReady, proceso);
+			log_info(logger,"va a ejecutar el quetiene estimacion %d",proceso->estimacionAnterior);
 			log_debug(logger, "despues del remove %d", proceso->pid);
 			log_debug(logger, "TAMAÑO LISTA READY parados en funcion cortoPlazo despues de remover:%d", list_size(listaReady));
 		}
@@ -470,7 +471,7 @@ void *atender_cliente_io(void *datosSinTipo)
 			dispositivo_io *d_io = recibir_io(fd_conexion);
 			list_add(lista_dispositivos_io, d_io);
 
-			asignar_a_un_proceso(d_io);
+			//asignar_a_un_proceso(d_io);
 
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
 
@@ -1096,13 +1097,13 @@ void bloqueo_proceso(uint32_t pid)
 	if (strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0 || strcmp(datos_planificador->algoritmo_corto_plazo, "SJF") == 0)
 	{
 
-		log_debug(logger, "rafaga Antes de bloquear %d , estimacion antes de ejecutar %d con pid %d",
+		log_info(logger, "rafaga Antes de bloquear %d , estimacion antes de ejecutar %d con pid %d",
 				  pcb_proceso->rafagaAnterior, pcb_proceso->estimacionAnterior, pcb_proceso->pid);
 
 		pcb_proceso->rafagaAnterior = diferencia_milisegundos;
 		pcb_proceso->estimacionAnterior = estimacionSiguiente(pcb_proceso->rafagaAnterior, pcb_proceso->estimacionAnterior);
 
-		log_debug(logger, "rafaga Despues de bloquear %d , estimacion Despues de ejecutar %d con pid %d",
+		log_info(logger, "rafaga Despues de bloquear %d , estimacion Despues de ejecutar %d con pid %d",
 				  pcb_proceso->rafagaAnterior, pcb_proceso->estimacionAnterior, pcb_proceso->pid);
 	}
 
@@ -1314,7 +1315,7 @@ void algoritmo_FIFO_SJF_SRT(pcb *pcb_proceso)
 
 		actualizar_metrica(pcb_proceso, ESTADO_READY);
 		list_add_sorted(listaReady, pcb_proceso, comparacionRafagaMasChica);
-		log_debug(logger, "SE agrego pid %d a la lista sjf", pcb_proceso->pid);
+		log_debug(logger, "SE agrego pid %d a la lista sjf con estimacion %d", pcb_proceso->pid,pcb_proceso->estimacionAnterior);
 
 		if (list_size(lista_cpus) > 0)
 		{
@@ -1361,11 +1362,11 @@ void algoritmo_FIFO_SJF_SRT(pcb *pcb_proceso)
 	}
 
 	log_info(logger, "TAMAÑO LISTA READY parados en funcion algoritmo:%d", list_size(listaReady));
-	log_debug(logger, "Contenido de la lista READY:");
+	log_info(logger, "Contenido de la lista READY:");
 	for (int i = 0; i < list_size(listaReady); i++)
 	{
 		pcb *p = (pcb *)list_get(listaReady, i);
-		log_debug(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
+		log_info(logger, "Posición %d -> PID: %d, Tamaño: %d bytes", i, p->pid, p->tamanio_bytes);
 	}
 
 	sem_post(&sem_ready);
