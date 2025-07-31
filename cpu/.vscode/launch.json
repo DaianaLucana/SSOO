@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["cpu1","./cpu1PruebaPlanificacionC.config"],
+      "args": ["cpu2","./cpu2PruebaPlanificacionC.config"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
