@@ -711,6 +711,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			log_info(logger, "## %d - Solicitó syscall: IO", dt->pid);
 			// la cpu paso de ocupada a libre
 			cambiar_estado_cpu(fd_conexion, 'L', pcbNuevo);
+			
+			sem_post(&sem_cpu_libre);
 
 			// aca se libera la CPU entonces la puedo usar podria mandar una señal
 			// actualizo pc
@@ -722,10 +724,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			}
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
-			log_debug(logger, "antes del sem post cpu libre IO");
-			sem_post(&sem_cpu_libre);
-			log_debug(logger, "despues del sem post cpu libre IO");
-			log_debug(logger, "salio del case io");
+		
 
 			break;
 		case INIT_PROC:
