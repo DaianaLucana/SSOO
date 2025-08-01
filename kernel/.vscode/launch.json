@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": ["MEMORIA_IO","90","./kernelPruebaSwap.config"],
+      "args": ["PLANI_CORTO_PLAZO","0","./kernelPruebaPlanificacionC.config"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

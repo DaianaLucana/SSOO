@@ -4,6 +4,7 @@
 
 #include "utils/hello.h"
 #include "syscalls.h"
+#include <commons/temporal.h>
 
 extern const char* ESTADOS_PROCESO[];
 extern const int CANT_ESTADOS;
@@ -139,7 +140,7 @@ void enviar_tiempo_sleep_io(uint32_t pid,uint32_t tiempo,int fd_conexion);
 void *atender_cliente_cpu(void *datosSinTipo);
 
 
-uint64_t obtenerTiempoAhora();
+// uint64_t obtenerTiempoAhora();
 
 
 void actualizar_io(int );

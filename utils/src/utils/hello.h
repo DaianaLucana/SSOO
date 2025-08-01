@@ -101,7 +101,7 @@ typedef struct {
     t_list* listaMetricas;	// Lista de MetricaEstadoTiempo*
 	char* nombre_archivo;
 	uint32_t tamanio_bytes; 
-	uint64_t timestamp_inicio;
+	t_temporal* timestamp_inicio;
 	int estimacionAnterior;
 	uint64_t rafagaAnterior;
 } pcb;

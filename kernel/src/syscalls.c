@@ -180,6 +180,14 @@ void liberar_pcb(pcb* proceso_a_finalizar){
     
     if (proceso_a_finalizar == NULL) return;
 
+
+    // Destruir el cronómetro si existe
+    if (proceso_a_finalizar->timestamp_inicio != NULL) {
+        temporal_destroy(proceso_a_finalizar->timestamp_inicio);
+        proceso_a_finalizar->timestamp_inicio = NULL;
+    }
+
+
     // Liberar cada métrica de la lista y luego la lista misma
     if (proceso_a_finalizar->listaMetricas != NULL) {
         list_destroy_and_destroy_elements(proceso_a_finalizar->listaMetricas, destruir_metrica);

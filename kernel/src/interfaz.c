@@ -71,10 +71,6 @@ void planificador_corto_plazo()
 			log_info(logger, "va a ejecutar el quetiene estimacion %d", proceso->estimacionAnterior);
 			log_debug(logger, "despues del remove %d", proceso->pid);
 			log_debug(logger, "TAMAÑO LISTA READY parados en funcion cortoPlazo despues de remover:%d", list_size(listaReady));
-		}
-
-		if (proceso != NULL)
-		{
 
 			actualizar_tiempo(proceso, ESTADO_READY);
 
@@ -188,7 +184,7 @@ pcb *crear_pcb(uint32_t pid, char *nombre_archivo, uint32_t tamanio_bytes)
 	nuevo_pcb->nombre_archivo = nombre_archivo;
 	nuevo_pcb->estimacionAnterior = datos_planificador->estimadorInicial;
 	nuevo_pcb->rafagaAnterior = 0;
-	nuevo_pcb->timestamp_inicio = 0;
+	nuevo_pcb->timestamp_inicio = NULL;
 	for (int i = 0; i < CANT_ESTADOS; i++)
 	{
 		metrica_estado_tiempo *metrica = malloc(sizeof(metrica_estado_tiempo));
@@ -283,23 +279,38 @@ void actualizar_metrica(pcb *pcb, int estado)
 {
 	metrica_estado_tiempo *elem = list_get(pcb->listaMetricas, estado);
 	elem->cantidadDeVecesQueEstuvo += 1;
-	pcb->timestamp_inicio = obtenerTiempoAhora();
+
+	if (pcb->timestamp_inicio != NULL)
+	{
+		temporal_destroy(pcb->timestamp_inicio);
+	}
+
+	pcb->timestamp_inicio = temporal_create();
 }
 
 void actualizar_tiempo(pcb *pcb, int estado)
 {
 	metrica_estado_tiempo *elem = list_get(pcb->listaMetricas, estado);
-	uint64_t ahora = obtenerTiempoAhora();
-	uint64_t diferencia_milisegundos = ahora - pcb->timestamp_inicio;
-	elem->milisegundos += diferencia_milisegundos;
+
+    if (pcb->timestamp_inicio != NULL)
+    {
+        temporal_stop(pcb->timestamp_inicio);
+        int64_t diferencia_milisegundos = temporal_gettime(pcb->timestamp_inicio);
+        elem->milisegundos += diferencia_milisegundos;
+
+        temporal_destroy(pcb->timestamp_inicio);
+        pcb->timestamp_inicio = NULL;
+    }
+
+
 }
 
-uint64_t obtenerTiempoAhora()
-{
-	struct timeval tv;
-	gettimeofday(&tv, NULL);
-	return (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
-}
+// uint64_t obtenerTiempoAhora()
+// {
+// 	struct timeval tv;
+// 	gettimeofday(&tv, NULL);
+// 	return (tv.tv_sec * 1000) + (tv.tv_usec / 1000);
+// }
 
 //	actualizar_tiempo(p, ESTADO_READY);
 
@@ -546,15 +557,21 @@ void finalizar_procesos(dispositivo_io *dispositivoEncontrado)
 
 		pthread_mutex_unlock(&MUTEX_BLOCKED);
 
+		
+		if (!estaEnBlocked)
+		{
 		pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
 		pcb *pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked, dispositivoEncontrado->proceso_actual);
 
-		if (!estaEnBlocked)
+		if(pcb_encontrado_susp_blocked != NULL)
 		{
-			syscall_exit(dispositivoEncontrado->proceso_actual, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
+		syscall_exit(dispositivoEncontrado->proceso_actual, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
 		}
+		
 
 		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+
+		}
 	}
 
 	// aca tengo que sacar todos los procesos que hay esperando si es que no hay otra io
@@ -594,16 +611,21 @@ void sacoProcesosEnEspera(dispositivo_io *dispositivoEncontrado)
 
 				pthread_mutex_unlock(&MUTEX_BLOCKED);
 
-				pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
-				pcb *pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked, *pid);
 
 				if (!estaEnBlocked)
 				{
-					syscall_exit(*pid, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
-					log_debug(logger, "Saco pid en espsera %d estado susps BLOCKED", *pid);
-				}
+					pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
 
-				pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+					pcb *pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked, *pid);
+
+					if(pcb_encontrado_susp_blocked != NULL)
+					{
+						syscall_exit(*pid, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
+						log_debug(logger, "Saco pid en espsera %d estado susps BLOCKED", *pid);
+					}
+
+					pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+				}
 
 				free(pid); // liberar memoria si corresponde
 			}
@@ -691,6 +713,9 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// recibo de cpu el pid
 			uint32_t pid_a_finalizar = recibir_pid(fd_conexion);
 
+			sem_post(&sem_cpu_libre);
+			log_debug(logger, "despues del sem post cpu libre EXIT");
+
 			// log_info(logger, "## (%d)- Finaliza el bloproceso",pid_a_finalizar);
 			syscall_exit(pid_a_finalizar, ESTADO_EXEC, listaExec);
 
@@ -698,8 +723,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			sem_post(&sem_nuevo_proceso);
 			log_debug(logger, "antes del sem post cpu libre EXIT");
 
-			sem_post(&sem_cpu_libre);
-			log_debug(logger, "despues del sem post cpu libre EXIT");
+		
 
 			pthread_mutex_unlock(&MUTEX_EXEC);
 
@@ -712,6 +736,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// la cpu paso de ocupada a libre
 			cambiar_estado_cpu(fd_conexion, 'L', pcbNuevo);
 
+			sem_post(&sem_cpu_libre);
 
 			// aca se libera la CPU entonces la puedo usar podria mandar una señal
 			// actualizo pc
@@ -723,8 +748,6 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			}
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
-					
-			sem_post(&sem_cpu_libre);
 
 			break;
 		case INIT_PROC:
@@ -771,13 +794,20 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			if (procesoAEjecutar != NULL)
 			{
 
+				temporal_stop(procesoAEjecutar->timestamp_inicio);
+
 				pcb *procesoEnEjecucion = sacar_proceso_de_lista_sin_mutex(cpu_a_replanificar->procesoEnEjecucion->pid, listaExec);
 				procesoEnEjecucion->pc = pc;
 
-				uint64_t ahora = obtenerTiempoAhora();
-				int diferencia_milisegundos_a = ahora - procesoEnEjecucion->timestamp_inicio;
+
+				temporal_stop(procesoEnEjecucion->timestamp_inicio);
+
+				int diferencia_milisegundos_a = temporal_gettime(procesoEnEjecucion->timestamp_inicio);
+				
 				// LA ESTIMACION cambia , pero la rafaga sigue siendo la misma
+
 				procesoEnEjecucion->estimacionAnterior -= diferencia_milisegundos_a;
+		
 
 				actualizar_tiempo(procesoEnEjecucion, ESTADO_EXEC);
 
@@ -1033,7 +1063,7 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 
 			if (procesosEnEspera != NULL)
 			{
-				//log_info(logger, "entro en el push");
+				// log_info(logger, "entro en el push");
 				push_cola_pids_procesos_espera(procesosEnEspera->pids, pid);
 			}
 			else
@@ -1043,11 +1073,11 @@ void syscall_io(char *dispositivo, uint32_t tiempo, uint32_t pid)
 				procesoEnEsperaNuevo->pids = queue_create();
 				push_cola_pids_procesos_espera(procesoEnEsperaNuevo->pids, pid);
 				procesoEnEsperaNuevo->dispositivo = dispositivo;
-				//log_info(logger, "## %d - Agrego proceso a esperar io  %s", pid, dispositivo);
+				// log_info(logger, "## %d - Agrego proceso a esperar io  %s", pid, dispositivo);
 
 				list_add(lista_procesos_espera_entrada_salida, procesoEnEsperaNuevo); // liberar
 			}
-			//log_info(logger, "## %d - Entro al else io  %s", pid, dispositivo);
+			// log_info(logger, "## %d - Entro al else io  %s", pid, dispositivo);
 		}
 	}
 	pthread_mutex_unlock(&MUTEX_PROCESOS_ESPERA);
@@ -1088,9 +1118,17 @@ void bloqueo_proceso(uint32_t pid)
 	// poner metrica log
 
 	metrica_estado_tiempo *elem = list_get(pcb_proceso->listaMetricas, ESTADO_EXEC);
-	uint64_t ahora = obtenerTiempoAhora();
-	uint64_t diferencia_milisegundos = ahora - pcb_proceso->timestamp_inicio;
+
+	//tengo que parar el cronometro
+	temporal_stop(pcb_proceso->timestamp_inicio);
+	int64_t diferencia_milisegundos = temporal_gettime(pcb_proceso->timestamp_inicio);
 	elem->milisegundos += diferencia_milisegundos;
+
+	temporal_destroy(pcb_proceso->timestamp_inicio);
+	pcb_proceso->timestamp_inicio = NULL;
+
+    
+
 
 	// si lo bloqueo tengo que actualizar su rafaga anterior y su estimacionanterior
 	if (strcmp(datos_planificador->algoritmo_corto_plazo, "SRT") == 0 || strcmp(datos_planificador->algoritmo_corto_plazo, "SJF") == 0)
@@ -1112,14 +1150,12 @@ void bloqueo_proceso(uint32_t pid)
 
 	metrica_estado_tiempo *elem_blocked = list_get(pcb_proceso->listaMetricas, ESTADO_BLOCKED);
 
-
 	// Lanzamos hilo de temporizador
 	pthread_t hilo_timer;
 
 	datos_timer_t *datos = malloc(sizeof(datos_timer_t));
 	datos->cantidadDeVeces = elem_blocked->cantidadDeVecesQueEstuvo;
 	datos->pid_timer = pcb_proceso->pid;
-
 
 	pthread_create(&hilo_timer, NULL, (void *)iniciar_timer_bloqueo, datos);
 	pthread_detach(hilo_timer);
@@ -1199,12 +1235,12 @@ void asignar_a_un_proceso(dispositivo_io *d_io)
 {
 
 	pthread_mutex_lock(&MUTEX_PROCESOS_ESPERA);
-	//log_info(logger, "busco procesos esperando");
+	// log_info(logger, "busco procesos esperando");
 	procesos_espera_entrada_salida *procesoEntrada = encontrar_proceso_en_espera_sin_mutex(d_io->dispositivo);
 
 	if (procesoEntrada != NULL)
 	{
-		//log_info(logger, "es diferente de null ");
+		// log_info(logger, "es diferente de null ");
 
 		int cantidadPids = queue_size(procesoEntrada->pids);
 		if (cantidadPids > 0)
@@ -1229,7 +1265,7 @@ void asignar_a_un_proceso(dispositivo_io *d_io)
 	}
 	else
 	{
-		//log_info(logger, "entro aca");
+		// log_info(logger, "entro aca");
 		if (procesoEntrada != NULL)
 		{
 			// log_info(logger, "remueve");
@@ -1350,8 +1386,7 @@ void algoritmo_FIFO_SJF_SRT(pcb *pcb_proceso)
 					if (cpuAux->procesoEnEjecucion != NULL && cpuAux->sePuedeDesalojar)
 					{
 
-						uint64_t ahora = obtenerTiempoAhora();
-						int diferencia_milisegundos = ahora - cpuAux->procesoEnEjecucion->timestamp_inicio;
+						int diferencia_milisegundos = temporal_gettime(cpuAux->procesoEnEjecucion->timestamp_inicio);
 
 						int estimacionMenosEjecutado = cpuAux->procesoEnEjecucion->estimacionAnterior - diferencia_milisegundos;
 
@@ -1397,8 +1432,8 @@ void agregarProcesoLargoPlazo(t_list *lista, int estado, pcb *pcb_proceso)
 
 	if (strcmp(datos_planificador->algoritmo_largo_plazo, "PMCP") == 0)
 	{
-		list_add_sorted(lista, pcb_proceso, comparacionEsMasChicoTamanioBytes);
 		actualizar_metrica(pcb_proceso, estado);
+		list_add_sorted(lista, pcb_proceso, comparacionEsMasChicoTamanioBytes);
 	}
 	else
 	{
@@ -1666,13 +1701,13 @@ void lanzarInterrupcion(cpu_datos *cpu, pcb *proceso)
 void iniciar_timer_bloqueo(void *arg)
 {
 	datos_timer_t *datos = (datos_timer_t *)arg;
-	pcb* proceso_pcb;
-    // Accedés a los valores así:
-    uint32_t cantidadDeVeces = datos->cantidadDeVeces;
-    uint32_t pid_timer = datos->pid_timer;
+	pcb *proceso_pcb;
+	// Accedés a los valores así:
+	uint32_t cantidadDeVeces = datos->cantidadDeVeces;
+	uint32_t pid_timer = datos->pid_timer;
 
-    free(datos);
-	
+	free(datos);
+
 	usleep(datos_planificador->tiempo_suspension * 1000); // milisegundos a microsegundos
 
 	pthread_mutex_lock(&MUTEX_BLOCKED);
@@ -1686,7 +1721,7 @@ void iniciar_timer_bloqueo(void *arg)
 			{
 
 				metrica_estado_tiempo *elem = list_get(proceso_pcb->listaMetricas, ESTADO_BLOCKED);
-				if(elem->cantidadDeVecesQueEstuvo == cantidadDeVeces)
+				if (elem->cantidadDeVecesQueEstuvo == cantidadDeVeces)
 				{
 					// remove de la lista con ese pid
 					// pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
