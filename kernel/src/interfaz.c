@@ -1690,17 +1690,17 @@ void iniciar_timer_bloqueo(void *arg)
 				{
 					// remove de la lista con ese pid
 					// pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
-					pcb *proceso = list_remove(listaBlocked, i);
+					list_remove_element(listaBlocked, proceso_pcb);
 					// actualizo el tiempo
 
-					actualizar_tiempo(proceso, ESTADO_BLOCKED);
+					actualizar_tiempo(proceso_pcb, ESTADO_BLOCKED);
 
-					enviar_suspension_memoria(pid);
+					enviar_suspension_memoria(proceso_pcb->pid);
 
 					// lo meto en ready
-					agregar_pcb_a_lista(proceso, listaSuspBlocked, &MUTEX_SUSPD_BLOCKED, ESTADO_SUSP_BLOCKED);
+					agregar_pcb_a_lista(proceso_pcb, listaSuspBlocked, &MUTEX_SUSPD_BLOCKED, ESTADO_SUSP_BLOCKED);
 
-					log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED %s", pid, proceso->nombre_archivo);
+					log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED %s", proceso_pcb->pid, proceso_pcb->nombre_archivo);
 
 					// ahora hay mas espacio en la ram entonces... verifico si hay procesos en espera tanto en new
 					// como en susp ready , y si es asi lanzo el signal
