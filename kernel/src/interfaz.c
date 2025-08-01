@@ -737,17 +737,24 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// necesito recibir el pid y el pc para el contexto del proceso
 			dump_datos *proceso_dump = recibir_datos_dump(fd_conexion);
 			log_info(logger, "## %d-Solicito syscall: DUMP_MEMORY", proceso_dump->pid);
-			// la cpu paso de ocupada a libre  REALMENTE ESTA LIBRE??
-			cambiar_estado_cpu(fd_conexion, 'L', NULL);
+			// actualizo pc
+			actualizar_pc_en_lista(proceso_dump->pid, proceso_dump->pc, &MUTEX_EXEC, listaExec);
+			bloqueo_proceso(proceso_dump->pid);
+			
+			
+			uint32_t* pid_ptr = malloc(sizeof(uint32_t));
+			*pid_ptr = proceso_dump->pid;
 
-			// // aca se libera la CPU entonces manda una señal de cpu libre
+			pthread_t hilo_dump;
+			pthread_create(&hilo_dump, NULL, hilo_syscall_dump, (void*) pid_ptr);
+			pthread_detach(hilo_dump);
+
+			// la cpu paso de ocupada a libre  
+			cambiar_estado_cpu(fd_conexion, 'L', NULL);
+			// aca se libera la CPU entonces manda una señal de cpu libre
 			log_info(logger, "SE va a lanzar el post de cpu libre en dump memory");
 			sem_post(&sem_cpu_libre);
 			log_info(logger, "YA va a lanzar el post de cpu libre en dump memory");
-
-			// actualizo pc
-			actualizar_pc_en_lista(proceso_dump->pid, proceso_dump->pc, &MUTEX_EXEC, listaExec);
-			syscall_dump_memory(proceso_dump->pid);
 
 			break;
 		case REPLANIFICAR:
