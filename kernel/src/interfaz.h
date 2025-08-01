@@ -56,11 +56,6 @@ typedef struct {
 	t_queue* pids; //tendra los pids que esperan a tal dispositivo
 } procesos_espera_entrada_salida;
 
-typedef struct{
-	uint32_t pid;
-	int conexion_memoria;
-}espera_dump_t;
-//en caso de que se quede en espera y bloque el hilo de ese cpu
 
 typedef struct {
     uint32_t cantidadDeVeces;
