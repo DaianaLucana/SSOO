@@ -1110,11 +1110,14 @@ void bloqueo_proceso(uint32_t pid)
 
 	log_info(logger, "## %d Pasa del estado EXEC al estado BLOCKED", pid);
 
+	metrica_estado_tiempo *elem_blocked = list_get(pcb_proceso->listaMetricas, ESTADO_BLOCKED);
+
+
 	// Lanzamos hilo de temporizador
 	pthread_t hilo_timer;
-	uint32_t *pid_copia = malloc(sizeof(uint32_t));
-	*pid_copia = pid;
-	pthread_create(&hilo_timer, NULL, (void *)iniciar_timer_bloqueo, pid_copia);
+	uint32_t *cantidadDeVeces= malloc(sizeof(uint32_t));
+	*cantidadDeVeces =  elem_blocked->cantidadDeVecesQueEstuvo;
+	pthread_create(&hilo_timer, NULL, (void *)iniciar_timer_bloqueo, cantidadDeVeces);
 	pthread_detach(hilo_timer);
 }
 
@@ -1309,7 +1312,7 @@ void proceso_blocked_a_ready(uint32_t pid, bool vieneDeDump)
 	}
 }
 
-void SSalgoritmo_FIFO_SJF_SRT(pcb *pcb_proceso)
+void algoritmo_FIFO_SJF_SRT(pcb *pcb_proceso)
 {
 
 	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
@@ -1658,7 +1661,7 @@ void lanzarInterrupcion(cpu_datos *cpu, pcb *proceso)
 
 void iniciar_timer_bloqueo(void *arg)
 {
-	uint32_t pid = *((uint32_t *)arg);
+	uint32_t cantidadDeVeces = *((uint32_t *)arg);
 	pcb *proceso_pcb;
 	free(arg); // Liberamos ya que hicimos malloc antes
 	
@@ -1671,25 +1674,30 @@ void iniciar_timer_bloqueo(void *arg)
 		for (int i = 0; i < list_size(listaBlocked); i++)
 		{
 			proceso_pcb = list_get(listaBlocked, i);
-			if (proceso_pcb->pid == pid)
+			if (proceso_pcb != NULL && proceso_pcb->pid == pid)
 			{
-				// remove de la lista con ese pid
-				// pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
-				pcb *proceso = list_remove(listaBlocked, i);
-				// actualizo el tiempo
 
-				actualizar_tiempo(proceso, ESTADO_BLOCKED);
+				metrica_estado_tiempo *elem = list_get(proceso_pcb->listaMetricas, ESTADO_BLOCKED);
+				if(elem->cantidadDeVecesQueEstuvo == cantidadDeVeces)
+				{
+					// remove de la lista con ese pid
+					// pcb *proceso = sacar_proceso_de_lista(pid, &MUTEX_BLOCKED, listaBlocked);
+					pcb *proceso = list_remove(listaBlocked, i);
+					// actualizo el tiempo
 
-				enviar_suspension_memoria(pid);
+					actualizar_tiempo(proceso, ESTADO_BLOCKED);
 
-				// lo meto en ready
-				agregar_pcb_a_lista(proceso, listaSuspBlocked, &MUTEX_SUSPD_BLOCKED, ESTADO_SUSP_BLOCKED);
+					enviar_suspension_memoria(pid);
 
-				log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED %s", pid, proceso->nombre_archivo);
+					// lo meto en ready
+					agregar_pcb_a_lista(proceso, listaSuspBlocked, &MUTEX_SUSPD_BLOCKED, ESTADO_SUSP_BLOCKED);
 
-				// ahora hay mas espacio en la ram entonces... verifico si hay procesos en espera tanto en new
-				// como en susp ready , y si es asi lanzo el signal
-				sem_post(&sem_nuevo_proceso);
+					log_info(logger, "## %d Pasa del estado BLOCKED al estado BLOCKED SUSPENDED %s", pid, proceso->nombre_archivo);
+
+					// ahora hay mas espacio en la ram entonces... verifico si hay procesos en espera tanto en new
+					// como en susp ready , y si es asi lanzo el signal
+					sem_post(&sem_nuevo_proceso);
+				}
 			}
 		}
 	}
