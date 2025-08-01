@@ -167,7 +167,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 log_info(logger, "## PID: %d - Ejecutando INST_WRITE con parametros: direccion=%d, datos=%s", pid, direccion, datos);
                 ejecutar_write(proceso, direccionFisica, datos);
                 log_info(logger, "PID: %d - Accion ESCRIBIR - Direccion Fisica: %d - Valor: %s", pid, direccionFisica, datos); 
-                agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
+                agregar_a_cache(direccionFisica, datos, pid, 'W'); // Se guardan los datos escritos en la cache (el PID solo se usa para el log)
             }
 
             free(datos);
@@ -202,7 +202,7 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
                 log_info(logger, "## PID: %d - Ejecutando INST_READ con parametros: direccion=%d, tamanio=%d", pid, direccion, tamanio);
                 datos = ejecutar_read(proceso, direccionFisica, tamanio);
                 log_info(logger, "PID: %d - Accion LEER - Direccion Fisica: %d - Valor: %s", pid,direccionFisica, datos);
-                agregar_a_cache(direccionFisica, datos, pid); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
+                agregar_a_cache(direccionFisica, datos, pid, 'R'); // Se guardan los datos leidos en la cache (el PID solo se usa para el log)
             }
 
             free(datos);
@@ -269,8 +269,8 @@ t_instruccion fetch_decode_execute(t_proceso_actual* proceso) {
 
             //Esta actualización es innecesaria dado que luego del EXIT el proceso termina
             //Pero se implementa para realizar las pruebas con un solo proceso
-            vaciar_entradas_tlb(pid); 
-            vaciar_entradas_cache(pid, proceso->fd_conexion_memoria); 
+            //vaciar_entradas_tlb(pid); 
+            //vaciar_entradas_cache(pid, proceso->fd_conexion_memoria); 
 
             /* EXECUTE */
             log_info(logger, "## PID: %d - Ejecutando INST_EXIT", pid); 

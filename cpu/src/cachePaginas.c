@@ -28,8 +28,8 @@ void reemplazar_entrada_en_cache(t_entrada_cache* nueva_entrada, t_entrada_cache
     free(entrada_actual->contenido); // Se libera el espacio del anterior puntero antes de asignar el nuevo
     entrada_actual->contenido = nueva_entrada->contenido; 
 
-    entrada_actual->bit_referencia = 1; // Reiniciar bit de referencia
-    entrada_actual->bit_modificado = 1; // Reiniciar bit de modificado
+    entrada_actual->bit_referencia = nueva_entrada->bit_referencia; // Reiniciar bit de referencia
+    entrada_actual->bit_modificado = nueva_entrada->bit_modificado; // Reiniciar bit de modificado
     free(nueva_entrada);
 }
 
@@ -72,8 +72,8 @@ void agregar_bajo_clock(t_entrada_cache* nueva_entrada) {
         }
     // De lo contrario, solo se agrega la nueva entrada a la cache
     } else {
-        nueva_entrada->bit_referencia = 1;
-        nueva_entrada->bit_modificado = 0;
+        //nueva_entrada->bit_referencia = 1;
+        //nueva_entrada->bit_modificado = 0;
         list_add(cache->entradas, nueva_entrada); // Agregar la nueva entrada a la cache
     }    
 }
@@ -119,13 +119,13 @@ void agregar_bajo_clock_modificado(t_entrada_cache* nueva_entrada) {
         }
     // De lo contrario, solo se agrega la nueva entrada a la cache
     } else {
-        nueva_entrada->bit_referencia = 1;
-        nueva_entrada->bit_modificado = 0; // Se entiende que las nuevas entradas no fueron modificadas
+        //nueva_entrada->bit_referencia = 1;
+        //nueva_entrada->bit_modificado = 0; // Se entiende que las nuevas entradas no fueron modificadas
         list_add(cache->entradas, nueva_entrada); // Agregar la nueva entrada a la cache
     }    
 }
 
-void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid) {
+void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid, char accion) {
 
     if(cant_entradas_cache == 0) { // Verifica que la cache este activada
         return;
@@ -136,6 +136,13 @@ void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid) {
     nuevaEntrada->direccion_fisica = direccion; // Direccion fisica donde se guarda la pagina
     nuevaEntrada->contenido = malloc(strlen(datos) + 1);
     strcpy(nuevaEntrada->contenido, datos); // Asignar el contenido de la pagina
+    nuevaEntrada->bit_referencia = 1; // Marcar como referenciada
+
+    if (accion == 'W') {
+        nuevaEntrada->bit_modificado = 1; // Marcar como modificada si es una escritura
+    } else {
+        nuevaEntrada->bit_modificado = 0; // No modificada si no es una escritura
+    }
 
     log_info(logger, "PID: %d - Cache Add - Pagina: %d", pid, nuevaEntrada->pagina);
 
@@ -230,6 +237,7 @@ void vaciar_entradas_cache(uint32_t pid, int conexion) {
             // Confirmar que la operacion se realizo correctamente
             uint32_t codOp = EN_ESPERA;
             uint32_t cadenaSize;
+            uint32_t frame = (uint32_t)floor((double)(direccion / tamanio_pagina)); 
 
             while(codOp != MENSAJE) {
                 codOp = recibir_operacion(conexion);
@@ -237,7 +245,7 @@ void vaciar_entradas_cache(uint32_t pid, int conexion) {
             char* respuesta = recibir_buffer(&cadenaSize, conexion);
             
             strcmp(respuesta, "OK") == 0 ? 
-                log_info(logger, "PID: %d - Memory Update - Pagina: %d - Frame: %d", pid, pagina, direccion) : 
+                log_info(logger, "PID: %d - Memory Update - Pagina: %d - Frame: %d", pid, pagina, frame) : 
                 log_error(logger, "Error al actualizar la pagina %d en memoria para el PID: %d", pagina, pid);
             
             free(respuesta);
