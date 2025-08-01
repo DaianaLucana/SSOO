@@ -777,8 +777,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 				// LA ESTIMACION cambia , pero la rafaga sigue siendo la misma
 				procesoEnEjecucion->estimacionAnterior -= diferencia_milisegundos_a;
 
-				actualizar_tiempo(procesoEnEjecucion, ESTADO_EXEC);
-
+				metrica_estado_tiempo *elemProcesoEnEjecucion = list_get(procesoEnEjecucion->listaMetricas, ESTADO_EXEC);
+				elemProcesoEnEjecucion->milisegundos += diferencia_milisegundos_a;
 				// SACO EL PROCESO EN EJECUCION LO METO A READY
 
 		
