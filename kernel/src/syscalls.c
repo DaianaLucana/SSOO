@@ -38,9 +38,15 @@ void syscall_exit(uint32_t pid,int estado,t_list* lista){
     
 
 }
+void* hilo_syscall_dump(void* arg){
+    uint32_t pid = *((uint32_t*)arg);
+    free(arg);
+    syscall_dump_memory(pid);
+    return NULL;
+}
 
 void syscall_dump_memory(uint32_t pid){
-    bloqueo_proceso(pid);
+  
     //se supone que este proceso hara su dump
     // antes de cumplir el tiempo limite de susp.blocked asi no pasa a susp.blocked
     int conexion_memoria = crear_conexion(datos_planificador->ip_memoria, datos_planificador ->puerto_memoria);
@@ -76,16 +82,6 @@ void syscall_dump_memory(uint32_t pid){
 
     enviar_proceso_dump(conexion_memoria,pid);
 
-    // espera_dump_t* args = malloc(sizeof(espera_dump_t));
-    // args->pid = pid;
-    // args->conexion_memoria = conexion_memoria;
-
-    // pthread_t hilo_dump;
-    // pthread_create(&hilo_dump, NULL, esperar_respuesta_dump, (void*)args);
-    // pthread_detach(hilo_dump);  // para no ahacer join
-
-    //es correcto que se reciba aca la finalizacion del dump?
-    ///a que aunque marque el cpu libre estaria bloqueada la conexion
    
     uint32_t codigo_operacion = recibir_operacion(conexion_memoria);
     char* respuesta;
