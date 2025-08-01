@@ -64,16 +64,20 @@ void syscall_dump_memory(uint32_t pid){
 
 		pthread_mutex_unlock(&MUTEX_BLOCKED);
 
-
+        if(!estaEnBlocked)
+        {
 		pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
-		pcb* pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked,pid);
+        pcb* pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked,pid);
 		
-		if(!estaEnBlocked){
+		if(pcb_encontrado_susp_blocked != NULL)
+        {
+
 			syscall_exit(pid,ESTADO_SUSP_BLOCKED,listaSuspBlocked);
-          
-		}
+        }
 		
 		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+        }
+
 
         sem_post(&sem_nuevo_proceso);
 
@@ -111,16 +115,20 @@ void syscall_dump_memory(uint32_t pid){
 
 		pthread_mutex_unlock(&MUTEX_BLOCKED);
 
-
+		if(!estaEnBlocked)
+        {
 		pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
 		pcb* pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked,pid);
 		
-		if(!estaEnBlocked){
-			syscall_exit(pid,ESTADO_SUSP_BLOCKED,listaSuspBlocked);
-		}
+        if(pcb_encontrado_susp_blocked != NULL)
+        {
+        syscall_exit(pid,ESTADO_SUSP_BLOCKED,listaSuspBlocked);
+
+        }
 		
 		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
-		
+		}
+
         sem_post(&sem_nuevo_proceso);
      }
      
