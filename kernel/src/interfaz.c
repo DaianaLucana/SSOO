@@ -696,6 +696,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// signal cpu liberada
 			sem_post(&sem_nuevo_proceso);
 			log_debug(logger, "antes del sem post cpu libre EXIT");
+			
 
 			pthread_mutex_unlock(&MUTEX_EXEC);
 
@@ -708,18 +709,15 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			// la cpu paso de ocupada a libre
 			cambiar_estado_cpu(fd_conexion, 'L', pcbNuevo);
 
-			sem_post(&sem_cpu_libre);
 
 			// aca se libera la CPU entonces la puedo usar podria mandar una señal
 			// actualizo pc
 			actualizar_pc_en_lista(dt->pid, dt->pc, &MUTEX_EXEC, listaExec);
 
-			if (dt->pid == 2)
-			{
-				int dos = 2;
-			}
+		
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
+			sem_post(&sem_cpu_libre);
 
 			break;
 		case INIT_PROC:
