@@ -711,8 +711,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			log_info(logger, "## %d - Solicitó syscall: IO", dt->pid);
 			// la cpu paso de ocupada a libre
 			cambiar_estado_cpu(fd_conexion, 'L', pcbNuevo);
-			
-			sem_post(&sem_cpu_libre);
+
 
 			// aca se libera la CPU entonces la puedo usar podria mandar una señal
 			// actualizo pc
@@ -724,7 +723,8 @@ void *atender_cliente_cpu(void *datosSinTipo)
 			}
 			syscall_io(dt->dispositivo, dt->tiempo, dt->pid);
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
-		
+					
+			sem_post(&sem_cpu_libre);
 
 			break;
 		case INIT_PROC:
@@ -1309,7 +1309,7 @@ void proceso_blocked_a_ready(uint32_t pid, bool vieneDeDump)
 	}
 }
 
-void algoritmo_FIFO_SJF_SRT(pcb *pcb_proceso)
+void SSalgoritmo_FIFO_SJF_SRT(pcb *pcb_proceso)
 {
 
 	pthread_mutex_lock(&MUTEX_LISTA_CPUS);
@@ -1661,7 +1661,7 @@ void iniciar_timer_bloqueo(void *arg)
 	uint32_t pid = *((uint32_t *)arg);
 	pcb *proceso_pcb;
 	free(arg); // Liberamos ya que hicimos malloc antes
-
+	
 	usleep(datos_planificador->tiempo_suspension * 1000); // milisegundos a microsegundos
 
 	pthread_mutex_lock(&MUTEX_BLOCKED);
