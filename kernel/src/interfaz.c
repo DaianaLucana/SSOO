@@ -1115,9 +1115,13 @@ void bloqueo_proceso(uint32_t pid)
 
 	// Lanzamos hilo de temporizador
 	pthread_t hilo_timer;
-	uint32_t *cantidadDeVeces= malloc(sizeof(uint32_t));
-	*cantidadDeVeces =  elem_blocked->cantidadDeVecesQueEstuvo;
-	pthread_create(&hilo_timer, NULL, (void *)iniciar_timer_bloqueo, cantidadDeVeces);
+
+	datos_timer_t *datos = malloc(sizeof(datos_timer_t));
+	datos->cantidadDeVeces = elem_blocked->cantidadDeVecesQueEstuvo;
+	datos->pid_timer = pcb_proceso->pid;
+
+
+	pthread_create(&hilo_timer, NULL, (void *)iniciar_timer_bloqueo, datos);
 	pthread_detach(hilo_timer);
 }
 
@@ -1661,9 +1665,13 @@ void lanzarInterrupcion(cpu_datos *cpu, pcb *proceso)
 
 void iniciar_timer_bloqueo(void *arg)
 {
-	uint32_t cantidadDeVeces = *((uint32_t *)arg);
-	pcb *proceso_pcb;
-	free(arg); // Liberamos ya que hicimos malloc antes
+	datos_timer_t *datos = (datos_timer_t *)arg;
+	pcb* proceso_pcb;
+    // Accedés a los valores así:
+    uint32_t cantidadDeVeces = datos->cantidadDeVeces;
+    uint32_t pid_timer = datos->pid_timer;
+
+    free(datos);
 	
 	usleep(datos_planificador->tiempo_suspension * 1000); // milisegundos a microsegundos
 
@@ -1674,7 +1682,7 @@ void iniciar_timer_bloqueo(void *arg)
 		for (int i = 0; i < list_size(listaBlocked); i++)
 		{
 			proceso_pcb = list_get(listaBlocked, i);
-			if (proceso_pcb != NULL && proceso_pcb->pid == pid)
+			if (proceso_pcb != NULL && proceso_pcb->pid == pid_timer)
 			{
 
 				metrica_estado_tiempo *elem = list_get(proceso_pcb->listaMetricas, ESTADO_BLOCKED);

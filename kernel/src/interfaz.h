@@ -62,6 +62,10 @@ typedef struct{
 }espera_dump_t;
 //en caso de que se quede en espera y bloque el hilo de ese cpu
 
+typedef struct {
+    uint32_t cantidadDeVeces;
+    uint32_t pid_timer;
+} datos_timer_t;
 
 void llenarDatosParaThread(t_datos_thread_servidor* datos,t_config* config,char* puerto,char* nombreServidor,char* tipoDePuerto);
 
@@ -223,5 +227,8 @@ void algoritmo_FIFO_SJF_SRT(pcb* pcb_proceso);
 
 
 cpu_datos *buscar_cpu_por_conexion_DISPATCH_INTERRUPT(int conexion);
+
+
+
 
 #endif
