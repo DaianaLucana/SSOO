@@ -56,10 +56,6 @@ void planificador_corto_plazo()
 			// busco el primero ya que es el siguiente que sigue
 			proceso = list_get(listaReady, 0);
 
-			for (int i = 0; i < list_size(listaReady); i++)
-			{
-				pcb *p = (pcb *)list_get(listaReady, i);
-			}
 		}
 
 		if (proceso != NULL)
@@ -82,12 +78,14 @@ void planificador_corto_plazo()
 			enviar_paquete_proceso_cpu(dispatch, proceso->pid, proceso->pc);
 
 
-			log_info(logger, "## (%d) Pasa de READY a EXEC");
+			log_info(logger, "## (%d) Pasa de READY a EXEC",proceso->pid);
 
-			pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
-			pthread_mutex_unlock(&MUTEX_COLA_READY);
-			pthread_mutex_unlock(&MUTEX_EXEC);
+			
 		}
+
+		pthread_mutex_unlock(&MUTEX_LISTA_CPUS);
+		pthread_mutex_unlock(&MUTEX_COLA_READY);
+		pthread_mutex_unlock(&MUTEX_EXEC);
 	}
 }
 
@@ -536,15 +534,19 @@ void finalizar_procesos(dispositivo_io *dispositivoEncontrado)
 
 		pthread_mutex_unlock(&MUTEX_BLOCKED);
 
-		pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
-		pcb *pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked, dispositivoEncontrado->proceso_actual);
-
 		if (!estaEnBlocked)
 		{
-			syscall_exit(dispositivoEncontrado->proceso_actual, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
+			pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
+			pcb *pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked, dispositivoEncontrado->proceso_actual);
+
+			if(pcb_encontrado_susp_blocked != NULL)
+			{
+				syscall_exit(dispositivoEncontrado->proceso_actual, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
+			}
+
+			pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
 		}
 
-		pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
 	}
 
 	// aca tengo que sacar todos los procesos que hay esperando si es que no hay otra io
@@ -583,15 +585,19 @@ void sacoProcesosEnEspera(dispositivo_io *dispositivoEncontrado)
 
 				pthread_mutex_unlock(&MUTEX_BLOCKED);
 
-				pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
-				pcb *pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked, *pid);
-
 				if (!estaEnBlocked)
 				{
-					syscall_exit(*pid, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
-				}
+					pthread_mutex_lock(&MUTEX_SUSPD_BLOCKED);
+					pcb *pcb_encontrado_susp_blocked = obtener_pcb_lista_segun_pid_sin_mutex(listaSuspBlocked, *pid);
 
-				pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+					if(pcb_encontrado_susp_blocked != NULL)
+					{
+						syscall_exit(*pid, ESTADO_SUSP_BLOCKED, listaSuspBlocked);
+					}
+					
+
+					pthread_mutex_unlock(&MUTEX_SUSPD_BLOCKED);
+				}
 
 				free(pid); // liberar memoria si corresponde
 			}
@@ -813,7 +819,7 @@ void *atender_cliente_cpu(void *datosSinTipo)
 
 			if (cpu_desconectada != NULL)
 			{
-				list_remove(lista_cpus, cpu_desconectada);
+				list_remove_element(lista_cpus, cpu_desconectada);
 
 				if (cpu_desconectada->procesoEnEjecucion != NULL)
 				{
