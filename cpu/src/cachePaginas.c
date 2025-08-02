@@ -2,6 +2,7 @@
 
 t_tabla_entradas* cache = NULL;
 
+int fd_conexion_memoria = -1;
 uint32_t cant_entradas_cache = 0;
 uint32_t retardo_cache = 0;
 uint32_t tamanio_pagina = 0;
@@ -9,6 +10,35 @@ uint32_t num_pag_solicitado_cache;
 
 char* algoritmo_reemplazo_cache = NULL;
 t_list_iterator* iterador;
+
+// Actualizacion de paginas
+
+void actualizar_pagina_en_memoria(t_entrada_cache* entrada_cache){
+    
+    uint32_t pid = entrada_cache->pid; // PID de la entrada cacheada
+    uint32_t pagina = entrada_cache->pagina; // Necesario para el log
+    uint32_t direccion = entrada_cache->direccion_fisica;
+    char* contenido = entrada_cache->contenido;
+
+    // Enviar la solicitud de escritura a memoria para actualizar los datos
+    enviar_solicitud_escritura(fd_conexion_memoria, direccion, contenido, pid);
+
+    // Confirmar que la operacion se realizo correctamente
+    uint32_t codOp = EN_ESPERA;
+    uint32_t cadenaSize;
+    uint32_t frame = (uint32_t)floor((double)(direccion / tamanio_pagina)); 
+
+    while(codOp != MENSAJE) {
+        codOp = recibir_operacion(fd_conexion_memoria);
+    }
+    char* respuesta = recibir_buffer(&cadenaSize, fd_conexion_memoria);
+    
+    strcmp(respuesta, "OK") == 0 ? 
+        log_info(logger, "PID: %d - Memory Update - Pagina: %d - Frame: %d", pid, pagina, frame) : 
+        log_error(logger, "Error al actualizar la pagina %d en memoria para el PID: %d", pagina, pid);
+    
+    free(respuesta);
+}
 
 // Auxiliares para CLOCK y CLOCK-M
 
@@ -21,6 +51,12 @@ bool tiene_bit_mod_cero(t_entrada_cache* entrada) {
 }
 
 void reemplazar_entrada_en_cache(t_entrada_cache* nueva_entrada, t_entrada_cache* entrada_actual) {
+
+    //Antes de reemplazar, se revisa si la pagina de la entrada actual fue modificada
+    if(entrada_actual->bit_modificado) {
+        actualizar_pagina_en_memoria(entrada_actual); 
+    }
+
     // Se reemplaza la entrada actual con la nueva entrada
     entrada_actual->pagina = nueva_entrada->pagina;
     entrada_actual->direccion_fisica = nueva_entrada->direccion_fisica;
@@ -132,6 +168,7 @@ void agregar_a_cache(uint32_t direccion, char* datos, uint32_t pid, char accion)
     }
     
     t_entrada_cache* nuevaEntrada = malloc(sizeof(t_entrada_cache));
+    nuevaEntrada->pid = pid; // Asignar el PID para el log
     nuevaEntrada->pagina = num_pag_solicitado_cache; // Revisar misma logica de asignacion en TLB
     nuevaEntrada->direccion_fisica = direccion; // Direccion fisica donde se guarda la pagina
     nuevaEntrada->contenido = malloc(strlen(datos) + 1);
@@ -199,7 +236,7 @@ char* ejecutar_read_en_cache(t_entrada_cache* entrada_cache, uint32_t tamanio) {
                                                                               
 // Creacion de cache de paginas
 
-void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32_t tamanioPag) {
+void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32_t tamanioPag, int conexion) {
     t_tabla_entradas* tabla = malloc(sizeof(t_tabla_entradas));
 
     tabla->entradas = list_create();
@@ -207,6 +244,7 @@ void crear_cache_paginas(int cant_entradas, char* algoritmo, int retardo, uint32
     algoritmo_reemplazo_cache = algoritmo;
     retardo_cache = retardo;
     tamanio_pagina = tamanioPag;
+    fd_conexion_memoria = conexion;
     cache = tabla; // Asigna la tabla global de la cache
 }
 
@@ -218,37 +256,15 @@ void entrada_destroyer(void* e) {
     free(entrada);
 }
 
-void vaciar_entradas_cache(uint32_t pid, int conexion) {
+void vaciar_entradas_cache(uint32_t pid) {
 
     if (cache != NULL) {
-        uint32_t pagina, direccion;
-        char* contenido;
-        
         // Antes de vaciar la cache, se actualizan las paginas en memoria
         for(int i = 0; i < list_size(cache->entradas); i++) {
             t_entrada_cache* entrada_cache = (t_entrada_cache*)list_get(cache->entradas, i);
-            pagina = entrada_cache->pagina; // Necesario para el log
-            direccion = entrada_cache->direccion_fisica;
-            contenido = entrada_cache->contenido;
-
-            // Enviar la solicitud de escritura a memoria para actualizar los datos
-            enviar_solicitud_escritura(conexion, direccion, contenido, pid);
-
-            // Confirmar que la operacion se realizo correctamente
-            uint32_t codOp = EN_ESPERA;
-            uint32_t cadenaSize;
-            uint32_t frame = (uint32_t)floor((double)(direccion / tamanio_pagina)); 
-
-            while(codOp != MENSAJE) {
-                codOp = recibir_operacion(conexion);
+            if(entrada_cache->bit_modificado){
+                actualizar_pagina_en_memoria(entrada_cache);
             }
-            char* respuesta = recibir_buffer(&cadenaSize, conexion);
-            
-            strcmp(respuesta, "OK") == 0 ? 
-                log_info(logger, "PID: %d - Memory Update - Pagina: %d - Frame: %d", pid, pagina, frame) : 
-                log_error(logger, "Error al actualizar la pagina %d en memoria para el PID: %d", pagina, pid);
-            
-            free(respuesta);
         }
 
         list_clean_and_destroy_elements(cache->entradas, entrada_destroyer);  // Libera las entradas de la TLB

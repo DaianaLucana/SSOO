@@ -29,6 +29,7 @@ typedef struct {
 }t_entrada_tlb;
 
 typedef struct {
+    uint32_t pid;
     uint32_t pagina;
     uint32_t direccion_fisica;
     char* contenido;    // Este puntero guarda los datos que se reciben, pero el contenido se copia aparte en la cache
@@ -50,13 +51,13 @@ void vaciar_entradas_tlb(uint32_t pid);
 
 void vaciar_tlb();
 
-void vaciar_entradas_cache(uint32_t pid, int conexion);
+void vaciar_entradas_cache(uint32_t pid);
 
 void vaciar_cache();
 
 // Cache de paginas
 
-void crear_cache_paginas(int cantEntradas, char* algoritmo, int retardo, uint32_t tamanioPagina);;
+void crear_cache_paginas(int cantEntradas, char* algoritmo, int retardo, uint32_t tamanioPagina, int conexion_memoria);
 
 t_entrada_cache* verificar_en_cache(uint32_t direccion);
 
