@@ -46,6 +46,7 @@ typedef struct {
 	double alfa;
 	uint64_t estimadorInicial;
 	double tiempo_suspension;
+	char* nombreArchivo;
 }datos_para_planificador;
 extern datos_para_planificador*datos_planificador; 
 

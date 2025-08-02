@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
     datos_planificador->alfa = alfa;
     datos_planificador->estimadorInicial = estimadorInicial;
     datos_planificador->tiempo_suspension = tiempo_suspension;
-
+    datos_planificador->nombreArchivo = proceso_pseudocodigo;
     
     // Crear proceso inicial
     pthread_mutex_lock(&MUTEX_NEW);
