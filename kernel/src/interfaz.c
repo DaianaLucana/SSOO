@@ -1539,7 +1539,7 @@ void crear_proceso(char *proceso_pseudocodigo, uint32_t tamanio_proceso)
 
 	agregarProcesoLargoPlazo(listaNew, ESTADO_NEW, pcb_inicial);
 
-	log_info(logger, "(%d) INGRESA A NEW ARCHIVO:%s", pcb_inicial->pid, pcb_inicial->nombre_archivo);
+	log_info(logger, "(%d) INGRESA A NEW", pcb_inicial->pid);
 
 	sem_post(&sem_nuevo_proceso);
 }
