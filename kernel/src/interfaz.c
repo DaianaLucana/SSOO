@@ -459,7 +459,11 @@ void *atender_cliente_io(void *datosSinTipo)
 
 			dispositivo_io *d_io = recibir_io(fd_conexion);
 			list_add(lista_dispositivos_io, d_io);
-			asignar_a_un_proceso(d_io);
+
+			if (strcmp(datos_planificador->nombreArchivo, "ESTABILIDAD_GENERAL") == 0)
+			{
+				asignar_a_un_proceso(d_io);
+			}
 
 			pthread_mutex_unlock(&MUTEX_LISTA_ENTRADAS_SALIDAS);
 
