@@ -136,7 +136,7 @@ void iniciar_mmu(int conexion, valores_cache* config) {
     } 
     
     if(entradas_cache > 0) {
-        crear_cache_paginas(entradas_cache, reemplazo_cache, retardo_cache, tamanioPagina);
+        crear_cache_paginas(entradas_cache, reemplazo_cache, retardo_cache, tamanioPagina, conexion_memoria);
     }
 }
 
@@ -147,8 +147,8 @@ void eliminar_entradas_tlb(uint32_t pid) {
     vaciar_entradas_tlb(pid);
 }
 
-void eliminar_entradas_cache(uint32_t pid, int conexion) {
-    vaciar_entradas_cache(pid, conexion);
+void eliminar_entradas_cache(uint32_t pid) {
+    vaciar_entradas_cache(pid);
 }
 
 void eliminar_tabla_tlb() {

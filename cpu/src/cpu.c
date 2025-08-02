@@ -125,7 +125,7 @@ int main(int argc, char* argv[]) {
         }
         // Se actualiza la memoria y se limpia la cache
         eliminar_entradas_tlb(proceso->pid); 
-        eliminar_entradas_cache(proceso->pid, fd_conexion_memoria);
+        eliminar_entradas_cache(proceso->pid);
 
         log_info(logger, "Proceso: %d desalojado. Se espera un nuevo proceso a ejecutar", proceso->pid);
         
